@@ -1,0 +1,25 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { connectDB } from "@/lib/db";
+import { createSession } from "@/lib/auth";
+import { jsonError } from "@/lib/api";
+import { User } from "@/models/User";
+
+const Body = z.object({
+  email: z.string().trim().email("Email tidak valid"),
+  password: z.string().min(8, "Kata sandi minimal 8 karakter").max(200),
+});
+
+export async function POST(req: Request) {
+  const parsed = Body.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return jsonError(parsed.error.issues[0].message);
+  await connectDB();
+  const email = parsed.data.email.toLowerCase();
+  if (await User.exists({ email })) return jsonError("Email sudah terdaftar");
+  // Nama sementara dari email; diganti saat onboarding.
+  const name = email.split("@")[0].slice(0, 40);
+  const user = await User.create({ name, email, passwordHash: await bcrypt.hash(parsed.data.password, 10) });
+  await createSession({ userId: String(user._id), name });
+  return NextResponse.json({ ok: true });
+}

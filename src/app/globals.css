@@ -1,0 +1,302 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* Mode gelap dikendalikan atribut data-theme di <html> (lihat layout.tsx). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Sidebar desktop diciutkan (tombol "Disematkan") */
+@custom-variant collapsed (&:where([data-sidebar="collapsed"] *));
+
+/* ---------- Tema terang ---------- */
+:root {
+  --paper: #f7f8fa; /* latar halaman */
+  --card: #ffffff; /* permukaan kartu */
+  --raised: #f2f4f7; /* input, hover */
+  --ink: #0f172a; /* teks utama */
+  --muted: #667085; /* teks sekunder */
+  --line: #e6e8ee; /* garis/border */
+  --primary: #f97316; /* oranye */
+  --primary-ink: #c2410c; /* bayangan tombol */
+  --primary-soft: #fff1e6;
+  --on-primary: #ffffff;
+  --accent: #ea580c;
+  --accent-soft: #ffedd5;
+  --sun: #d99a06;
+  --sun-soft: #fef6dc;
+  --success: #16a34a;
+  --success-soft: #e8f7ee;
+  --info: #2f80ed;
+  --info-soft: #e8f1fe;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  color-scheme: light;
+}
+
+/* ---------- Tema gelap ---------- */
+[data-theme="dark"] {
+  --paper: #0d1117;
+  --card: #141a22;
+  --raised: #1b222c;
+  --ink: #f2f4f7;
+  --muted: #8a94a6;
+  --line: #262e3a;
+  --primary: #ff7a1a;
+  --primary-ink: #b84a05;
+  --primary-soft: #2a1a0e;
+  --on-primary: #ffffff;
+  --accent: #ff8c3a;
+  --accent-soft: #33200f;
+  --sun: #fbbf24;
+  --sun-soft: #2d2410;
+  --success: #34d399;
+  --success-soft: #0f2a20;
+  --info: #5aa2ff;
+  --info-soft: #102238;
+  --danger: #f87171;
+  --danger-soft: #331617;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-quicksand), var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  font-size: 93.75%; /* 15px */
+}
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Aturan dasar di layer base supaya class Tailwind (utilities) tetap bisa menimpanya */
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  /* Select dengan panah sendiri (bukan panah bawaan browser) */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+    background-size: 1.1rem;
+    padding-right: 2.6rem !important;
+  }
+}
+
+/* Kartu: hover cukup garis tepi berubah oranye */
+.lift {
+  transition: border-color 0.2s ease;
+}
+.lift:hover {
+  border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+/* Muncul bertahap saat halaman dibuka */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-up {
+    animation: none;
+  }
+}
+
+/* Cahaya oranye lembut di latar area aplikasi (seperti pelajarin.ai) */
+.app-glow {
+  position: relative;
+  isolation: isolate;
+  background: var(--paper);
+}
+/* Gradien lembut di belakang halaman, tetap di tempat saat scroll */
+.app-glow::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(700px 480px at 18% -8%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 70%),
+    radial-gradient(620px 420px at 100% 12%, color-mix(in oklab, var(--sun) 14%, transparent), transparent 70%),
+    radial-gradient(900px 560px at 75% 108%, color-mix(in oklab, var(--primary) 13%, transparent), transparent 70%),
+    radial-gradient(600px 420px at -5% 85%, color-mix(in oklab, var(--info) 7%, transparent), transparent 70%);
+}
+[data-theme="dark"] .app-glow::before {
+  opacity: 0.7;
+}
+
+/* Tombol "3D" oranye */
+.btn-3d {
+  box-shadow: 0 4px 0 var(--primary-ink);
+}
+.btn-3d:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--primary-ink);
+}
+
+/* Flashcard */
+.flip-card {
+  perspective: 1200px;
+}
+.flip-inner {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.flip-card.flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-in {
+  animation: slide-in 0.35s ease-out;
+}
+
+/* Markdown mengikuti token warna */
+.prose {
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-lead: var(--muted);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--muted);
+  --tw-prose-bullets: var(--primary);
+  --tw-prose-hr: var(--line);
+  --tw-prose-quotes: var(--ink);
+  --tw-prose-quote-borders: var(--primary);
+  --tw-prose-captions: var(--muted);
+  --tw-prose-code: var(--accent);
+  --tw-prose-pre-code: #e6edf3;
+  --tw-prose-pre-bg: #0d1117;
+  --tw-prose-th-borders: var(--line);
+  --tw-prose-td-borders: var(--line);
+}
+.prose h1,
+.prose h2,
+.prose h3 {
+  font-weight: 700;
+}
+
+@media print {
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
+
+/* Area menu sidebar yang bisa di-scroll */
+.sidebar-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--primary) 35%, transparent) transparent;
+  /* tepi atas & bawah memudar sebagai petunjuk masih ada menu */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 10px 0;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--primary) 30%, transparent);
+  border: 2px solid var(--card);
+  border-radius: 999px;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--primary) 60%, transparent);
+}
+
+/* Tailwind 4 tidak lagi memberi cursor pointer pada tombol */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  select,
+  label[for],
+  input[type="file"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Sidebar diciutkan: konten memakai lebar sisa layar */
+@media (min-width: 64rem) {
+  [data-sidebar="collapsed"] .app-main {
+    padding-left: 62px;
+  }
+}
