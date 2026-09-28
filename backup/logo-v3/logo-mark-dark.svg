@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Kertas bersudut terlipat + wajah tersenyum (tema gelap). Logo sebelumnya: backup/logo-v2/ (dirapikan) dan backup/logo-lama/ (asli) -->
+  <path d="M10 4.5H19.5L26.5 11.5V24.5A3.5 3.5 0 0 1 23 28H10A3.5 3.5 0 0 1 6.5 24.5V8A3.5 3.5 0 0 1 10 4.5Z" fill="#F97316" fill-opacity=".12"/>
+  <path d="M19.5 4.5V9A2.5 2.5 0 0 0 22 11.5H26.5Z" fill="#F97316" stroke="#F97316" stroke-width="2.2" stroke-linejoin="round"/>
+  <path stroke="#F2F4F7" d="M10 4.5H19.5L26.5 11.5V24.5A3.5 3.5 0 0 1 23 28H10A3.5 3.5 0 0 1 6.5 24.5V8A3.5 3.5 0 0 1 10 4.5Z" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="11.3" cy="20.3" rx="1.35" ry=".9" fill="#F97316" fill-opacity=".5"/>
+  <ellipse cx="21.7" cy="20.3" rx="1.35" ry=".9" fill="#F97316" fill-opacity=".5"/>
+  <ellipse fill="#F2F4F7" cx="13.4" cy="16.9" rx="1.2" ry="1.55"/>
+  <ellipse fill="#F2F4F7" cx="19.6" cy="16.9" rx="1.2" ry="1.55"/>
+  <path stroke="#F2F4F7" d="M13.7 21.1C15.3 23.1 17.7 23.1 19.3 21.1" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

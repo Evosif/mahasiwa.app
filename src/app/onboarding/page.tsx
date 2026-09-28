@@ -4,17 +4,21 @@ import { Onboarding } from "./Onboarding";
 
 export const metadata = { title: "Kenalan dulu yuk" };
 
-export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string; next?: string }> }) {
   const user = await requireUser();
-  const edit = (await searchParams).edit === "1";
-  if (user.onboarded && !edit) redirect("/dashboard");
+  const params = await searchParams;
+  const edit = params.edit === "1";
+  const next = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : undefined;
+  if (user.onboarded && !edit) redirect(next ?? "/dashboard");
   const p = user.preferences;
   return (
     <Onboarding
       edit={edit}
+      next={next}
       initial={{
         name: user.onboarded ? user.name : "",
         university: user.university ?? "",
+        universityCode: user.universityCode ?? "",
         level: p?.level ?? "",
         field: p?.field ?? "",
         goals: p?.goals ?? [],

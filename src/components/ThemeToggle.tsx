@@ -2,14 +2,14 @@
 
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { setDisplay, type ThemePref } from "@/lib/display";
 
-export function setTheme(theme: "light" | "dark") {
-  document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem("theme", theme);
-  } catch {}
+/** "system" = ikut tema OS/browser dan berganti otomatis saat tema OS berubah. */
+export function setTheme(theme: ThemePref) {
+  setDisplay("theme", theme);
 }
 
+/** Tombol cepat di sidebar: balik tema yang sedang tampil lalu simpan sebagai pilihan manual. */
 export function toggleTheme() {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 }

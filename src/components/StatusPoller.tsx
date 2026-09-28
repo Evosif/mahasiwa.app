@@ -1,34 +1,44 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Mascot } from "./Mascot";
 import { Card } from "./ui";
 
-/** Tampilkan status "sedang diproses" dan refresh halaman begitu materi siap. */
-export function StatusPoller({ id }: { id: string }) {
+/** Tampilkan status "sedang diproses" dan refresh halaman begitu prosesnya selesai. */
+export function StatusPoller({
+  id,
+  endpoint = `/api/materials/${id}`,
+  title = "AI sedang membaca materimu…",
+  description = "AI menyusun bab lalu menulis catatan tiap bab sesuai profil belajarmu. Biasanya 1–3 menit tergantung panjang materi. Halaman akan diperbarui otomatis.",
+}: {
+  id: string;
+  endpoint?: string;
+  title?: string;
+  description?: string;
+}) {
   const router = useRouter();
+  const [progress, setProgress] = useState("");
   useEffect(() => {
     const t = setInterval(async () => {
-      const res = await fetch(`/api/materials/${id}`);
+      const res = await fetch(endpoint);
       if (!res.ok) return;
-      const { status } = await res.json();
+      const { status, progress: step } = await res.json();
+      if (typeof step === "string") setProgress(step);
       if (status !== "processing") {
         clearInterval(t);
         router.refresh();
       }
     }, 3000);
     return () => clearInterval(t);
-  }, [id, router]);
+  }, [endpoint, router]);
 
   return (
     <Card className="flex flex-col items-center py-14 text-center">
-      <Loader2 className="size-10 animate-spin text-primary" />
-      <p className="mt-4 text-lg font-bold">AI sedang membaca materimu…</p>
-      <p className="mt-1 max-w-md text-sm text-muted">
-        Ringkasan dan istilah penting sedang dibuat. Biasanya 20 detik – 2 menit tergantung panjang materi. Halaman akan
-        diperbarui otomatis.
-      </p>
+      <Mascot pose="laptop" size="lg" />
+      <p className="mt-3 text-lg font-bold">{title}</p>
+      {progress && <p className="mt-1 text-sm font-semibold text-primary" aria-live="polite">{progress}</p>}
+      <p className="mt-1 max-w-md text-sm text-muted">{description}</p>
     </Card>
   );
 }

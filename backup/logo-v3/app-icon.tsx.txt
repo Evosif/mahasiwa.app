@@ -1,0 +1,26 @@
+import { ImageResponse } from "next/og";
+
+/**
+ * Ikon aplikasi PNG (layar utama HP / PWA) dari logo kertas + wajah tersenyum (sama dengan public/logo-mark-light.svg),
+ * di atas latar putih dengan ruang aman supaya tetap utuh saat dipotong bulat (maskable).
+ */
+export function appIcon(size: number) {
+  const mark = Math.round(size * 0.62);
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#ffffff" }}>
+        <svg width={mark} height={mark} viewBox="0 0 32 32" fill="none">
+          <path d="M10 4.5H19.5L26.5 11.5V24.5A3.5 3.5 0 0 1 23 28H10A3.5 3.5 0 0 1 6.5 24.5V8A3.5 3.5 0 0 1 10 4.5Z" fill="rgba(249,115,22,0.12)" />
+          <path d="M19.5 4.5V9A2.5 2.5 0 0 0 22 11.5H26.5Z" fill="#F97316" stroke="#F97316" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M10 4.5H19.5L26.5 11.5V24.5A3.5 3.5 0 0 1 23 28H10A3.5 3.5 0 0 1 6.5 24.5V8A3.5 3.5 0 0 1 10 4.5Z" stroke="#1C263A" strokeWidth="2.2" strokeLinejoin="round" />
+          <ellipse cx="11.3" cy="20.3" rx="1.35" ry="0.9" fill="rgba(249,115,22,0.5)" />
+          <ellipse cx="21.7" cy="20.3" rx="1.35" ry="0.9" fill="rgba(249,115,22,0.5)" />
+          <ellipse cx="13.4" cy="16.9" rx="1.2" ry="1.55" fill="#1C263A" />
+          <ellipse cx="19.6" cy="16.9" rx="1.2" ry="1.55" fill="#1C263A" />
+          <path d="M13.7 21.1C15.3 23.1 17.7 23.1 19.3 21.1" stroke="#1C263A" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      </div>
+    ),
+    { width: size, height: size },
+  );
+}

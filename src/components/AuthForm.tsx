@@ -14,6 +14,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const isRegister = mode === "register";
+  const rawNext = params.get("next");
+  const next = rawNext?.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -21,9 +23,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setLoading(true);
     try {
       await api(`/api/auth/${mode}`, { json: Object.fromEntries(new FormData(e.currentTarget)) });
-      const next = params.get("next");
-      if (isRegister) router.replace("/onboarding");
-      else router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+      // Tujuan awal (mis. tautan tantangan duel) tetap dibawa lewat daftar → onboarding
+      if (isRegister) router.replace(next ? `/onboarding?next=${encodeURIComponent(next)}` : "/onboarding");
+      else router.replace(next ?? "/dashboard");
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -32,7 +34,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex flex-col bg-card px-6 py-8 sm:px-12">
         <Logo />
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
@@ -63,14 +65,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </form>
           <p className="mt-8 text-center text-sm text-muted">
             {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
-            <Link href={isRegister ? "/login" : "/register"} className="font-semibold text-primary hover:underline">
+            <Link href={(isRegister ? "/login" : "/register") + (next ? `?next=${encodeURIComponent(next)}` : "")} className="font-semibold text-primary hover:underline">
               {isRegister ? "Masuk" : "Daftar gratis"}
             </Link>
           </p>
         </div>
       </div>
 
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-amber-400 via-orange-500 to-orange-600 p-12 text-white lg:flex lg:flex-col lg:justify-center">
+      <div className="relative hidden overflow-hidden bg-primary p-12 text-on-primary lg:flex lg:flex-col lg:justify-center">
         <div className="absolute -right-24 -top-24 size-96 rounded-full bg-white/10" />
         <div className="absolute -bottom-32 -left-16 size-80 rounded-full bg-white/10" />
         <div className="relative max-w-md">
@@ -80,7 +82,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               { i: FileText, t: "Ringkasan materi dalam hitungan detik" },
               { i: Layers, t: "Flashcard & kuis dari materimu sendiri" },
               { i: Brain, t: "AI Tutor yang menjelaskan sesuai gayamu" },
-              { i: CheckCircle2, t: "Bantuan tugas, tulisan & presentasi" },
+              { i: CheckCircle2, t: "Mind map & prediksi soal ujian per bab" },
             ].map(({ i: Icon, t }) => (
               <li key={t} className="flex items-center gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/20">

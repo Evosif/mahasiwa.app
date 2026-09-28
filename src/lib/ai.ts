@@ -1,52 +1,82 @@
 import "server-only";
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 import type { z } from "zod";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 /**
- * Dua "tier" AI:
- * - fast → Groq (±1–3 detik): kuis, flashcard, tutor, tugas, writing/speaking, alat cepat, modul ajar
- * - deep → Nous/DeepSeek: ringkasan materi, prediksi soal, presentasi
- * Bila satu penyedia gagal (rate limit/down), otomatis dicoba di penyedia lainnya.
+ * Penyedia AI:
+ * - DeepSeek lewat Nous Portal untuk hampir semua fitur. `AI_MODEL` (default deepseek-v4.1-flash; pro terlalu mahal),
+ *   cadangan `AI_FALLBACK_MODEL` (default deepseek-v4-flash) bila model utama gagal/down.
+ * - Groq (`fast: true`, selalu dengan penalaran) untuk yang harus cepat: memproses materi (kerangka & catatan bab),
+ *   membuat kuis, prediksi soal, dan mind map. Bila Groq gagal/kena batas, lanjut ke DeepSeek.
+ *   Jangan dipakai untuk penjelasan/tutor/catatan: modelnya lebih kecil dan cenderung mengarang.
+ * - `think: true` menyalakan penalaran untuk jawaban yang harus benar (kunci kuis, prediksi soal, tutor).
  */
-export type Tier = "fast" | "deep";
+type Provider = { name: string; client: OpenAI; model: string; reasoning: (think: boolean) => Record<string, unknown>; alwaysThinks?: boolean };
 
-type Provider = { name: string; client: OpenAI; model: string; extra: Record<string, unknown> };
+const nous = process.env.NOUS_API_KEY
+  ? new OpenAI({ apiKey: process.env.NOUS_API_KEY, baseURL: process.env.AI_BASE_URL ?? "https://inference-api.nousresearch.com/v1" })
+  : null;
+
+const deepseek: Provider[] = nous
+  ? [...new Set([process.env.AI_MODEL || "deepseek/deepseek-v4.1-flash", process.env.AI_FALLBACK_MODEL || "deepseek/deepseek-v4-flash"])].map(
+      (model) => ({ name: model, client: nous, model, reasoning: (think) => ({ reasoning: { enabled: think } }) }),
+    )
+  : [];
 
 const groq: Provider | null = process.env.GROQ_API_KEY
   ? {
       name: "groq",
       client: new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: "https://api.groq.com/openai/v1" }),
-      model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b",
-      extra: { reasoning_effort: "low" },
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      // gpt-oss SELALU memakai penalaran "medium" (permintaan pemilik: tanpa penalaran hasilnya jelek).
+      // Masih cepat di Groq. `think` hanya mengatur DeepSeek (cadangan).
+      reasoning: () => ({ reasoning_effort: "medium" }),
+      alwaysThinks: true,
     }
   : null;
 
-const nous: Provider | null = process.env.NOUS_API_KEY
-  ? {
-      name: "nous",
-      client: new OpenAI({
-        apiKey: process.env.NOUS_API_KEY,
-        baseURL: process.env.AI_BASE_URL ?? "https://inference-api.nousresearch.com/v1",
-      }),
-      model: process.env.AI_MODEL ?? "deepseek/deepseek-v4.1-flash",
-      // Matikan "thinking" bawaan DeepSeek agar cepat & token tidak habis untuk penalaran.
-      extra: process.env.AI_REASONING === "on" ? {} : { reasoning: { enabled: false } },
-    }
-  : null;
+/** Token tambahan untuk penalaran (ikut dihitung di max_tokens). */
+const THINK_BUDGET = 8000;
 
-function providers(tier: Tier): Provider[] {
-  const order = tier === "fast" ? [groq, nous] : [nous, groq];
-  const list = order.filter((p): p is Provider => p !== null);
-  if (!list.length) throw new Error("Belum ada API key AI (GROQ_API_KEY / NOUS_API_KEY)");
-  return list;
+/**
+ * Aturan yang ditempel ke system prompt SEMUA fitur AI. Pengguna aplikasi ini umum (semua jurusan),
+ * jadi AI tidak boleh menjelaskan pakai sudut pandang developer ("anggap deploy server") atau mengarang.
+ */
+const RULES = `
+
+ATURAN WAJIB (berlaku untuk semua jawaban):
+- Pembacanya mahasiswa dari semua jurusan dan orang awam, bukan programmer. Jelaskan dengan bahasa sederhana. Utamakan contoh nyata dari materinya; bila perlu analogi, ambil dari kehidupan sehari-hari yang dikenal semua orang Indonesia (warung, pasar, dapur, kos, antre, ojek online, sekolah, keluarga, olahraga), pastikan benar-benar memperjelas, dan jangan dipaksakan.
+- JANGAN memakai istilah atau analogi dunia IT, pemrograman, atau startup (server, deploy, bug, database, API, kode, framework, sprint, dan sejenisnya) kecuali materi atau pertanyaannya memang tentang itu.
+- Akurat lebih penting daripada terdengar pintar. Jangan mengarang fakta, angka, tahun, nama tokoh, pasal, rumus, sumber, atau kutipan. Bila tidak yakin atau informasinya tidak ada di materi, katakan terus terang.
+- Periksa ulang setiap hitungan, rumus, dan kunci jawaban sebelum menuliskannya.`;
+
+function withRules(messages: ChatMessage[]): ChatMessage[] {
+  const i = messages.findIndex((m) => m.role === "system");
+  if (i < 0) return [{ role: "system", content: RULES.trim() }, ...messages];
+  return messages.map((m, j) => (j === i ? { ...m, content: m.content + RULES } : m));
 }
 
-/** Jalankan `fn` di penyedia utama; bila error, coba penyedia cadangan. */
-async function withFallback<T>(tier: Tier, fn: (p: Provider) => Promise<T>): Promise<T> {
+type Opts = { temperature?: number; maxTokens?: number; think?: boolean; fast?: boolean };
+
+function params(p: Provider, messages: ChatMessage[], opts: Opts, defaults: { temperature: number; maxTokens: number }) {
+  const extra = p.reasoning(!!opts.think);
+  return {
+    model: p.model,
+    messages: withRules(messages),
+    ...extra,
+    temperature: opts.temperature ?? defaults.temperature,
+    max_tokens: (opts.maxTokens ?? defaults.maxTokens) + (opts.think || p.alwaysThinks ? THINK_BUDGET : 0),
+  };
+}
+
+/** Jalankan `fn` di penyedia pertama (Groq bila `fast`, selain itu DeepSeek); bila error, coba berikutnya. */
+async function withFallback<T>(opts: Opts, fn: (p: Provider) => Promise<T>): Promise<T> {
+  const list = opts.fast && groq ? [groq, ...deepseek] : deepseek;
+  if (!list.length) throw new Error("Belum ada API key AI (NOUS_API_KEY)");
   let lastErr: unknown;
-  for (const p of providers(tier)) {
+  for (const p of list) {
     try {
       return await fn(p);
     } catch (err) {
@@ -57,26 +87,46 @@ async function withFallback<T>(tier: Tier, fn: (p: Provider) => Promise<T>): Pro
   throw lastErr;
 }
 
-type Opts = { temperature?: number; maxTokens?: number; tier?: Tier };
+/**
+ * Rekaman kuliah → teks lewat Groq Whisper (`GROQ_WHISPER_MODEL`, bawaan whisper-large-v3-turbo). Bahasa dideteksi otomatis.
+ */
+export async function transcribe(buffer: Buffer, fileName: string, mime: string) {
+  if (!groq) throw new Error("Membaca rekaman butuh GROQ_API_KEY");
+  const res = await groq.client.audio.transcriptions.create({
+    file: await toFile(buffer, fileName, { type: mime }),
+    model: process.env.GROQ_WHISPER_MODEL || "whisper-large-v3-turbo",
+    response_format: "text",
+    temperature: 0,
+  });
+  const text = typeof res === "string" ? res : (res as { text?: string }).text ?? "";
+  if (!text.trim()) throw new Error("Rekaman tidak berisi ucapan yang bisa dikenali");
+  return text;
+}
 
 export async function chat(messages: ChatMessage[], opts: Opts = {}) {
-  return withFallback(opts.tier ?? "fast", async (p) => {
-    const res = await p.client.chat.completions.create({
-      model: p.model,
-      messages,
-      ...p.extra,
-      temperature: opts.temperature ?? 0.4,
-      max_tokens: opts.maxTokens ?? 6000,
-    });
+  return withFallback(opts, async (p) => {
+    const res = await p.client.chat.completions.create(params(p, messages, opts, { temperature: 0.4, maxTokens: 6000 }));
     const text = res.choices[0]?.message?.content?.trim() ?? "";
     if (!text) throw new Error("Jawaban AI kosong");
     return text;
   });
 }
 
+// Perintah LaTeX yang huruf awalnya kebetulan escape JSON sah (\n, \t, \r, \b, \f), mis. "\neg" → baris baru + "eg".
+const LATEX_ESCAPE_LIKE = new Set(
+  "neg ne neq nu nabla not notin ni nmid nsubseteq times to tau theta text textbf textit tan tanh top triangle therefore tilde right rightarrow rho rfloor rceil rangle rvert beta bar bmod binom bot bigcup bigcap bullet backslash frac forall flat frown".split(" "),
+);
+
+/** AI sering lupa menggandakan backslash LaTeX di dalam string JSON; perbaiki sebelum di-parse. */
+function fixLatexEscapes(json: string) {
+  return json.replace(/(?<!\\)((?:\\\\)*)\\([a-zA-Z]+)/g, (m, pre: string, name: string) =>
+    !"ntrbfu".includes(name[0]) || LATEX_ESCAPE_LIKE.has(name) ? `${pre}\\\\${name}` : m,
+  );
+}
+
 function extractJSON(raw: string) {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = fenced ? fenced[1] : raw;
+  const body = fixLatexEscapes(fenced ? fenced[1] : raw);
   const start = body.search(/[[{]/);
   const end = Math.max(body.lastIndexOf("}"), body.lastIndexOf("]"));
   return JSON.parse(start >= 0 && end > start ? body.slice(start, end + 1) : body);
@@ -84,16 +134,12 @@ function extractJSON(raw: string) {
 
 /** Minta output JSON lalu validasi dengan zod; ulangi bila formatnya salah. */
 export async function chatJSON<T>(schema: z.ZodType<T>, messages: ChatMessage[], opts: Opts & { retries?: number } = {}): Promise<T> {
-  return withFallback(opts.tier ?? "fast", async (p) => {
+  return withFallback(opts, async (p) => {
     let lastError: unknown;
     let convo = [...messages];
     for (let attempt = 0; attempt <= (opts.retries ?? 2); attempt++) {
       const res = await p.client.chat.completions.create({
-        model: p.model,
-        messages: convo,
-        ...p.extra,
-        temperature: opts.temperature ?? 0.3,
-        max_tokens: opts.maxTokens ?? 12000,
+        ...params(p, convo, opts, { temperature: 0.3, maxTokens: 12000 }),
         response_format: { type: "json_object" },
       });
       const raw = res.choices[0]?.message?.content ?? "";
@@ -115,15 +161,8 @@ export async function chatJSON<T>(schema: z.ZodType<T>, messages: ChatMessage[],
 /** Streaming teks; `onDone` dipanggil dengan teks lengkap setelah selesai. */
 export async function chatStream(messages: ChatMessage[], onDone?: (full: string) => Promise<void> | void, opts: Opts = {}) {
   // Fallback hanya saat membuka stream (sebelum ada teks terkirim).
-  const stream = await withFallback(opts.tier ?? "fast", (p) =>
-    p.client.chat.completions.create({
-      model: p.model,
-      messages,
-      ...p.extra,
-      temperature: opts.temperature ?? 0.5,
-      max_tokens: opts.maxTokens ?? 6000,
-      stream: true,
-    }),
+  const stream = await withFallback(opts, (p) =>
+    p.client.chat.completions.create({ ...params(p, messages, opts, { temperature: 0.5, maxTokens: 6000 }), stream: true }),
   );
   const encoder = new TextEncoder();
   let full = "";
@@ -145,16 +184,4 @@ export async function chatStream(messages: ChatMessage[], onDone?: (full: string
       }
     },
   });
-}
-
-/** Speech-to-text bahasa Inggris dengan Whisper di Groq. */
-export async function transcribe(file: File) {
-  if (!groq) throw new Error("Fitur speaking butuh GROQ_API_KEY");
-  const res = (await groq.client.audio.transcriptions.create({
-    file,
-    model: process.env.GROQ_STT_MODEL ?? "whisper-large-v3-turbo",
-    language: "en",
-    response_format: "verbose_json",
-  })) as unknown as { text: string; duration?: number };
-  return { text: res.text.trim(), duration: res.duration ?? 0 };
 }

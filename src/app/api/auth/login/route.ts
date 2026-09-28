@@ -3,11 +3,16 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { User } from "@/models/User";
 
 export async function POST(req: Request) {
   const { email, password } = await req.json().catch(() => ({}));
   if (typeof email !== "string" || typeof password !== "string") return jsonError("Email dan kata sandi wajib diisi");
+  // Cegah tebak kata sandi: 10 percobaan per email+IP dan 30 per IP tiap 15 menit.
+  const ip = clientIp(req);
+  if (!rateLimit(`login:${ip}:${email.trim().toLowerCase()}`, 10, 15 * 60_000) || !rateLimit(`login-ip:${ip}`, 30, 15 * 60_000))
+    return jsonError("Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.", 429);
   await connectDB();
   const user = await User.findOne({ email: email.trim().toLowerCase() });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) return jsonError("Email atau kata sandi salah", 401);

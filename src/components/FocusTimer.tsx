@@ -85,7 +85,7 @@ const permission = () => ("Notification" in window ? Notification.permission : "
 
 function Stepper({ label, value, step, max, onChange }: { label: string; value: number; step: number; max: number; onChange: (v: number) => void }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(1, Math.round(v) || 1)));
-  const btn = "grid size-8 place-items-center rounded-lg text-muted hover:bg-card hover:text-ink disabled:opacity-40";
+  const btn = "grid size-8 pointer-coarse:size-[44px] place-items-center rounded-lg text-muted hover:bg-card hover:text-ink disabled:opacity-40";
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-sm font-medium">{label}</span>
@@ -100,7 +100,7 @@ function Stepper({ label, value, step, max, onChange }: { label: string; value: 
           min={1}
           max={max}
           onChange={(e) => set(Number(e.target.value))}
-          className="w-10 bg-transparent text-center text-sm font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-10 bg-transparent text-center text-[16px] sm:text-sm font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
           aria-label={`${label} (menit)`}
         />
         <button type="button" className={btn} onClick={() => set(value + step)} disabled={value >= max} aria-label={`Tambah ${label}`}>
@@ -198,7 +198,7 @@ export function FocusTimer() {
   const color = mode === "fokus" ? "var(--primary)" : "var(--success)";
 
   return (
-    <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end lg:bottom-6 lg:right-6">
+    <div className="focus-timer no-print fixed bottom-4 right-4 z-30 flex flex-col items-end lg:bottom-6 lg:right-6">
       {open && (
         <div className="animate-in mb-3 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-card p-5 shadow-2xl shadow-black/20">
           <div className="flex items-center justify-between">
@@ -209,12 +209,19 @@ export function FocusTimer() {
                   setView(view === "timer" ? "settings" : "timer");
                   setPerm(permission());
                 }}
-                className={cn("rounded-lg p-1.5 hover:bg-raised", view === "settings" ? "text-primary" : "text-muted")}
+                className={cn("rounded-lg p-1.5 hover:bg-raised pointer-coarse:p-[14px]", view === "settings" ? "text-primary" : "text-muted")}
                 aria-label="Pengaturan timer"
               >
                 <Settings2 className="size-4" />
               </button>
-              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-raised" aria-label="Tutup">
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  setView("timer");
+                }}
+                className="rounded-lg p-1.5 text-muted hover:bg-raised pointer-coarse:p-[14px]"
+                aria-label="Tutup"
+              >
                 <X className="size-4" />
               </button>
             </div>
@@ -325,15 +332,20 @@ export function FocusTimer() {
         </div>
       )}
       <button
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          // Selalu buka di layar timer supaya tombol Mulai langsung terlihat.
+          if (!open) setView("timer");
+          setOpen(!open);
+        }}
         className={cn(
-          "flex items-center gap-2 rounded-full border bg-card px-4 py-2.5 text-sm font-bold tabular-nums shadow-lg shadow-black/10 transition",
+          "focus-timer-trigger flex min-h-[40px] items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-bold tabular-nums shadow-lg shadow-black/10 transition pointer-coarse:min-h-[44px]",
           running ? "border-primary text-primary" : "border-line text-ink hover:border-primary/50",
         )}
-        aria-label="Timer fokus"
+        aria-label={`Timer fokus, ${mmss}`}
+        title={`Timer fokus · ${mmss}`}
       >
         <Target className={cn("size-[18px]", running ? "animate-pulse" : "text-primary")} />
-        {mmss}
+        <span className="focus-timer-label">{mmss}</span>
       </button>
     </div>
   );

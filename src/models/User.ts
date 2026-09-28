@@ -19,6 +19,7 @@ const UserSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     university: { type: String, default: "" },
+    universityCode: { type: String, default: "" },
     major: { type: String, default: "" },
     onboarded: { type: Boolean, default: false },
     preferences: { type: PreferencesSchema, default: () => ({}) },

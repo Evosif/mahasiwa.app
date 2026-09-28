@@ -7,7 +7,8 @@ import { formatDate } from "@/lib/utils";
 import { IconChip, PageHeader } from "@/components/ui";
 import { Material } from "@/models/Material";
 import { QuizAttempt } from "@/models/Quiz";
-import { AccountActions, AvatarPicker, ProfileForm, ThemeSelect } from "./ProfileClient";
+import { AccountActions, AvatarPicker, ProfileForm } from "./ProfileClient";
+import { DisplaySettings } from "./DisplaySettings";
 
 export const metadata = { title: "Profil" };
 
@@ -53,7 +54,7 @@ export default async function ProfilPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[880px]">
+    <div className="stagger mx-auto max-w-[880px]">
       <PageHeader title="Profil" description="Kelola informasi dan preferensi akun kamu" />
 
       {/* Identitas */}
@@ -81,7 +82,7 @@ export default async function ProfilPage() {
       {/* Statistik */}
       <div className="mt-5 grid gap-4 sm:grid-cols-3">
         {stats.map((s) => (
-          <div key={s.label} className={`${panel} lift flex items-center gap-4 p-5`}>
+          <div key={s.label} className={`${panel} lift-quiet group flex items-center gap-4 p-5`}>
             <IconChip tone={s.tone} className="size-12">
               <s.icon className="size-5" />
             </IconChip>
@@ -96,11 +97,14 @@ export default async function ProfilPage() {
       {/* Pengaturan profil */}
       <section className={`${panel} mt-5 p-5 sm:p-7`}>
         <h2 className="text-xl font-bold">Pengaturan Profil</h2>
-        <ProfileForm name={user.name} university={user.university ?? ""}>
-          <Row title="Tampilan" desc="Pilih mode terang atau gelap">
-            <ThemeSelect />
-          </Row>
-        </ProfileForm>
+        <ProfileForm name={user.name} university={user.university ?? ""} universityCode={user.universityCode ?? ""} />
+      </section>
+
+      {/* Pengaturan tampilan (per perangkat) */}
+      <section className={`${panel} mt-5 p-5 sm:p-7`}>
+        <h2 className="text-xl font-bold">Pengaturan Tampilan</h2>
+        <p className="text-sm text-muted">Atur supaya nyaman dibaca lama. Disimpan di perangkat ini, jadi HP dan laptop bisa berbeda.</p>
+        <DisplaySettings />
       </section>
 
       {/* Preferensi AI */}

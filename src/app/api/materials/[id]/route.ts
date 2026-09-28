@@ -1,31 +1,57 @@
 import { NextResponse } from "next/server";
 import { unlink } from "node:fs/promises";
+import { Types } from "mongoose";
 import { withAuth, jsonError } from "@/lib/api";
+import { awardXp, XP } from "@/lib/xp";
+import { track } from "@/lib/track";
+import { ensureCourse } from "@/lib/courses";
 import { Material } from "@/models/Material";
 import { Chunk } from "@/models/Chunk";
 import { Flashcard } from "@/models/Flashcard";
 import { Quiz, QuizAttempt } from "@/models/Quiz";
 import { ChatThread } from "@/models/ChatThread";
+import { MindMap } from "@/models/MindMap";
+import { TermInsight } from "@/models/TermInsight";
 
 export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
-  const m = await Material.findOne({ _id: id, userId: session.userId }).select("status error title").lean();
+  const m = await Material.findOne({ _id: id, userId: session.userId }).select("status error title progress").lean();
   if (!m) return jsonError("Materi tidak ditemukan", 404);
-  return NextResponse.json({ status: m.status, error: m.error, title: m.title });
+  return NextResponse.json({ status: m.status, error: m.error, title: m.title, progress: m.status === "processing" ? m.progress : undefined });
 });
 
 export const PATCH = withAuth<{ id: string }>(async (req, session, { id }) => {
   const body = await req.json();
+  // Tandai bab selesai dibaca. Lewat driver langsung agar tetap tersimpan walau schema di server dev masih versi lama.
+  if (Number.isInteger(body.readChapter) && body.readChapter >= 0 && body.readChapter < 200) {
+    const res = await Material.collection.updateOne(
+      { _id: new Types.ObjectId(id), userId: new Types.ObjectId(session.userId) },
+      { $addToSet: { readChapters: body.readChapter } },
+    );
+    if (!res.matchedCount) return jsonError("Materi tidak ditemukan", 404);
+    // Membaca bab juga menjaga streak (XP kecil, hanya saat bab baru pertama kali selesai)
+    if (res.modifiedCount) {
+      await awardXp(session.userId, XP.chapter);
+      track(session.userId, "bab-selesai");
+    }
+    return NextResponse.json({ ok: true });
+  }
   const update: Record<string, unknown> = {};
   if (typeof body.title === "string" && body.title.trim()) update.title = body.title.trim().slice(0, 150);
-  if (typeof body.subject === "string") update.subject = body.subject.trim().slice(0, 80);
+  if (typeof body.subject === "string") update.subject = await ensureCourse(session.userId, body.subject);
   const m = await Material.findOneAndUpdate({ _id: id, userId: session.userId }, update);
   if (!m) return jsonError("Materi tidak ditemukan", 404);
   return NextResponse.json({ ok: true });
 });
 
 export const DELETE = withAuth<{ id: string }>(async (_req, session, { id }) => {
+  // Daftar file dibaca lewat driver (field `files` bisa belum dikenal schema server dev yang lama).
+  const raw = await Material.collection.findOne(
+    { _id: new Types.ObjectId(id), userId: new Types.ObjectId(session.userId) },
+    { projection: { filePath: 1, files: 1 } },
+  );
   const m = await Material.findOneAndDelete({ _id: id, userId: session.userId });
   if (!m) return jsonError("Materi tidak ditemukan", 404);
+  const paths = new Set([raw?.filePath, ...((raw?.files ?? []) as { path?: string }[]).map((f) => f.path)].filter((p): p is string => !!p));
   const quizIds = (await Quiz.find({ materialId: id }).select("_id").lean()).map((q) => q._id);
   await Promise.all([
     Chunk.deleteMany({ materialId: id }),
@@ -33,7 +59,9 @@ export const DELETE = withAuth<{ id: string }>(async (_req, session, { id }) => 
     QuizAttempt.deleteMany({ quizId: { $in: quizIds } }),
     Quiz.deleteMany({ materialId: id }),
     ChatThread.deleteMany({ materialId: id, userId: session.userId }),
-    m.filePath ? unlink(m.filePath).catch(() => {}) : null,
+    MindMap.deleteMany({ materialId: id, userId: session.userId }),
+    TermInsight.deleteMany({ materialId: id, userId: session.userId }),
+    ...[...paths].map((p) => unlink(p).catch(() => {})),
   ]);
   return NextResponse.json({ ok: true });
 });

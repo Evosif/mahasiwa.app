@@ -1,176 +1,195 @@
-import { BookOpen, Flame, Target, Trophy, Zap } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { levelFromXp, liveStreak, todayWIB } from "@/lib/xp";
-import { dailyXpGoal } from "@/lib/onboarding";
+import { liveStreak, todayWIB } from "@/lib/xp";
 import { cn } from "@/lib/utils";
-import { IconChip } from "@/components/ui";
+import { CountUp } from "@/components/ui";
 import { Activity } from "@/models/Activity";
-import { Flashcard } from "@/models/Flashcard";
-import { QuizAttempt } from "@/models/Quiz";
 
-export const metadata = { title: "Streak & Aktivitas" };
+export const metadata = { title: "Streak" };
 
-const WEEKS = 53;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-const panel = "rounded-3xl border border-line bg-card";
+const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const panel = "rounded-3xl border-2 border-line bg-card";
 
-export default async function StreakPage() {
+const addDays = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10);
+const dayOfWeek = (d: string) => (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; // 0 = Senin
+const monthLabel = (ym: string) => new Date(ym + "-01T00:00:00Z").toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
+const shiftMonth = (ym: string, n: number) => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+};
+
+export default async function StreakPage({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
   const user = await requireUser();
+  const { bulan } = await searchParams;
   const today = todayWIB();
-  const dow = (new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7; // 0 = Senin
-  const totalDays = WEEKS * 7 - (6 - dow);
-  const days = Array.from({ length: totalDays }, (_, i) => todayWIB(totalDays - 1 - i));
 
-  const [acts, reviewed, passed] = await Promise.all([
-    Activity.find({ userId: user._id }).select("date xp").lean(),
-    Flashcard.countDocuments({ userId: user._id, $expr: { $gt: ["$updatedAt", { $add: ["$createdAt", 1000] }] } }),
-    QuizAttempt.countDocuments({ userId: user._id, total: { $gt: 0 }, $expr: { $gte: [{ $multiply: ["$score", 10] }, { $multiply: ["$total", 7] }] } }),
-  ]);
-  const xpByDay = new Map(acts.map((a) => [a.date, a.xp ?? 0]));
-  if (user.lastActiveDate === today && !xpByDay.has(today)) xpByDay.set(today, user.dailyXp);
+  const acts = await Activity.find({ userId: user._id, xp: { $gt: 0 } }).select("date").lean();
+  const active = new Set(acts.map((a) => a.date));
+  if (user.lastActiveDate === today && user.dailyXp > 0) active.add(today);
+  const isActive = (d: string) => active.has(d);
 
   // Rekor streak dari riwayat aktivitas
-  const active = [...xpByDay.entries()].filter(([, x]) => x > 0).map(([d]) => d).sort();
   let best = 0;
   let run = 0;
   let prev = "";
-  for (const d of active) {
-    const expected = prev ? new Date(new Date(prev + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10) : "";
-    run = d === expected ? run + 1 : 1;
+  for (const d of [...active].sort()) {
+    run = prev && d === addDays(prev, 1) ? run + 1 : 1;
     best = Math.max(best, run);
     prev = d;
   }
   const streak = liveStreak(user);
   best = Math.max(best, streak);
-  const lvl = levelFromXp(user.xp);
-  const doneToday = (xpByDay.get(today) ?? 0) > 0;
+  const doneToday = isActive(today);
 
-  const goal = dailyXpGoal(user.preferences?.dailyMinutes);
-  const level = (xp: number) => (xp <= 0 ? 0 : xp < goal / 3 ? 1 : xp < (goal * 2) / 3 ? 2 : xp < goal ? 3 : 4);
-  const shade = ["bg-raised", "bg-primary/25", "bg-primary/50", "bg-primary/75", "bg-primary"];
+  // Minggu ini (Senin–Minggu)
+  const monday = addDays(today, -dayOfWeek(today));
+  const week = WEEKDAYS.map((_, i) => addDays(monday, i));
 
-  const weeks: string[][] = [];
-  for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
-
-  const stats = [
-    { label: "Streak Terpanjang", value: best, unit: "hari", icon: Trophy, tone: "sun" as const },
-    { label: "Total XP", value: user.xp, icon: Zap, tone: "success" as const },
-    { label: "Flashcard Direview", value: reviewed, icon: BookOpen, tone: "primary" as const },
-    { label: "Kuis Lulus", value: passed, icon: Target, tone: "info" as const },
+  // Kalender bulanan, bisa digeser dari bulan pertama akun sampai bulan ini
+  const thisMonth = today.slice(0, 7);
+  const firstMonth = [...active].sort()[0]?.slice(0, 7) ?? thisMonth;
+  const month = bulan && /^\d{4}-\d{2}$/.test(bulan) && bulan >= firstMonth && bulan <= thisMonth ? bulan : thisMonth;
+  const first = `${month}-01`;
+  const daysInMonth = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+  const cells = [
+    ...Array<string>(dayOfWeek(first)).fill(""),
+    ...Array.from({ length: daysInMonth }, (_, i) => addDays(first, i)),
   ];
+  const activeInMonth = cells.filter((d) => d && isActive(d)).length;
+
+  const message = doneToday
+    ? "Streak hari ini aman. Sampai jumpa besok!"
+    : streak > 0
+      ? `Belajar sedikit hari ini supaya streak ${streak} hari tidak putus.`
+      : "Mulai streak baru hari ini. Cukup satu aktivitas kecil.";
+
+  const nav = (target: string, enabled: boolean, label: string, Icon: typeof ChevronLeft) =>
+    enabled ? (
+      <Link
+        href={target === thisMonth ? "/streak" : `/streak?bulan=${target}`}
+        scroll={false}
+        aria-label={label}
+        className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink pointer-coarse:size-[44px]"
+      >
+        <Icon className="size-5" />
+      </Link>
+    ) : (
+      <span aria-hidden className="grid size-9 place-items-center rounded-full text-muted/40 pointer-coarse:size-[44px]">
+        <Icon className="size-5" />
+      </span>
+    );
 
   return (
-    <div className="mx-auto max-w-[920px]">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]">Streak & Aktivitas</h1>
-          <p className="mt-1.5 text-muted">Pantau konsistensi belajarmu</p>
-        </div>
-        <div className={`${panel} hidden items-center gap-3 py-3 pl-3 pr-6 sm:flex`}>
-          <IconChip tone={doneToday ? "primary" : "muted"}>
-            <Flame className="size-5" />
-          </IconChip>
-          <div>
-            <p className="text-xl font-bold leading-none">{streak}</p>
-            <p className="mt-1 text-sm text-muted">hari berturut</p>
-          </div>
-        </div>
+    <div className="mx-auto max-w-[1040px]">
+      <div className="fade-up mb-7">
+        <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]">Streak</h1>
+        <p className="mt-1.5 text-muted">Belajar sedikit setiap hari lebih ampuh daripada banyak sekaligus.</p>
       </div>
 
-      {/* Statistik */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className={`${panel} lift flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:gap-3.5`}>
-            <IconChip tone={s.tone}>
-              <s.icon className="size-5" />
-            </IconChip>
-            <div className="min-w-0">
-              <p className="text-sm leading-snug text-muted sm:truncate">{s.label}</p>
-              <p className="text-xl font-bold">
-                {s.value}
-                {s.unit && <span className="ml-1 text-base font-normal text-muted">{s.unit}</span>}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Level */}
-      <div className={`${panel} mt-5 p-5 sm:p-6`}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <IconChip tone="sun">
-              <Trophy className="size-5" />
-            </IconChip>
-            <div>
-              <p className="text-xl font-bold leading-tight">Level {lvl.level}</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">{lvl.title}</p>
-            </div>
-          </div>
-          <p className="text-sm font-semibold text-muted">
-            {user.xp} / {lvl.next} XP
+      <div className="stagger grid gap-4 lg:grid-cols-2">
+        {/* Streak sekarang */}
+        <section className={cn(panel, "flex flex-col items-center p-6 text-center sm:p-8")}>
+          <span
+            className={cn("pop-in grid size-20 place-items-center rounded-full", doneToday ? "bg-primary-soft text-primary" : "bg-raised text-muted")}
+            style={{ animationDelay: "80ms" }}
+          >
+            <Flame className={cn("size-10", doneToday && "flicker")} fill="currentColor" strokeWidth={1.5} />
+          </span>
+          <p className="mt-4 font-display text-6xl font-bold leading-none">
+            <CountUp value={streak} delay={100} />
           </p>
-        </div>
-        <div className="mt-5 h-3 overflow-hidden rounded-full bg-raised">
-          <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-400" style={{ width: `${Math.max(2, Math.min(100, lvl.progress * 100))}%` }} />
-        </div>
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <span className="flex items-center gap-1.5 text-muted">
-            <Flame className="size-4 text-danger" /> <b className="text-ink">{streak}</b> hari
-          </span>
-          <span className="flex items-center gap-1.5 text-muted">
-            <Zap className="size-4 fill-sun text-sun" /> <b className="text-ink">{user.xp}</b> XP
-          </span>
-        </div>
-      </div>
+          <p className="mt-1.5 font-semibold">{streak ? "hari berturut-turut" : "Belum ada streak"}</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+            {doneToday && <Check className="size-4 shrink-0 text-success" strokeWidth={3} />}
+            {message}
+          </p>
 
-      {/* Kalender aktivitas */}
-      <div className={`${panel} mt-5 p-5 sm:p-6`}>
-        <h2 className="mb-5 text-xl font-bold">Aktivitas Setahun Terakhir</h2>
-        {/* dir=rtl supaya scroll dimulai dari minggu terbaru */}
-        <div dir="rtl" className="overflow-x-auto pb-2">
-          <div dir="ltr" className="flex w-max gap-2 p-1">
-            <div className="sticky left-0 z-10 grid grid-rows-7 gap-1 bg-card pr-1 pt-6 text-[11px] font-medium text-muted">
-              {["S", "", "R", "", "J", "", "M"].map((d, i) => (
-                <span key={i} className="flex h-3.5 items-center">
-                  {d}
-                </span>
-              ))}
-            </div>
-            <div>
-              <div className="mb-2 flex gap-1 text-[11px] font-medium text-muted">
-                {weeks.map((w, i) => {
-                  const m = new Date(w[0] + "T00:00:00Z").getUTCMonth();
-                  const prevM = i ? new Date(weeks[i - 1][0] + "T00:00:00Z").getUTCMonth() : m;
-                  return (
-                    <span key={i} className="h-4 w-3.5 overflow-visible whitespace-nowrap">
-                      {m !== prevM ? MONTHS[m] : ""}
-                    </span>
-                  );
-                })}
+          <ol className="mt-6 grid w-full max-w-sm grid-cols-7 gap-1.5">
+            {week.map((d, i) => {
+              const on = isActive(d);
+              const now = d === today;
+              return (
+                <li key={d} className="flex flex-col items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "grid size-9 place-items-center rounded-full",
+                      on ? "pop-in bg-primary text-on-primary" : now ? "border-2 border-dashed border-primary/60" : "bg-raised",
+                      d > today && "opacity-50",
+                    )}
+                    style={on ? { animationDelay: `${180 + i * 40}ms` } : undefined}
+                  >
+                    {on && <Flame className="size-4" fill="currentColor" strokeWidth={1.5} />}
+                  </span>
+                  <span className={cn("text-xs", now ? "font-bold text-ink" : "text-muted")}>{WEEKDAYS[i]}</span>
+                </li>
+              );
+            })}
+          </ol>
+
+          {!doneToday && (
+            <Link
+              href="/dashboard"
+              className="btn-3d mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-on-primary pointer-coarse:h-[44px]"
+            >
+              Mulai belajar
+            </Link>
+          )}
+
+          <div className="mt-auto w-full pt-6">
+            <div className="grid grid-cols-2 divide-x-2 divide-line border-t-2 border-line pt-5">
+              <div>
+                <p className="text-xl font-bold"><CountUp value={best} delay={150} /> <span className="text-sm font-medium text-muted">hari</span></p>
+                <p className="text-[13px] text-muted">Rekor terpanjang</p>
               </div>
-              <div className="flex gap-1">
-                {weeks.map((w, i) => (
-                  <div key={i} className="grid grid-rows-7 gap-1">
-                    {w.map((d) => {
-                      const xp = xpByDay.get(d) ?? 0;
-                      return (
-                        <span
-                          key={d}
-                          title={`${d}: ${xp} XP`}
-                          className={cn("size-3.5 rounded-[4px]", shade[level(xp)], d === today && "ring-2 ring-primary ring-offset-1 ring-offset-card")}
-                        />
-                      );
-                    })}
-                  </div>
-                ))}
+              <div>
+                <p className="text-xl font-bold"><CountUp value={active.size} delay={150} /> <span className="text-sm font-medium text-muted">hari</span></p>
+                <p className="text-[13px] text-muted">Total hari aktif</p>
               </div>
             </div>
           </div>
-        </div>
-        <div className="mt-3 flex items-center gap-1.5 text-sm text-muted">
-          Kurang {shade.map((c) => <span key={c} className={cn("size-3.5 rounded-[4px]", c)} />)} Lebih
-        </div>
+        </section>
+
+        {/* Kalender bulanan */}
+        <section className={cn(panel, "p-5 sm:p-7")}>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            {nav(shiftMonth(month, -1), month > firstMonth, "Bulan sebelumnya", ChevronLeft)}
+            <div className="text-center">
+              <h2 className="text-lg font-bold capitalize leading-tight">{monthLabel(month)}</h2>
+              <p className="text-sm text-muted">{activeInMonth} hari aktif</p>
+            </div>
+            {nav(shiftMonth(month, 1), month < thisMonth, "Bulan berikutnya", ChevronRight)}
+          </div>
+
+          <div className="grid grid-cols-7 gap-y-1.5 text-center">
+            {WEEKDAYS.map((w) => (
+              <span key={w} className="pb-1 text-xs font-medium text-muted">{w}</span>
+            ))}
+            {cells.map((d, i) => {
+              if (!d) return <span key={`x${i}`} />;
+              const on = isActive(d);
+              const col = i % 7;
+              // Hari aktif berurutan disambung pita tipis, seperti kalender streak.
+              const joinLeft = on && col > 0 && isActive(addDays(d, -1)) && d.slice(8) !== "01";
+              const joinRight = on && col < 6 && isActive(addDays(d, 1)) && addDays(d, 1).slice(0, 7) === month;
+              return (
+                <span key={d} className="relative grid h-10 place-items-center" title={on ? "Aktif" : undefined}>
+                  {joinLeft && <span className="absolute inset-y-1 left-0 w-1/2 bg-primary-soft" />}
+                  {joinRight && <span className="absolute inset-y-1 right-0 w-1/2 bg-primary-soft" />}
+                  <span
+                    style={on ? { animationDelay: `${120 + i * 8}ms` } : undefined}
+                    className={cn(
+                      "relative grid size-8 place-items-center rounded-full text-sm",
+                      on ? "pop-in bg-primary font-semibold text-on-primary" : d === today ? "border-2 border-dashed border-primary/60 font-semibold" : d > today ? "text-muted/50" : "text-muted",
+                    )}
+                  >
+                    {Number(d.slice(8))}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </div>
   );

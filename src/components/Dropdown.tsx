@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Option<T extends string> = { value: T; label: string };
@@ -12,19 +12,25 @@ export function Dropdown<T extends string>({
   options,
   onChange,
   className,
+  placeholder,
+  chevron = "down",
   "aria-label": ariaLabel,
 }: {
   value: T;
   options: Option<T>[];
   onChange: (v: T) => void;
   className?: string;
+  /** Teks abu bila `value` belum ada di pilihan. */
+  placeholder?: string;
+  /** "updown" untuk pilihan seperti combobox (mis. mata kuliah). */
+  chevron?: "down" | "updown";
   "aria-label"?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
-  const current = options.find((o) => o.value === value) ?? options[0];
+  const current = options.find((o) => o.value === value) ?? (placeholder ? undefined : options[0]);
 
   useEffect(() => {
     if (!open) return;
@@ -63,8 +69,12 @@ export function Dropdown<T extends string>({
         aria-label={ariaLabel}
         className={cn("flex w-full items-center justify-between gap-2 text-left", open && "border-primary", className)}
       >
-        <span className="truncate">{current?.label}</span>
-        <ChevronDown className={cn("size-[18px] shrink-0 text-muted transition-transform", open && "rotate-180 text-primary")} />
+        <span className={cn("truncate", !current && "text-muted")}>{current?.label ?? placeholder}</span>
+        {chevron === "updown" ? (
+          <ChevronsUpDown className={cn("size-[18px] shrink-0 text-muted", open && "text-primary")} />
+        ) : (
+          <ChevronDown className={cn("size-[18px] shrink-0 text-muted transition-transform", open && "rotate-180 text-primary")} />
+        )}
       </button>
       {open && (
         <ul

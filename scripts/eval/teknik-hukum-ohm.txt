@@ -1,0 +1,17 @@
+Hukum Ohm dan Rangkaian Resistor
+
+Hukum Ohm menyatakan bahwa arus listrik yang mengalir melalui suatu penghantar sebanding dengan beda potensial (tegangan) di antara ujung-ujungnya, selama suhunya tetap. Rumusnya:
+
+V = I × R
+
+dengan V = tegangan (volt, V), I = arus (ampere, A), dan R = hambatan (ohm, Ω).
+
+Contoh: sebuah lampu dengan hambatan 12 Ω dihubungkan ke baterai 6 V. Arus yang mengalir adalah I = V / R = 6 / 12 = 0,5 A.
+
+Rangkaian seri: resistor disusun berurutan dalam satu jalur. Hambatan totalnya dijumlahkan: R_total = R1 + R2 + R3 + ... Arus yang melalui setiap resistor sama, sedangkan tegangan terbagi.
+
+Contoh seri: R1 = 4 Ω dan R2 = 6 Ω disusun seri dan dihubungkan ke sumber 20 V. R_total = 10 Ω, sehingga I = 20 / 10 = 2 A. Tegangan pada R1 = 2 × 4 = 8 V dan pada R2 = 2 × 6 = 12 V.
+
+Rangkaian paralel: resistor disusun bercabang. Kebalikan hambatan totalnya adalah jumlah kebalikan tiap hambatan: 1/R_total = 1/R1 + 1/R2 + ... Tegangan pada setiap cabang sama, sedangkan arus terbagi.
+
+Contoh paralel: R1 = 6 Ω dan R2 = 3 Ω disusun paralel. 1/R_total = 1/6 + 1/3 = 1/2, sehingga R_total = 2 Ω. Hambatan total rangkaian paralel selalu lebih kecil daripada hambatan terkecil di dalamnya.

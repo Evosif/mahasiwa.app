@@ -2,11 +2,11 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2, LogOut, Moon, Sun, Trash2 } from "lucide-react";
+import { Camera, Loader2, LogOut, Trash2 } from "lucide-react";
 import { Button, ErrorText, Input } from "@/components/ui";
-import { setTheme } from "@/components/ThemeToggle";
 import { api } from "@/lib/fetcher";
 import { Avatar } from "@/components/Avatar";
+import { CampusField } from "@/components/CampusField";
 
 function Field({ id, title, desc, children }: { id: string; title: string; desc: string; children: React.ReactNode }) {
   return (
@@ -20,13 +20,13 @@ function Field({ id, title, desc, children }: { id: string; title: string; desc:
   );
 }
 
-export function ProfileForm({ name, university, children }: { name: string; university: string; children?: React.ReactNode }) {
+export function ProfileForm({ name, university, universityCode, children }: { name: string; university: string; universityCode: string; children?: React.ReactNode }) {
   const router = useRouter();
-  const [form, setForm] = useState({ name, university });
+  const [form, setForm] = useState({ name, university, universityCode });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
-  const dirty = form.name !== name || form.university !== university;
+  const dirty = form.name !== name || form.university !== university || form.universityCode !== universityCode;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -34,7 +34,8 @@ export function ProfileForm({ name, university, children }: { name: string; univ
     setError("");
     setMsg("");
     try {
-      await api("/api/profile", { method: "PATCH", json: form });
+      const saved = await api<{ name: string; university: string; universityCode: string }>("/api/profile", { method: "PATCH", json: form });
+      setForm({ name: saved.name, university: saved.university, universityCode: saved.universityCode });
       setMsg("Tersimpan");
       router.refresh();
     } catch (err) {
@@ -50,15 +51,15 @@ export function ProfileForm({ name, university, children }: { name: string; univ
         <Field id="name" title="Nama Panggilan" desc="Nama yang dipakai AI saat menyapamu">
           <Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={40} />
         </Field>
-        <Field id="uni" title="Kampus" desc="Opsional, tampil di profil kamu">
-          <Input id="uni" value={form.university} onChange={(e) => setForm({ ...form, university: e.target.value })} placeholder="Universitas …" maxLength={100} />
+        <Field id="uni" title="Kampus" desc="Cari nama atau singkatan, lalu pilih dari daftar">
+          <CampusField id="uni" name={form.university} code={form.universityCode} onChange={(university, universityCode) => setForm((current) => ({ ...current, university, universityCode }))} />
         </Field>
         {children}
       </div>
       <ErrorText>{error}</ErrorText>
       {(dirty || msg) && (
         <div className="mt-3 flex items-center justify-end gap-3">
-          {msg && !dirty && <span className="text-sm text-success">{msg}</span>}
+          {msg && !dirty && <span role="status" className="text-sm text-success">{msg}</span>}
           {dirty && (
             <Button type="submit" loading={saving}>
               Simpan Perubahan
@@ -67,20 +68,6 @@ export function ProfileForm({ name, university, children }: { name: string; univ
         </div>
       )}
     </form>
-  );
-}
-
-export function ThemeSelect() {
-  const opt = "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold transition";
-  return (
-    <div className="flex gap-1 rounded-xl border border-line bg-raised p-1">
-      <button type="button" onClick={() => setTheme("light")} className={`${opt} bg-card text-primary shadow-sm dark:bg-transparent dark:text-muted dark:shadow-none`}>
-        <Sun className="size-4" /> Terang
-      </button>
-      <button type="button" onClick={() => setTheme("dark")} className={`${opt} text-muted dark:bg-card dark:text-primary dark:shadow-sm`}>
-        <Moon className="size-4" /> Gelap
-      </button>
-    </div>
   );
 }
 
@@ -158,7 +145,7 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
         className="group relative rounded-full"
         aria-label="Ganti foto profil"
       >
-        <Avatar id={id} name={name} v={v} className="size-20 bg-gradient-to-br from-amber-400 to-orange-600 text-3xl text-white sm:size-24 sm:text-4xl" />
+        <Avatar id={id} name={name} v={v} className="size-20 bg-primary-soft text-3xl text-primary sm:size-24 sm:text-4xl" />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
           <Camera className="size-6" />
         </span>

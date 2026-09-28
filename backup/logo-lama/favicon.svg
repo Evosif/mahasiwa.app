@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Warna ikut tema browser/OS (bukan tombol tema di aplikasi) -->
+  <style>
+    .ink { stroke: #1C263A; }
+    .dot { fill: #1C263A; }
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: #F2F4F7; }
+      .dot { fill: #F2F4F7; }
+    }
+  </style>
+  <path class="ink" d="M8.5 5h12l6 6v13.5A2.5 2.5 0 0 1 24 27H8.5A2.5 2.5 0 0 1 6 24.5v-17A2.5 2.5 0 0 1 8.5 5Z" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M20.5 5v4a2 2 0 0 0 2 2h4" stroke="#F97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="dot" cx="12.4" cy="16.4" r="1.05"/>
+  <circle class="dot" cx="20.1" cy="16.4" r="1.05"/>
+  <path class="ink" d="M12.8 21c1.9 2.2 5 2.2 6.9 0" stroke-width="1.9" stroke-linecap="round"/>
+</svg>

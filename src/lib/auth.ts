@@ -1,12 +1,13 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { connectDB } from "./db";
+import { authSecret } from "./secret";
 import { User } from "@/models/User";
 
 export const SESSION_COOKIE = "mhs_session";
-const secret = new TextEncoder().encode(process.env.AUTH_SECRET ?? "dev-secret-change-me");
 
 export type Session = { userId: string; name: string };
 
@@ -15,7 +16,7 @@ export async function createSession(session: Session) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30d")
-    .sign(secret);
+    .sign(authSecret());
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -32,7 +33,7 @@ export async function destroySession() {
 export async function verifyToken(token: string | undefined): Promise<Session | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, authSecret());
     return { userId: String(payload.userId), name: String(payload.name) };
   } catch {
     return null;
@@ -44,14 +45,14 @@ export async function getSession() {
 }
 
 /** Untuk server component/page: redirect ke login jika belum masuk. */
-export async function requireUser() {
+export const requireUser = cache(async function requireUser() {
   const session = await getSession();
   if (!session) redirect("/login");
   await connectDB();
   const user = await User.findById(session.userId).lean();
   if (!user) redirect("/login");
   return user;
-}
+});
 
 /** Untuk route handler: kembalikan session atau null (handler yang membalas 401). */
 export async function apiSession() {

@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { FileText, FolderOpen, Loader2, TriangleAlert } from "lucide-react";
+import { FileText, Loader2, Plus, TriangleAlert } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
-import { UploadToggle } from "./UploadToggle";
+import { NewMaterialButton } from "@/components/NewMaterial";
 import { Material } from "@/models/Material";
 
 export const metadata = { title: "Materi Saya" };
 
-export default async function MateriPage({ searchParams }: { searchParams: Promise<{ upload?: string; q?: string }> }) {
+export default async function MateriPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const user = await requireUser();
-  const { upload, q } = await searchParams;
+  const { q } = await searchParams;
   const filter: Record<string, unknown> = { userId: user._id };
   if (q) filter.title = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   const materials = await Material.find(filter)
@@ -20,24 +20,31 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Materi" description="Semua materi kuliah yang sudah kamu upload — PDF, slide, dokumen, atau foto catatan." />
-      <UploadToggle defaultOpen={upload === "1" || materials.length === 0} />
+      <PageHeader
+        title="Materi"
+        description="Semua materi kuliah yang sudah kamu upload — PDF, slide, dokumen, atau foto catatan."
+        action={
+          <NewMaterialButton className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6">
+            <Plus className="size-5" /> Materi Baru
+          </NewMaterialButton>
+        }
+      />
 
       <form className="mb-4 mt-8">
         <input
           name="q"
           defaultValue={q}
           placeholder="Cari materi…"
-          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm outline-none focus:border-primary sm:w-72"
+          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[16px] sm:text-sm outline-none focus:border-primary sm:w-72"
         />
       </form>
 
       {materials.length === 0 ? (
-        <EmptyState icon={<FolderOpen className="size-10" />} title={q ? "Tidak ada materi yang cocok" : "Belum ada materi"}>
+        <EmptyState pose={q ? "search" : "read"} title={q ? "Tidak ada materi yang cocok" : "Belum ada materi"}>
           Upload PDF, Word, PowerPoint, atau foto catatan untuk mulai.
         </EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {materials.map((m) => (
             <Link
               key={String(m._id)}

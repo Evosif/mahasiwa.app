@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Mascot, type MascotPose } from "./Mascot";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent";
 
@@ -8,21 +9,31 @@ const variants: Record<Variant, string> = {
   accent: "btn-3d bg-primary text-on-primary hover:brightness-105",
   secondary: "border border-line bg-card text-ink hover:bg-raised",
   ghost: "text-muted hover:bg-raised hover:text-ink",
-  danger: "bg-danger text-white hover:brightness-110",
+  danger: "btn-3d-danger bg-danger-solid text-white hover:brightness-110",
+};
+
+const sizes = {
+  md: "rounded-xl px-5 py-2.5 text-sm font-semibold",
+  /** Tombol utama di popup (seperti pelajarin.ai): tinggi, tebal, sudut besar. */
+  lg: "h-11 rounded-2xl px-6 text-sm font-bold pointer-coarse:h-[46px]",
 };
 
 export function Button({
   variant = "primary",
+  size = "md",
   loading,
   className,
   children,
   disabled,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: keyof typeof sizes; loading?: boolean }) {
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 transition pointer-coarse:min-h-[44px]",
+        // Saat memuat tetap berwarna penuh (ada spinner); hanya tombol nonaktif biasa yang dipudarkan
+        loading ? "cursor-wait" : "disabled:cursor-not-allowed disabled:opacity-50",
+        sizes[size],
         variants[variant],
         className,
       )}
@@ -39,8 +50,9 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return <div className={cn("rounded-2xl border border-line bg-card p-5", className)} {...props} />;
 }
 
+// Teks input 16px di HP: iOS otomatis zoom bila teks input di bawah 16px.
 const field =
-  "w-full rounded-xl border border-line bg-card px-4 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
+  "w-full rounded-xl border border-line bg-card px-4 py-2.5 text-[16px] sm:text-sm text-ink placeholder:text-muted outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(field, className)} {...props} />;
@@ -73,14 +85,26 @@ export function Badge({ className, tone = "primary", ...props }: React.HTMLAttri
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone], className)} {...props} />;
 }
 
-/** Ikon dalam lingkaran berwarna (dipakai di kartu statistik & daftar). */
+/** Ikon dalam lingkaran berwarna (dipakai di kartu statistik & daftar). Melompat kecil saat kartu `group` disorot. */
 export function IconChip({ children, tone = "primary", className }: { children: React.ReactNode; tone?: Tone; className?: string }) {
-  return <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", tones[tone], className)}>{children}</span>;
+  return <span className={cn("icon-hop grid size-11 shrink-0 place-items-center rounded-full", tones[tone], className)}>{children}</span>;
+}
+
+/** Angka yang menghitung naik dari 0 saat halaman dibuka (.count-up di globals.css, tanpa JavaScript).
+ *  Angka besar/pecahan ditampilkan apa adanya. Pembaca layar membaca teks tersembunyi, bukan hitungannya. */
+export function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
+  if (!Number.isInteger(value) || value < 0 || value > 9999) return <>{value}</>;
+  return (
+    <>
+      <span aria-hidden className="count-up" style={{ "--count": value, animationDelay: `${delay}ms` } as React.CSSProperties} />
+      <span className="sr-only">{value}</span>
+    </>
+  );
 }
 
 export function PageHeader({ title, description, action, eyebrow }: { title: string; description?: string; action?: React.ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className="fade-up mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
         {eyebrow && <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">{eyebrow}</p>}
         <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]">{title}</h1>
@@ -91,10 +115,11 @@ export function PageHeader({ title, description, action, eyebrow }: { title: str
   );
 }
 
-export function EmptyState({ icon, title, children }: { icon: React.ReactNode; title: string; children?: React.ReactNode }) {
+/** Layar kosong dengan maskot; `pose` = adegan yang sesuai halaman (lihat Mascot.tsx) supaya tidak sama di semua tempat. */
+export function EmptyState({ pose, title, children }: { pose?: MascotPose; title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-card/50 p-12 text-center">
-      <div className="mb-4 grid size-14 place-items-center rounded-full bg-primary-soft text-primary [&_svg]:size-6">{icon}</div>
+    <div className="fade-up flex flex-col items-center rounded-2xl border border-dashed border-line bg-card/50 px-6 py-10 text-center sm:p-12">
+      <Mascot pose={pose} className="mb-3" />
       <p className="text-lg font-semibold">{title}</p>
       {children && <div className="mt-1 max-w-md text-sm text-muted">{children}</div>}
     </div>
@@ -103,22 +128,5 @@ export function EmptyState({ icon, title, children }: { icon: React.ReactNode; t
 
 export function ErrorText({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
-  return <p className="rounded-xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{children}</p>;
-}
-
-/** Skor dengan bar progres (Cek Tulisan & Speaking). */
-export function ScoreBar({ label, value, max = 9 }: { label: string; value: number; max?: number }) {
-  const pct = Math.max(0, Math.min(1, value / max)) * 100;
-  const color = pct >= 75 ? "bg-success" : pct >= 55 ? "bg-sun" : "bg-primary";
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between text-sm">
-        <span className="text-muted">{label}</span>
-        <span className="text-base font-bold">{value}</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-raised">
-        <div className={cn("h-full rounded-full", color)} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
+  return <p role="alert" className="rounded-xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{children}</p>;
 }

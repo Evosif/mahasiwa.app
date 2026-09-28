@@ -6,11 +6,13 @@ import { ArrowLeft, Check, X } from "lucide-react";
 import { Button, ErrorText } from "@/components/ui";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
+import { CampusField } from "@/components/CampusField";
 import { DAILY, FIELDS, GOALS, LEVELS, STUDY_TIMES, STYLES, TONES } from "@/lib/onboarding";
 
 type Answers = {
   name: string;
   university: string;
+  universityCode: string;
   level: string;
   field: string;
   goals: string[];
@@ -22,7 +24,7 @@ type Answers = {
 
 type StepKey = "welcome" | "name" | "level" | "field" | "goals" | "daily" | "time" | "styles" | "tone" | "plan";
 
-export function Onboarding({ initial, edit }: { initial: Answers; edit: boolean }) {
+export function Onboarding({ initial, edit, next: after }: { initial: Answers; edit: boolean; next?: string }) {
   const router = useRouter();
   const steps: StepKey[] = [
     ...(edit ? [] : (["welcome"] as StepKey[])),
@@ -63,7 +65,7 @@ export function Onboarding({ initial, edit }: { initial: Answers; edit: boolean 
     setError("");
     try {
       await api("/api/onboarding", { json: a });
-      router.replace("/dashboard");
+      router.replace(after ?? "/dashboard");
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -88,7 +90,7 @@ export function Onboarding({ initial, edit }: { initial: Answers; edit: boolean 
   };
 
   return (
-    <div className="app-glow flex min-h-screen flex-col">
+    <div className="app-glow flex min-h-dvh flex-col">
       {/* Header: kembali + progress */}
       <header className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6">
         {i > 0 ? (
@@ -131,13 +133,15 @@ export function Onboarding({ initial, edit }: { initial: Answers; edit: boolean 
               maxLength={40}
               className="w-full rounded-2xl border border-line bg-card px-5 py-4 text-lg font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
             />
-            <input
-              value={a.university}
-              onChange={(e) => set("university", e.target.value)}
-              placeholder="Kampus / sekolah (opsional)"
-              maxLength={100}
-              className="w-full rounded-2xl border border-line bg-card px-5 py-3 outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+            <CampusField
+              id="campus"
+              name={a.university}
+              code={a.universityCode}
+              onChange={(university, universityCode) => setA((current) => ({ ...current, university, universityCode }))}
+              placeholder="Cari kampus / tulis sekolah (opsional)"
+              className="rounded-2xl py-3"
             />
+            <p className="text-sm text-muted">Bisa pakai singkatan seperti UI atau UGM. Pilih saran agar XP ikut peringkat kampus.</p>
           </div>
         )}
 
@@ -277,7 +281,7 @@ function Plan({ a }: { a: Answers }) {
         </div>
       ))}
       <p className="pt-2 text-sm text-muted">
-        AI Tutor, Bantuan Tugas, dan ringkasan materi akan menyesuaikan dengan pilihanmu. Kamu bisa mengubahnya kapan saja.
+        Catatan bab, AI Tutor, dan latihan soal akan menyesuaikan dengan pilihanmu. Kamu bisa mengubahnya kapan saja.
       </p>
     </div>
   );

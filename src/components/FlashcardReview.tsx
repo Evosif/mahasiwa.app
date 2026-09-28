@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { RotateCw } from "lucide-react";
+import { CircleCheck, RotateCw } from "lucide-react";
+import { Markdown } from "./Markdown";
 import { Button } from "./ui";
-import { SpeakButton } from "./Speak";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 
@@ -13,17 +13,68 @@ export type Card = {
   front: string;
   back: string;
   source?: string;
-  vocab?: { ipa?: string; pos?: string; definition?: string; example?: string; exampleId?: string } | null;
 };
 
 const grades = [
-  { g: 0, label: "Lupa", hint: "ulang", cls: "border-danger/40 text-danger hover:bg-danger-soft" },
-  { g: 1, label: "Sulit", hint: "besok", cls: "border-sun/40 text-sun hover:bg-sun-soft" },
-  { g: 2, label: "Bisa", hint: "3 hari+", cls: "border-primary/40 text-primary hover:bg-primary-soft" },
-  { g: 3, label: "Mudah", hint: "lebih lama", cls: "border-line text-ink hover:bg-raised" },
+  { g: 0, label: "Lupa", hint: "ulang", cls: "text-danger hover:border-danger/50" },
+  { g: 1, label: "Sulit", hint: "besok", cls: "text-sun hover:border-sun/50" },
+  { g: 2, label: "Bisa", hint: "3 hari+", cls: "text-primary hover:border-primary/50" },
+  { g: 3, label: "Mudah", hint: "lebih lama", cls: "text-success hover:border-success/50" },
 ];
 
-export function FlashcardReview({ cards }: { cards: Card[] }) {
+/** Isi kartu (boleh berisi rumus LaTeX); ukuran huruf mengikuti pembungkusnya. */
+function CardText({ children, className }: { children: string; className?: string }) {
+  return (
+    <div className={className}>
+      <Markdown className="flashcard-text chat-markdown">{children}</Markdown>
+    </div>
+  );
+}
+
+/** Kartu besar yang dibalik saat diklik/diketuk (Spasi/Enter saat terfokus). Beri `key` per kartu agar kartu baru mulai dari depan. */
+export function FlipCard({ front, back, flipped, onFlip }: { front: string; back: string; flipped: boolean; onFlip: () => void }) {
+  const face = "flip-face absolute inset-0 flex flex-col rounded-3xl border-2 bg-card px-5 py-7 text-center sm:px-10";
+  const hint = (clickText: string, tapText: string) => (
+    <p className="mt-4 shrink-0 text-xs text-muted">
+      <span className="pointer-coarse:hidden">{clickText}</span>
+      <span className="hidden pointer-coarse:inline">{tapText}</span>
+    </p>
+  );
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={flipped ? "Kembali ke pertanyaan" : "Lihat jawaban"}
+      onClick={onFlip}
+      onKeyDown={(e) => (e.key === " " || e.key === "Enter") && (e.preventDefault(), onFlip())}
+      className={cn("flip-card block h-[340px] w-full cursor-pointer select-none rounded-3xl sm:h-[380px]", flipped && "flipped")}
+    >
+      <div className="flip-inner relative h-full w-full">
+        <div className={cn(face, "border-line shadow-[0_4px_0_var(--line)]")}>
+          <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto">
+            <div className="w-full">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Pertanyaan</p>
+              <CardText className="mt-3 font-display text-[20px] font-bold leading-snug sm:text-[24px]">{front}</CardText>
+            </div>
+          </div>
+          {hint("Klik untuk lihat jawaban", "Ketuk untuk lihat jawaban")}
+        </div>
+        <div className={cn(face, "flip-back border-primary/50 shadow-[0_4px_0_var(--primary-ink)]")}>
+          <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto">
+            <div className="w-full">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Jawaban</p>
+              <CardText className="mt-3 text-[16px] leading-relaxed sm:text-[18px]">{back}</CardText>
+            </div>
+          </div>
+          {hint("Klik untuk kembali ke pertanyaan", "Ketuk untuk kembali ke pertanyaan")}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Sesi ulas (SM-2): balik kartu lalu nilai seberapa ingat. `onFinish` menampilkan tombol "Kembali" di akhir sesi. */
+export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?: () => void }) {
   const router = useRouter();
   const [queue, setQueue] = useState(cards);
   const [flipped, setFlipped] = useState(false);
@@ -48,78 +99,62 @@ export function FlashcardReview({ cards }: { cards: Card[] }) {
 
   if (!card)
     return (
-      <div className="rounded-2xl border border-line bg-card p-12 text-center">
-        <p className="text-3xl font-semibold">Selesai.</p>
-        <p className="mt-2 text-sm text-muted">{done} kartu direview. Kartu akan muncul lagi tepat sebelum kamu lupa.</p>
-        <Button variant="secondary" className="mt-6" onClick={() => router.refresh()}>
-          <RotateCw className="size-4" /> Muat ulang
-        </Button>
+      <div className="fade-up flex flex-col items-center rounded-3xl border-2 border-line bg-card px-5 py-8 text-center shadow-[0_4px_0_var(--line)] sm:px-6 sm:py-12">
+        <span className="pop-in grid size-16 place-items-center rounded-2xl bg-success-soft text-success">
+          <CircleCheck className="size-7" />
+        </span>
+        <h2 className="mt-5 text-[22px] font-bold sm:text-2xl">Sesi selesai</h2>
+        <p className="mt-1 max-w-md text-muted">{done} kartu diulas. Kartu akan muncul lagi tepat sebelum kamu lupa.</p>
+        {onFinish ? (
+          <Button size="lg" className="mt-6 h-12 w-full px-8 sm:w-auto" onClick={onFinish}>Kembali</Button>
+        ) : (
+          <Button variant="secondary" size="lg" className="mt-6 h-12 w-full sm:w-auto" onClick={() => router.refresh()}>
+            <RotateCw className="size-4" /> Muat ulang
+          </Button>
+        )}
       </div>
     );
 
-  const v = card.vocab;
   const progress = done / (done + queue.length);
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-4 text-xs text-muted">
+      <div className="mb-3 flex items-center justify-between gap-4 text-sm font-semibold text-muted">
         <span className="truncate">{card.source}</span>
         <span className="shrink-0 tabular-nums">
           {done} / {done + queue.length}
         </span>
       </div>
-      <div className="mb-5 h-1 overflow-hidden rounded-full bg-line">
-        <div className="h-full bg-primary transition-all" style={{ width: `${progress * 100}%` }} />
+      <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-line">
+        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress * 100}%` }} />
       </div>
 
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => setFlipped((f) => !f)}
-        onKeyDown={(e) => (e.key === " " || e.key === "Enter") && (e.preventDefault(), setFlipped((f) => !f))}
-        className={cn("flip-card block h-80 w-full cursor-pointer select-none", flipped && "flipped")}
-      >
-        <div className="flip-inner relative h-full w-full">
-          <div className="flip-face absolute inset-0 grid place-items-center rounded-2xl border border-line bg-card p-8 text-center">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">{v ? v.pos || "vocabulary" : "pertanyaan"}</p>
-              <p className="mt-4 text-3xl font-semibold leading-tight">{card.front}</p>
-              {v && (
-                <div className="mt-2 flex items-center justify-center gap-1 text-muted">
-                  <span className="font-mono text-sm">{v.ipa}</span>
-                  <SpeakButton text={card.front} />
-                </div>
-              )}
-              <p className="mt-8 text-xs text-muted">Ketuk atau tekan spasi untuk membalik</p>
-            </div>
-          </div>
-          <div className="flip-face flip-back absolute inset-0 grid place-items-center overflow-y-auto rounded-2xl border border-primary-ink bg-primary p-8 text-center text-on-primary">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] opacity-70">{v ? "arti" : "jawaban"}</p>
-              <p className="mt-3 text-2xl font-semibold leading-snug">{card.back}</p>
-              {v?.definition && <p className="mt-2 text-sm opacity-80">{v.definition}</p>}
-              {v?.example && (
-                <p className="mt-4 border-t border-on-primary/20 pt-4 text-sm italic">
-                  “{v.example}”{v.exampleId && <span className="mt-1 block not-italic opacity-70">{v.exampleId}</span>}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <FlipCard key={card.id} front={card.front} back={card.back} flipped={flipped} onFlip={() => setFlipped((f) => !f)} />
 
-      <div className={cn("mt-5 grid grid-cols-4 gap-2 transition", !flipped && "pointer-events-none opacity-35")}>
-        {grades.map((b) => (
-          <button
-            key={b.g}
-            disabled={busy}
-            onClick={() => grade(b.g)}
-            className={cn("rounded-xl border bg-card py-2.5 text-sm font-semibold transition disabled:opacity-60", b.cls)}
-          >
-            {b.label}
-            <span className="block text-[10px] font-normal opacity-70">{b.hint}</span>
-          </button>
-        ))}
+      <div className="mt-6 min-h-[60px]">
+        {flipped ? (
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
+            {grades.map((b) => (
+              <button
+                key={b.g}
+                type="button"
+                disabled={busy}
+                onClick={() => grade(b.g)}
+                className={cn(
+                  "btn-3d-line rounded-2xl border-2 border-line bg-card py-2 text-sm font-bold transition-colors disabled:opacity-60 pointer-coarse:min-h-[52px]",
+                  b.cls,
+                )}
+              >
+                {b.label}
+                <span className="block text-[11px] font-medium text-muted">{b.hint}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <Button size="lg" className="h-12 w-full" onClick={() => setFlipped(true)}>
+            Lihat Jawaban
+          </Button>
+        )}
       </div>
     </div>
   );

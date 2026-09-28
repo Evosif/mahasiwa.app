@@ -3,7 +3,7 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 const ChatThreadSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-    kind: { type: String, enum: ["tutor", "tugas"], required: true },
+    kind: { type: String, enum: ["tutor", "tugas"], required: true }, // "tugas" = Bantuan Tugas lama (fitur dihapus 2026-09-27, data dibiarkan)
     materialId: { type: Schema.Types.ObjectId, ref: "Material" },
     title: String,
     // Untuk "tugas": teks soal & mode pengerjaan

@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Poppins, Quicksand } from "next/font/google";
+import "katex/dist/katex.min.css"; // rumus LaTeX di catatan, chat, dan prediksi
 import "./globals.css";
 
 // Poppins untuk teks, Quicksand (bulat) untuk judul — mirip pelajarin.ai
@@ -9,11 +10,75 @@ const quicksand = Quicksand({ variable: "--font-quicksand", subsets: ["latin"], 
 export const metadata: Metadata = {
   title: { default: "mahasiswa.app — ringkas materi, latihan soal, kuliah lebih ringan", template: "%s · mahasiswa.app" },
   description:
-    "Upload materi kuliah dan dapatkan ringkasan, flashcard, kuis, dan AI tutor dalam hitungan detik. Plus bantuan tugas, cek tulisan, dan pembuat presentasi untuk semua jurusan.",
+    "Upload materi kuliah dan dapatkan ringkasan, flashcard, kuis, dan AI tutor dalam hitungan detik. Plus mind map dan prediksi soal ujian untuk semua jurusan.",
+  // Satu SVG yang warnanya ikut tema browser/OS lewat prefers-color-scheme, bukan tombol tema aplikasi.
+  icons: { icon: { url: "/favicon.svg?v=10", type: "image/svg+xml" } },
 };
 
-// Pasang tema sebelum halaman tampil agar tidak berkedip.
-const themeScript = `try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.dataset.sidebar=localStorage.getItem("sidebar")||"pinned"}catch(e){}`;
+// Sengaja TANPA viewportFit "cover" dan tanpa env(safe-area-inset-*): Safari HP melaporkan tinggi bilah
+// bawah browser setelah halaman dimuat, sehingga timer dan bagian bawah laci melompat naik.
+// Warna bilah browser HP = warna latar (--paper) tiap tema; skrip di bawah menyamakannya bila tema dipilih manual.
+// Nilai hex ini harus sama dengan --paper di globals.css (meta tag tidak bisa membaca variabel CSS).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#101219" },
+  ],
+};
+
+// Pasang pengaturan tampilan (src/lib/display.ts) sebelum halaman tampil agar tidak berkedip.
+const themeScript = `
+try {
+  var root = document.documentElement;
+  var darkOS = matchMedia("(prefers-color-scheme: dark)");
+  var pref = function (k, d) {
+    try { return localStorage.getItem(k) || d; } catch (e) { return d; }
+  };
+  var syncThemeColor = function () {
+    var color = root.dataset.theme === "dark" ? "#101219" : "#f7f7f8";
+    document.head.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+      if (m.getAttribute("content") !== color) m.setAttribute("content", color);
+    });
+  };
+  window.__mhsApplyDisplay = function () {
+    var theme = pref("theme", "system");
+    root.dataset.theme = theme === "light" || theme === "dark" ? theme : darkOS.matches ? "dark" : "light";
+    root.dataset.text = pref("mhs_text", "md");
+    root.dataset.width = pref("mhs_width", "nyaman");
+    root.dataset.motion = pref("mhs_motion", "auto");
+    syncThemeColor();
+  };
+  window.__mhsApplyDisplay();
+  root.dataset.sidebar = pref("sidebar", "pinned");
+  darkOS.addEventListener("change", window.__mhsApplyDisplay);
+  new MutationObserver(syncThemeColor).observe(document.head, { childList: true });
+} catch (e) {}
+
+// Ikon tab ikut tema browser/OS (bukan tombol tema aplikasi) dan langsung berganti saat tema Chrome diubah.
+try {
+  var scheme = matchMedia("(prefers-color-scheme: dark)");
+  function syncFavicon() {
+    var href = scheme.matches ? "/logo-mark-dark.svg?v=10" : "/logo-mark-light.svg?v=10";
+    var links = document.head.querySelectorAll('link[rel~="icon"]');
+    if (!links.length) {
+      var link = document.createElement("link");
+      link.rel = "icon";
+      link.type = "image/svg+xml";
+      document.head.appendChild(link);
+      links = [link];
+    }
+    links.forEach(function (l) {
+      if (l.getAttribute("href") !== href) l.setAttribute("href", href);
+    });
+  }
+  syncFavicon();
+  scheme.addEventListener("change", syncFavicon);
+  // Next.js bisa menambah/mengganti <link rel="icon"> saat navigasi; samakan lagi.
+  new MutationObserver(syncFavicon).observe(document.head, { childList: true });
+} catch (e) {}
+`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

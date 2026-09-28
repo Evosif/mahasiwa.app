@@ -1,0 +1,19 @@
+Elastisitas Harga Permintaan
+
+Elastisitas harga permintaan mengukur seberapa besar perubahan jumlah barang yang diminta ketika harganya berubah. Rumusnya:
+
+Ed = (% perubahan jumlah yang diminta) / (% perubahan harga)
+
+Karena harga dan jumlah yang diminta biasanya bergerak berlawanan arah, hasilnya bernilai negatif; dalam praktik sering dibaca nilai mutlaknya.
+
+Jenis elastisitas berdasarkan nilai mutlak Ed:
+- Elastis (|Ed| > 1): perubahan jumlah yang diminta lebih besar daripada perubahan harga. Contoh: barang yang banyak penggantinya.
+- Inelastis (|Ed| < 1): perubahan jumlah yang diminta lebih kecil daripada perubahan harga. Contoh: beras dan obat-obatan.
+- Uniter (|Ed| = 1): perubahan jumlah yang diminta sama besar dengan perubahan harga.
+- Elastis sempurna (|Ed| tak hingga) dan inelastis sempurna (|Ed| = 0) adalah kasus ekstrem.
+
+Contoh hitungan: harga kopi naik dari Rp10.000 menjadi Rp12.000 (naik 20%), dan jumlah yang diminta turun dari 100 cangkir menjadi 70 cangkir (turun 30%). Maka Ed = -30% / 20% = -1,5. Nilai mutlaknya 1,5 > 1, sehingga permintaan kopi tersebut elastis.
+
+Faktor yang memengaruhi elastisitas: ketersediaan barang pengganti, apakah barang tergolong kebutuhan pokok atau barang mewah, besarnya bagian pendapatan yang dibelanjakan untuk barang itu, dan jangka waktu (dalam jangka panjang permintaan cenderung lebih elastis).
+
+Kegunaan: produsen memakai elastisitas untuk menentukan harga. Jika permintaan inelastis, kenaikan harga cenderung menaikkan total penerimaan; jika elastis, kenaikan harga cenderung menurunkan total penerimaan.

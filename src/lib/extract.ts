@@ -1,10 +1,14 @@
 import "server-only";
 import path from "node:path";
 
-export { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "./limits";
+import { AUDIO_EXT } from "./limits";
+import { transcribe } from "./ai";
+
+export { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, MAX_AUDIO_BYTES, MAX_AUDIO_MB, AUDIO_EXT } from "./limits";
 
 export const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".avif", ".webp"] as const;
-export const ALLOWED_EXT = [".pdf", ".docx", ".pptx", ".txt", ".md", ...IMAGE_EXT] as const;
+export const ALLOWED_EXT = [".pdf", ".docx", ".pptx", ".txt", ".md", ...IMAGE_EXT, ...AUDIO_EXT] as const;
+export const isAudio = (ext: string) => (AUDIO_EXT as readonly string[]).includes(ext);
 
 const MIME: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -15,12 +19,20 @@ const MIME: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".avif": "image/avif",
   ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".webm": "audio/webm",
+  ".flac": "audio/flac",
 };
 
 export async function extractText(buffer: Buffer, fileName: string): Promise<string> {
   const ext = path.extname(fileName).toLowerCase();
   if (ext === ".txt" || ext === ".md") return normalize(buffer.toString("utf8"));
   if (!MIME[ext]) throw new Error("Format file tidak didukung");
+  // Rekaman kuliah: ubah ucapan jadi teks, lalu diproses seperti materi lain
+  if (isAudio(ext)) return normalize(await transcribe(buffer, fileName, MIME[ext]));
 
   if (process.env.MISTRAL_API_KEY) {
     try {

@@ -52,12 +52,12 @@ export const STUDY_TIMES = [
 ] as const;
 
 export const STYLES = [
-  { key: "analogi", label: "Pakai contoh & analogi sehari-hari", emoji: "🍕", prompt: "gunakan analogi dan contoh dari kehidupan sehari-hari" },
-  { key: "bertahap", label: "Langkah demi langkah", emoji: "🪜", prompt: "jelaskan bertahap langkah demi langkah" },
-  { key: "ringkas", label: "Poin-poin singkat & padat", emoji: "⚡", prompt: "buat penjelasan ringkas dalam poin-poin padat" },
-  { key: "visual", label: "Tabel, diagram & perbandingan", emoji: "📊", prompt: "sering gunakan tabel, perbandingan, dan struktur visual" },
-  { key: "mendalam", label: "Mendalam & teknis", emoji: "🔬", prompt: "berikan penjelasan mendalam dan teknis beserta istilah ilmiahnya" },
-  { key: "latihan", label: "Banyak latihan soal", emoji: "✍️", prompt: "sertakan contoh soal/latihan singkat untuk menguji pemahaman" },
+  { key: "analogi", label: "Pakai contoh & analogi sehari-hari", emoji: "🍕", prompt: "untuk konsep yang abstrak, beri contoh nyata atau analogi sehari-hari yang benar-benar memperjelas, lalu jelaskan kaitannya secara eksplisit (jangan dipaksakan)" },
+  { key: "bertahap", label: "Langkah demi langkah", emoji: "🪜", prompt: "uraikan proses dan penyelesaian sebagai langkah bernomor, satu langkah satu ide" },
+  { key: "ringkas", label: "Poin-poin singkat & padat", emoji: "⚡", prompt: "tulis padat: kalimat pendek dan poin-poin tanpa basa-basi, tetapi tiap poin tetap kalimat lengkap yang bisa dipahami sendiri" },
+  { key: "visual", label: "Tabel, diagram & perbandingan", emoji: "📊", prompt: "sering pakai tabel perbandingan, klasifikasi, dan skema teks sederhana" },
+  { key: "mendalam", label: "Mendalam & teknis", emoji: "🔬", prompt: "bahas mekanismenya secara mendalam dan teknis beserta istilah ilmiahnya" },
+  { key: "latihan", label: "Banyak latihan soal", emoji: "✍️", prompt: "sertakan contoh soal beserta pembahasannya untuk menguji pemahaman" },
 ] as const;
 
 export const TONES = [
@@ -82,41 +82,96 @@ export function dailyXpGoal(minutes?: number | null) {
 const label = <T extends { key: string; label: string }>(list: readonly T[], key?: string | null) =>
   list.find((x) => x.key === key)?.label;
 
+// Aturan konkret per jawaban onboarding. Tujuannya AI "mengenal" muridnya: cara menulis catatan, panjang,
+// contoh, bahasa, dan soal mengikuti orangnya — bukan jawaban yang sama untuk semua orang.
+const LEVEL_RULES: Record<string, string> = {
+  sma: "Anggap ia baru mengenal topik ini: mulai dari dasar, definisikan setiap istilah baru dengan kata sehari-hari, dan hindari jargon yang tidak dijelaskan.",
+  d3: "Tekankan penerapan praktis dan prosedur kerja di lapangan; teori secukupnya untuk memahami praktiknya.",
+  s1: "Seimbangkan konsep, alasan di baliknya, dan penerapannya; pakai istilah akademik yang lazim beserta artinya.",
+  s2: "Boleh mendalam dan kritis: bahas asumsi, keterbatasan, perdebatan teori, dan kaitannya dengan penelitian; pakai istilah ilmiah.",
+  umum: "Ia belajar mandiri: jelaskan dari dasar dengan bahasa awam dan tunjukkan manfaat nyatanya.",
+};
+
+const FIELD_WORLD: Record<string, string> = {
+  teknik: "sistem, perangkat, kode program, dan proyek rekayasa",
+  kesehatan: "kasus pasien, praktik klinis, dan kesehatan masyarakat",
+  ekonomi: "bisnis, UMKM, pasar, keuangan pribadi, dan data ekonomi Indonesia",
+  hukum: "kasus nyata, pasal, putusan, dan situasi hukum sehari-hari",
+  sosial: "fenomena sosial, budaya, dan kehidupan masyarakat Indonesia",
+  mipa: "eksperimen, pengamatan alam, dan perhitungan",
+  pendidikan: "situasi kelas, cara mengajar, dan perilaku siswa",
+  tbi: "contoh kalimat, percakapan, dan pengajaran bahasa",
+  agama: "kehidupan beragama, kajian sumber/kitab, serta ibadah dan muamalah",
+  pertanian: "lahan, tanaman, ternak, dan isu lingkungan",
+  seni: "karya, proses kreatif, dan desain",
+};
+
+const GOAL_RULES: Record<string, string> = {
+  ujian: "Tandai bagian yang sering keluar di ujian (misalnya \"⚠️ Sering keluar di ujian\") dan jebakan yang sering membuat salah.",
+  ipk: "Tonjolkan konsep inti yang paling menentukan nilai dan beri tips mengerjakan soalnya.",
+  paham: "Utamakan intuisi dan \"kenapa\"-nya, bukan hafalan; hubungkan antar konsep.",
+  tugas: "Tunjukkan cara menerapkan konsep untuk mengerjakan tugas (langkah atau kerangka berpikir), tetap mendidik.",
+  skripsi: "Kaitkan konsep dengan penelitian: variabel, metode, atau celah penelitian yang bisa diangkat.",
+  writing: "Contohkan cara menuliskan konsep penting dalam kalimat akademik yang rapi.",
+  speaking: "Sertakan padanan bahasa Inggris untuk istilah penting.",
+  toefl: "Sertakan padanan bahasa Inggris dan kosakata akademik untuk istilah penting.",
+  ppl: "Beri ide cara mengajarkan konsep ini ke siswa (aktivitas singkat atau pertanyaan pemantik).",
+  skill: "Arahkan ke praktik: apa yang bisa langsung dicoba.",
+};
+
+const LENGTH_RULES: Record<number, string> = {
+  10: "Waktunya hanya ±10 menit per hari: taruh inti di awal tiap bagian dan buat ringkasan yang jelas, tetapi tetap jelaskan semua konsep penting.",
+  20: "Waktunya ±20 menit per hari: inti dulu, lalu penjelasan dan contoh.",
+  30: "Waktunya ±30 menit per hari: boleh menambah contoh dan kaitan antarkonsep.",
+  60: "Waktunya ±60 menit per hari: boleh lebih mendalam (mekanisme, contoh tambahan, latihan).",
+};
+
 /**
- * Profil murid + cara mendampinginya, disisipkan ke system prompt AI.
- * Preferensi dipakai untuk memahami & menyesuaikan diri dengan pengguna — bukan untuk membatasi fitur.
+ * Profil murid dari jawaban onboarding + aturan penyesuaian konkret, disisipkan ke system prompt semua fitur AI
+ * (catatan bab, chat, kuis, flashcard, prediksi). Preferensi untuk menyesuaikan, bukan membatasi fitur.
  */
 export function preferencesPrompt(name: string, p?: Preferences | null, extra?: { university?: string | null }) {
   if (!p) return "";
   const lv = label(LEVELS, p.level);
   const fd = label(FIELDS, p.field);
   const goals = (p.goals ?? []).map((g) => label(GOALS, g)).filter(Boolean);
-  const styles = (p.styles ?? []).map((s) => STYLES.find((x) => x.key === s)?.prompt).filter(Boolean);
+  const styles = (p.styles ?? []).map((s) => STYLES.find((x) => x.key === s)).filter((s) => !!s);
   const time = STUDY_TIMES.find((t) => t.key === p.studyTime);
 
   const profile = [`Nama panggilan: ${name}.`];
   if (lv || fd) profile.push(`Jenjang: ${lv ?? "-"}; bidang studi: ${fd ?? "-"}${extra?.university ? `; kampus: ${extra.university}` : ""}.`);
   if (goals.length) profile.push(`Tujuan belajarnya: ${goals.join("; ")}.`);
   if (p.dailyMinutes) profile.push(`Waktu belajar per hari sekitar ${p.dailyMinutes} menit${time ? `, biasanya ${time.label.toLowerCase()} (${time.desc})` : ""}.`);
-  if (styles.length) profile.push(`Ia paling mudah paham bila kamu: ${styles.join("; ")}.`);
+  if (styles.length) profile.push(`Cara belajar yang ia pilih: ${styles.map((s) => s.label).join("; ")}.`);
+  profile.push(`Gaya bahasa yang ia pilih: ${p.tone === "formal" ? "sopan & formal" : "santai seperti teman"}.`);
+
+  const adapt: string[] = [];
+  if (p.level && LEVEL_RULES[p.level]) adapt.push(LEVEL_RULES[p.level]);
+  if (p.field && FIELD_WORLD[p.field])
+    adapt.push(
+      `Bila materinya sesuai bidangnya, ambil contoh dan studi kasus dari dunia ${FIELD_WORLD[p.field]}. Bila materinya dari bidang lain, JANGAN memaksakan contoh atau istilah dari bidangnya; pakai contoh sehari-hari yang mudah dipahami siapa pun.`,
+    );
+  for (const g of p.goals ?? []) if (GOAL_RULES[g]) adapt.push(GOAL_RULES[g]);
+  for (const s of styles) adapt.push(`Karena ia memilih "${s.label}": ${s.prompt}.`);
+  if (p.dailyMinutes && LENGTH_RULES[p.dailyMinutes]) adapt.push(LENGTH_RULES[p.dailyMinutes]);
+  if (p.studyTime === "larut") adapt.push("Ia sering belajar larut malam: jaga penjelasan tetap padat, ringan, dan mudah dicerna.");
+  adapt.push(
+    p.tone === "formal"
+      ? "Gunakan bahasa Indonesia yang sopan dan formal (\"Anda\" atau tanpa kata ganti), tetap hangat."
+      : "Gunakan bahasa Indonesia yang santai dan akrab seperti teman belajar (boleh \"kamu\"), tetap jelas, tanpa slang berlebihan, dan tidak alay.",
+  );
 
   const guide = [
     "Dampingi dia seperti guru atau mentor yang peka dan memahami muridnya: tangkap latar belakang, tujuan, dan kesulitannya dari profil ini dan dari pertanyaannya.",
-    "Sesuaikan kedalaman, istilah, dan contoh dengan jenjangnya. Bila materinya di luar bidang studinya, jembatani dengan contoh dari bidangnya sendiri.",
-    "Kaitkan penjelasan dengan tujuan belajarnya bila relevan (misalnya ujian, tugas, skripsi, atau kemampuan bahasa).",
     "Bila ia terlihat bingung, lelah, atau cemas, tanggapi dengan empati singkat lalu pecah masalahnya jadi langkah kecil — jangan menggurui atau berceramah.",
     "Ajak ia berpikir: sesekali beri pertanyaan balik atau cek pemahaman singkat, dan beri semangat secukupnya saat ia berhasil.",
+    `Hanya dalam percakapan (chat/tutor), sesekali (tidak setiap kali) sapa dengan nama panggilannya, ${name}. Di catatan bab, soal, flashcard, mind map, dan dokumen lain JANGAN menyapa atau menyebut namanya.`,
     "Jangan membacakan isi profil ini kepadanya; cukup gunakan untuk menyesuaikan jawaban.",
   ];
-  if (p.dailyMinutes && p.dailyMinutes <= 10) guide.push("Waktunya terbatas: utamakan inti yang paling penting dulu.");
-  if (p.studyTime === "larut") guide.push("Ia sering belajar larut malam: jaga penjelasan tetap padat dan mudah dicerna.");
-  if (p.field === "tbi" || (p.goals ?? []).some((g) => ["speaking", "toefl", "writing"].includes(g)))
-    guide.push("Ia sedang mengasah bahasa asing: bila relevan sisipkan istilah atau contoh kalimat dalam bahasa Inggris (atau bahasa yang dipelajarinya).");
-  guide.push(
-    p.tone === "formal"
-      ? "Gunakan bahasa Indonesia yang sopan dan formal."
-      : "Gunakan bahasa Indonesia yang santai dan akrab seperti teman belajar (boleh 'kamu'), tetap jelas dan tidak alay.",
-  );
 
-  return `\n\nPROFIL MURID:\n${profile.join("\n")}\n\nCARA MENDAMPINGI:\n${guide.map((g) => `- ${g}`).join("\n")}`;
+  return `\n\nPROFIL MURID (dari jawabannya saat mendaftar):\n${profile.map((x) => `- ${x}`).join("\n")}
+
+SESUAIKAN ISI DENGAN MURID INI (utamakan aturan ini bila berbeda dengan gaya umum):\n${adapt.map((x) => `- ${x}`).join("\n")}
+
+CARA MENDAMPINGI:\n${guide.map((g) => `- ${g}`).join("\n")}`;
 }

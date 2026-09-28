@@ -1,78 +1,118 @@
-import { notFound } from "next/navigation";
-import { isValidObjectId } from "mongoose";
-import { requireUser } from "@/lib/auth";
-import { PageHeader } from "@/components/ui";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { ArrowLeft, BookA, FileText, Target } from "lucide-react";
+import { ChatIcon, DokumenIcon, ExportIcon, FlashcardsIcon, KuisIcon, MindMapIcon } from "@/components/NoteIcons";
+import { loadMaterial } from "@/lib/material";
+import { cn } from "@/lib/utils";
+import { briefText, isBrief, splitChapters } from "@/lib/chapters";
+import { shortenOverview } from "@/lib/study";
 import { StatusPoller } from "@/components/StatusPoller";
-import { MaterialTabs } from "./MaterialTabs";
+import { MaterialActions } from "./MaterialActions";
 import { ErrorRetry } from "./ErrorRetry";
-import { Material } from "@/models/Material";
+import { LeadText } from "./LeadText";
+import { ChapterList } from "./ChapterList";
+import { courseNames } from "@/lib/courses";
 import { Flashcard } from "@/models/Flashcard";
-import { Quiz, QuizAttempt } from "@/models/Quiz";
-import { ChatThread } from "@/models/ChatThread";
+
+// Tautan lama `?tab=` (sebelum tiap bagian punya halaman sendiri)
+const OLD_TABS = ["flashcard", "kuis", "tutor", "prediksi"];
+
+/** HP: ubin ikon di atas label (4 per baris, hemat tempat); tablet & desktop: pil seperti pelajarin.ai. */
+const pill =
+  "lift btn-3d-line relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-card px-1 text-[11.5px] font-bold leading-tight text-ink sm:inline-flex sm:h-11 sm:shrink-0 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-sm sm:pointer-coarse:h-[46px]";
 
 export default async function MaterialPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  if (!isValidObjectId(id)) notFound();
-  const user = await requireUser();
-  const m = await Material.findOne({ _id: id, userId: user._id }).select("-text").lean();
-  if (!m) notFound();
+  if (tab && OLD_TABS.includes(tab)) redirect(`/materi/${id}/${tab}`);
+  const { user, m } = await loadMaterial(id, { ready: false });
 
-  const header = (
-    <PageHeader
-      title={m.title}
-      description={m.fileName ?? undefined}
-    />
+  const back = (
+    <Link href="/dashboard" className="no-print mb-3 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink sm:mb-5 pointer-coarse:min-h-[44px]">
+      <ArrowLeft className="size-4" /> Kembali ke Dashboard
+    </Link>
   );
-  if (m.status === "processing") return (<>{header}<StatusPoller id={id} /></>);
-  if (m.status === "error") return (<>{header}<ErrorRetry id={id} error={m.error ?? ""} /></>);
+  if (m.status !== "ready") {
+    return (
+      <>
+        {back}
+        <h1 className="mb-6 text-[26px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[30px]">{m.title}</h1>
+        {m.status === "processing" ? <StatusPoller id={id} /> : <ErrorRetry id={id} error={m.error ?? ""} />}
+      </>
+    );
+  }
 
-  const [cards, dueIds, quizzes, thread] = await Promise.all([
-    Flashcard.find({ materialId: id, userId: user._id, kind: { $ne: "vocab" } }).sort({ dueAt: 1 }).lean(),
-    Flashcard.find({ materialId: id, userId: user._id, kind: { $ne: "vocab" }, dueAt: { $lte: new Date() } }).distinct("_id"),
-    Quiz.find({ materialId: id, userId: user._id }).sort({ createdAt: -1 }).select("title difficulty questions createdAt").lean(),
-    ChatThread.findOne({ materialId: id, userId: user._id, kind: "tutor" }).sort({ updatedAt: -1 }).lean(),
+  const { intro, chapters } = splitChapters(m.summary);
+  // Deskripsi dibuat singkat (satu kalimat) supaya daftar bab langsung terlihat. Pengantar lama yang panjang
+  // diringkas AI di latar (sekali), sementara ini tampil kalimat pertamanya saja.
+  const lead = briefText(intro) || briefText(chapters[0]?.body ?? "");
+  if (!isBrief(intro) && chapters.length) after(() => shortenOverview(id));
+  const [due, cards, subjects] = await Promise.all([
+    Flashcard.countDocuments({ materialId: id, userId: user._id, kind: { $ne: "vocab" }, dueAt: { $lte: new Date() } }),
+    Flashcard.countDocuments({ materialId: id, userId: user._id, kind: { $ne: "vocab" } }),
+    courseNames(user._id),
   ]);
-  const attempts = await QuizAttempt.find({ quizId: { $in: quizzes.map((q) => q._id) } }).lean();
-  const due = new Set(dueIds.map(String));
+  const titles = chapters.map((c) => c.title);
+  const date = new Date(m.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+
+  const actions = [
+    { href: `/materi/${id}/flashcard`, label: "Flashcards", icon: FlashcardsIcon, count: due },
+    { href: `/materi/${id}/kuis`, label: "Kuis", icon: KuisIcon },
+    { href: `/materi/${id}/prediksi`, label: "Soal Ujian", icon: Target },
+    { href: `/materi/${id}/ringkasan`, label: "Ringkasan", icon: FileText },
+    { href: `/materi/${id}/tutor`, label: "Chat", icon: ChatIcon },
+    { href: `/materi/${id}/mindmap`, label: "Mind Map", icon: MindMapIcon },
+    { href: `/materi/${id}/istilah`, label: "Istilah", icon: BookA },
+    { href: `/materi/${id}/dokumen`, label: "Dokumen", icon: DokumenIcon },
+    { href: `/materi/${id}/cetak`, label: "Ekspor PDF", icon: ExportIcon, desktop: true },
+  ];
 
   return (
-    <>
-      {header}
-      <MaterialTabs
-        initialTab={tab}
-        material={{
-          id,
-          title: m.title,
-          subject: m.subject ?? "",
-          summary: m.summary,
-          keyTerms: (m.keyTerms ?? []).map((k) => ({ term: k.term ?? "", definition: k.definition ?? "" })),
-          predictions: (m.predictions ?? []).map((p) => ({
-            question: p.question ?? "", type: p.type ?? "", answer: p.answer ?? "", reason: p.reason ?? "",
-          })),
-          hasFile: !!m.filePath,
-        }}
-        cards={cards.map((c) => ({ id: String(c._id), front: c.front ?? "", back: c.back ?? "", due: due.has(String(c._id)) }))}
-        quizzes={quizzes.map((q) => {
-          const mine = attempts.filter((a) => String(a.quizId) === String(q._id));
-          return {
-            id: String(q._id),
-            title: q.title ?? "Kuis",
-            difficulty: q.difficulty,
-            count: q.questions.length,
-            best: mine.length ? Math.max(...mine.map((a) => a.score ?? 0)) : null,
-            attempts: mine.length,
-          };
+    <div className="mx-auto max-w-[1040px]">
+      {back}
+
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap gap-2">
+          {m.subject && (
+            <span className="max-w-full truncate rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary">{m.subject}</span>
+          )}
+          <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-muted">{chapters.length} bab</span>
+        </div>
+        <time dateTime={new Date(m.createdAt).toISOString()} className="shrink-0 text-xs text-muted">{date}</time>
+      </div>
+
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="text-[22px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[32px]">{m.title}</h1>
+        <MaterialActions id={id} title={m.title} subject={m.subject ?? ""} subjects={subjects} chapters={titles} cards={cards} />
+      </div>
+      {lead && <LeadText text={lead} />}
+
+      {/* HP: kisi 4 kolom (satu baris geser & pil berbaris-baris dianggap sulit/boros tempat); layar lebih lebar: pil membungkus */}
+      <div className="stagger no-print mt-4 grid grid-cols-4 gap-x-2 gap-y-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:gap-x-2.5 sm:gap-y-3">
+        {actions.map((a) => {
+          const body = (
+            <>
+              {/* Ikon sewarna teks (putih di mode gelap) seperti pelajarin.ai, bukan oranye */}
+              <a.icon className="size-5 shrink-0 text-ink sm:size-[18px]" strokeWidth={2} />
+              <span className="max-w-full truncate">{a.label}</span>
+              {!!a.count && (
+                <span
+                  className="absolute right-1 top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-on-primary sm:static"
+                  title={`${a.count} kartu jatuh tempo`}
+                >
+                  {a.count}
+                </span>
+              )}
+            </>
+          );
+          return (
+            <Link key={a.href} href={a.href} className={cn(pill, "desktop" in a && a.desktop && "max-sm:hidden")}>{body}</Link>
+          );
         })}
-        thread={
-          thread
-            ? {
-                id: String(thread._id),
-                messages: thread.messages.map((x) => ({ role: x.role as "user" | "assistant", content: x.content ?? "" })),
-              }
-            : null
-        }
-      />
-    </>
+      </div>
+
+      <ChapterList id={id} titles={titles} read={m.readChapters ?? []} />
+    </div>
   );
 }

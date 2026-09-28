@@ -1,49 +1,101 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bot, SendHorizontal, User } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ArrowUp, Check, Loader2, Plus, User } from "lucide-react";
 import { Markdown } from "./Markdown";
-import { Button, ErrorText, Textarea } from "./ui";
+import { Mascot, MascotFace } from "./Mascot";
+import { ErrorText } from "./ui";
 import { cn } from "@/lib/utils";
 
 export type Msg = { role: "user" | "assistant"; content: string };
 
 type Props = {
-  kind: "tutor" | "tugas";
+  kind: "tutor";
   threadId?: string;
   materialId?: string;
   initialMessages?: Msg[];
   suggestions?: string[];
   placeholder?: string;
-  /** Field tambahan saat membuat thread baru (mis. problem/mode untuk tugas). */
+  /** Field tambahan yang ikut dikirim tiap pesan (mis. `chapter` untuk tutor). */
   extraBody?: Record<string, unknown>;
   onThreadCreated?: (id: string) => void;
+  /** Dipanggil setiap pengguna mengirim pesan (mis. untuk memperbarui jumlah pesan di daftar percakapan). */
+  onSent?: (message: string) => void;
+  /** Dipanggil setelah jawaban AI selesai (mis. untuk mengambil judul percakapan buatan AI). */
+  onReplied?: (threadId: string) => void;
   /** Prefix URL; saat thread baru dibuat, URL diganti ke prefix+id tanpa reload. */
   threadUrlPrefix?: string;
   className?: string;
+  /**
+   * "card": dalam kartu.
+   * "panel": tanpa bingkai, seperti pelajarin.ai — saat kosong judul + kolom tanya di tengah (halaman Chat & panel Tanya AI).
+   */
+  variant?: "card" | "panel";
+  /** Judul saat percakapan masih kosong. */
+  emptyTitle?: string;
+  /** Pertanyaan yang langsung dikirim sekali saat dibuka (mis. "Masih bingung? Tanya AI" dari pembahasan kuis). */
+  initialQuestion?: string;
+  /** Pertanyaan dari luar saat ChatBox sudah terbuka (mis. "Tanya AI" dari teks yang diseleksi); `onAskHandled` dipanggil setelah dikirim. */
+  ask?: { text: string; id: number } | null;
+  onAskHandled?: () => void;
+  /** Bila ada, tiap jawaban AI punya tombol "Tambahkan ke catatan". */
+  onAppend?: (markdown: string) => void;
 };
+
+const COARSE = "(pointer: coarse)";
 
 export function ChatBox({
   kind, threadId: initialThreadId, materialId, initialMessages = [], suggestions = [], placeholder, extraBody,
-  onThreadCreated, threadUrlPrefix, className,
+  onThreadCreated, onSent, onReplied, threadUrlPrefix, className, variant = "card", emptyTitle, initialQuestion, ask, onAskHandled, onAppend,
 }: Props) {
+  const [appended, setAppended] = useState<Set<number>>(() => new Set());
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
   const [threadId, setThreadId] = useState(initialThreadId);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const followLatestRef = useRef(true);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const empty = messages.length === 0;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const scroller = scrollRef.current;
+    if (scroller && followLatestRef.current) scroller.scrollTop = scroller.scrollHeight;
   }, [messages]);
+
+  // Kolom tanya pindah dari tengah ke bawah setelah pesan pertama: fokuskan lagi (kecuali di layar sentuh)
+  useEffect(() => {
+    if (variant === "panel" && !empty && !window.matchMedia(COARSE).matches) inputRef.current?.focus();
+  }, [variant, empty]);
+
+  // Kirim pertanyaan awal sekali (ref menjaga agar tidak terkirim dua kali saat efek dijalankan ulang)
+  const asked = useRef(false);
+  const askInitial = useEffectEvent(() => {
+    if (initialQuestion && !asked.current && messages.length === 0) {
+      asked.current = true;
+      send(initialQuestion);
+    }
+  });
+  useEffect(() => askInitial(), [initialQuestion]);
+
+  const askNow = useEffectEvent((text: string) => {
+    send(text);
+    onAskHandled?.();
+  });
+  useEffect(() => {
+    if (ask) askNow(ask.text);
+  }, [ask]);
 
   async function send(text: string) {
     const message = text.trim();
     if (!message || busy) return;
     setError("");
     setInput("");
+    followLatestRef.current = true;
+    if (inputRef.current) inputRef.current.style.height = "";
     setBusy(true);
+    onSent?.(message);
     setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
     try {
       const res = await fetch("/api/chat", {
@@ -56,6 +108,7 @@ export function ChatBox({
         throw new Error(data.error ?? "Gagal menghubungi AI");
       }
       const newId = res.headers.get("X-Thread-Id");
+      const replyThread = newId ?? threadId;
       if (newId && newId !== threadId) {
         setThreadId(newId);
         onThreadCreated?.(newId);
@@ -73,6 +126,7 @@ export function ChatBox({
           return copy;
         });
       }
+      if (replyThread) onReplied?.(replyThread);
     } catch (err) {
       setError((err as Error).message);
       setMessages((m) => m.slice(0, -1));
@@ -81,83 +135,188 @@ export function ChatBox({
     }
   }
 
-  return (
-    <div className={cn("flex flex-col rounded-2xl border bg-card", className)}>
-      <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-        {messages.length === 0 && (
-          <div className="py-8 text-center">
-            <Bot className="mx-auto size-10 text-primary" />
-            <p className="mt-2 font-semibold">{kind === "tutor" ? "Tanya apa saja ke AI Tutor" : "Mulai diskusi tugasmu"}</p>
-            {suggestions.length > 0 && (
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {suggestions.map((s) => (
-                  <button key={s} onClick={() => send(s)} className="rounded-full border px-3 py-1.5 text-sm hover:border-primary/50 hover:text-primary">
-                    {s}
-                  </button>
-                ))}
+  const typing = (
+    <span className="inline-flex gap-1 py-1.5">
+      <span className="size-2 animate-bounce rounded-full bg-primary" />
+      <span className="size-2 animate-bounce rounded-full bg-primary [animation-delay:150ms]" />
+      <span className="size-2 animate-bounce rounded-full bg-primary [animation-delay:300ms]" />
+    </span>
+  );
+
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        send(input);
+      }}
+      className="space-y-2"
+    >
+      <ErrorText>{error}</ErrorText>
+      {/* Kolom ringkas yang membesar sendiri; tombol kirim di dalam kolom */}
+      <div className="flex items-end gap-2 rounded-3xl border-2 border-line bg-card py-1.5 pl-4 pr-1.5 transition-colors focus-within:border-primary/60">
+        <textarea
+          ref={inputRef}
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            e.target.style.height = "auto";
+            e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
+          }}
+          onKeyDown={(e) => {
+            // Di HP/tablet Enter = baris baru (kirim lewat tombol); di laptop Enter = kirim
+            if (e.key === "Enter" && !e.shiftKey && !window.matchMedia(COARSE).matches) {
+              e.preventDefault();
+              send(input);
+            }
+          }}
+          rows={1}
+          aria-label="Pesan"
+          className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[16px] leading-6 text-ink outline-none placeholder:text-muted sm:text-sm"
+          placeholder={placeholder ?? "Tulis pertanyaan…"}
+        />
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          aria-label="Kirim"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-opacity disabled:opacity-40 pointer-coarse:size-[44px]"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-[18px]" strokeWidth={2.5} />}
+        </button>
+      </div>
+    </form>
+  );
+
+  const chips = suggestions.length > 0 && (
+    <div className="mt-4 flex flex-wrap justify-center gap-2">
+      {suggestions.map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => send(s)}
+          className="rounded-full border-2 border-line bg-card px-3.5 py-1.5 text-sm text-muted transition-colors hover:border-primary/50 hover:text-ink pointer-coarse:min-h-[44px]"
+        >
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (variant === "panel") {
+    const disclaimer = <p className="mt-2.5 text-center text-xs text-muted">AI bisa membuat kesalahan. Periksa info penting.</p>;
+    return (
+      <div className={cn("flex min-h-0 flex-col", className)}>
+        {empty ? (
+          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-5 sm:py-8">
+            <div className="mascot-scope w-full max-w-3xl">
+              <Mascot className="mx-auto mb-1 sm:mb-2" />
+              <p className="text-center font-display text-[22px] font-bold leading-tight sm:text-[28px]">{emptyTitle ?? "Tanya AI"}</p>
+              <div className="mt-5 sm:mt-6">{composer}</div>
+              {disclaimer}
+              {chips}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div
+              ref={scrollRef}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                followLatestRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              }}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-4 sm:py-6"
+            >
+              <div className="mx-auto max-w-3xl space-y-6">
+                {messages.map((m, i) =>
+                  m.role === "user" ? (
+                    <div key={i} className="flex justify-end">
+                      <div className="min-w-0 max-w-[88%] rounded-3xl rounded-br-lg bg-primary-soft px-4 py-2.5 text-ink sm:max-w-[85%]">
+                        <Markdown className="chat-markdown chat-markdown-user">{m.content}</Markdown>
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={i} className="flex gap-3">
+                      <MascotFace
+                        className="mt-0.5 size-8 shrink-0"
+                        live={i === messages.length - 1}
+                        mood={busy && i === messages.length - 1 ? (m.content ? "talking" : "thinking") : undefined}
+                      />
+                      <div className="min-w-0 flex-1">
+                        {m.content ? <Markdown className="chat-markdown">{m.content}</Markdown> : typing}
+                        {onAppend && m.content && !(busy && i === messages.length - 1) && (
+                          <button
+                            type="button"
+                            disabled={appended.has(i)}
+                            onClick={() => {
+                              onAppend(m.content);
+                              setAppended((s) => new Set(s).add(i));
+                            }}
+                            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-line px-3 text-xs font-semibold text-muted transition-colors hover:border-primary/50 hover:text-primary disabled:border-transparent disabled:text-success pointer-coarse:h-10"
+                          >
+                            {appended.has(i) ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+                            {appended.has(i) ? "Ditambahkan ke catatan" : "Tambahkan ke catatan"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ),
+                )}
               </div>
-            )}
+            </div>
+            <div className="shrink-0 border-t border-line px-3 pb-3 pt-2 sm:px-4">
+              <div className="mx-auto max-w-3xl">
+                {composer}
+                {disclaimer}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("flex min-h-0 flex-col rounded-2xl border bg-card", className)}>
+      <div
+        ref={scrollRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          followLatestRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+        className={cn("flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6", empty && "flex flex-col justify-center")}
+      >
+        {empty && (
+          <div className="mascot-scope py-8 text-center">
+            <Mascot className="mx-auto" />
+            <p className="mt-2 font-semibold">{emptyTitle ?? "Tanya apa saja ke AI Tutor"}</p>
+            {chips}
           </div>
         )}
         {messages.map((m, i) => (
           <div key={i} className={cn("flex gap-3", m.role === "user" && "flex-row-reverse")}>
-            <div
-              className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-full",
-                m.role === "user" ? "bg-line" : "bg-primary text-on-primary",
-              )}
-            >
-              {m.role === "user" ? <User className="size-4" /> : <Bot className="size-4" />}
-            </div>
-            <div
-              className={cn(
-                "min-w-0 max-w-[85%] rounded-2xl px-4 py-3",
-                m.role === "user" ? "bg-primary text-on-primary" : "bg-paper",
-              )}
-            >
+            {m.role === "user" ? (
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-line">
+                <User className="size-4" />
+              </div>
+            ) : (
+              <MascotFace
+                className="size-8 shrink-0"
+                live={i === messages.length - 1}
+                mood={busy && i === messages.length - 1 ? (m.content ? "talking" : "thinking") : undefined}
+              />
+            )}
+            <div className={cn("min-w-0 max-w-[85%] rounded-2xl px-4 py-3", m.role === "user" ? "bg-primary-soft text-ink" : "bg-paper")}>
               {m.role === "user" ? (
-                <p className="whitespace-pre-wrap text-sm">{m.content}</p>
+                <Markdown className="chat-markdown chat-markdown-user prose-sm">{m.content}</Markdown>
               ) : m.content ? (
-                <Markdown className="prose-sm">{m.content}</Markdown>
+                <Markdown className="chat-markdown prose-sm">{m.content}</Markdown>
               ) : (
-                <span className="inline-flex gap-1">
-                  <span className="size-2 animate-bounce rounded-full bg-primary" />
-                  <span className="size-2 animate-bounce rounded-full bg-primary [animation-delay:150ms]" />
-                  <span className="size-2 animate-bounce rounded-full bg-primary [animation-delay:300ms]" />
-                </span>
+                typing
               )}
             </div>
           </div>
         ))}
-        <div ref={endRef} />
       </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(input);
-        }}
-        className="border-t p-3"
-      >
-        <ErrorText>{error}</ErrorText>
-        <div className="mt-1 flex items-end gap-2">
-          <Textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send(input);
-              }
-            }}
-            rows={1}
-            className="max-h-40 min-h-11 resize-none"
-            placeholder={placeholder ?? "Tulis pertanyaan… (Enter untuk kirim, Shift+Enter baris baru)"}
-          />
-          <Button type="submit" loading={busy} className="h-11" aria-label="Kirim">
-            {!busy && <SendHorizontal className="size-4" />}
-          </Button>
-        </div>
-      </form>
+      <div className="border-t p-3">{composer}</div>
     </div>
   );
 }

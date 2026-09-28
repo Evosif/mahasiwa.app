@@ -7,7 +7,8 @@ const FlashcardSchema = new Schema(
     materialId: { type: Schema.Types.ObjectId, ref: "Material", index: true }, // wajib untuk kind "materi"
     front: String,
     back: String,
-    // Detail kosakata (kind "vocab")
+    topic: String, // judul bab materi (untuk mengelompokkan kartu di tab Kelola)
+    // Detail kosakata (kind "vocab", data lama English Lab yang sudah dihapus)
     vocab: {
       word: String,
       pos: String, // part of speech
@@ -24,6 +25,7 @@ const FlashcardSchema = new Schema(
     interval: { type: Number, default: 0 },
     repetitions: { type: Number, default: 0 },
     dueAt: { type: Date, default: () => new Date() },
+    reviewedAt: Date, // kosong = kartu baru (belum pernah diulas)
   },
   { timestamps: true },
 );
