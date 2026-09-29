@@ -9,7 +9,7 @@ const MAX_LABEL = 70;
 const MAX_NOTE = 260;
 
 /** Potong di batas kata + "…". */
-export function clip(text: string, max: number) {
+function clip(text: string, max: number) {
   const t = text.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
   const cut = t.lastIndexOf(" ", max);

@@ -1,0 +1,393 @@
+import "server-only";
+import { Types } from "mongoose";
+import { Duel, type DuelDoc } from "@/models/Duel";
+import { User } from "@/models/User";
+import { campusByCode, campusShortName, resolveCampus } from "./campuses";
+import { BOT_ID, BOT_NAME, DUEL_EXPIRE_HOURS, DUEL_GRACE_MS, DUEL_SECONDS, RANKED_ABANDON_MIN, duelPoints } from "./duel-rules";
+import { memo } from "./memo";
+import { applyRank } from "./rank";
+import { track } from "./track";
+import { DAILY_DUEL_XP, XP, awardXp } from "./xp";
+import { startOfDayWIB } from "./date";
+
+type Player = DuelDoc["players"][number];
+export type CampusView = { name: string; short: string; domain?: string };
+export type Person = { id: string; name: string; avatarAt: number; campus: CampusView | null };
+/** human = pemain yang bermain langsung; ghost = rekaman pemain lain (ranked); bot = Bot Maskot (ranked). */
+type PlayerKind = "human" | "ghost" | "bot";
+export type PlayerView = Person & { pos: number; score: number; finished: boolean; playing: boolean; xp: number; kind: PlayerKind; rp: number };
+export type ReviewItem = {
+  question: string;
+  options: string[];
+  answerIndex: number;
+  explanation: string;
+  chapter?: number;
+  qid?: string; // ranked: id soal di bank (untuk "Laporkan soal")
+  mine: { answer: number; points: number } | null;
+  theirs: { answer: number; points: number } | null;
+};
+export type RankView = { before: number; after: number; delta: number; bonus: string[] };
+export type DuelView = {
+  id: string;
+  mode: "teman" | "ranked";
+  title: string;
+  chapterLabel: string;
+  count: number;
+  seconds: number;
+  status: "active" | "done" | "expired" | "cancelled";
+  open: boolean;
+  expiresAt: string;
+  /** player = ikut bermain; invited = ditantang langsung & belum bergabung; guest = boleh bergabung; full = penonton */
+  role: "player" | "invited" | "guest" | "full";
+  me: number; // indeks di `players`, -1 bila bukan pemain
+  creator: boolean;
+  players: PlayerView[];
+  invited: Person | null;
+  winnerId: string | null;
+  review: ReviewItem[] | null; // setelah aku selesai menjawab semua soal
+  materialId: string | null; // hanya untuk pemilik materi (tautan "Baca Bab n")
+  rank: RankView | null; // ranked: perubahan Poin Rank setelah selesai (hanya untuk pemain yang bermain)
+};
+
+const id = (v: unknown) => String(v);
+const same = (a: unknown, b: unknown) => a != null && b != null && String(a) === String(b);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const campusView = (code?: string | null, name?: string | null): CampusView | null => {
+  const c = resolveCampus(code, name);
+  return c ? { name: c.name, short: campusShortName(c), domain: c.domain } : null;
+};
+const kindOf = (p: Player): PlayerKind => (p.bot ? "bot" : p.ghostOf ? "ghost" : "human");
+
+export function playerIndex(d: Pick<DuelDoc, "players">, userId: string) {
+  // Di ranked, pemilik rekaman (players[1]) bukan pemain duel itu
+  return d.players.findIndex((p) => !p.ghostOf && !p.bot && same(p.userId, userId));
+}
+
+/** Nama, foto, dan kampus terkini beberapa pengguna sekaligus. */
+export async function people(ids: unknown[]): Promise<Map<string, Person>> {
+  const unique = [...new Set(ids.filter(Boolean).map(String))].filter((x) => x !== BOT_ID);
+  const users = unique.length ? await User.find({ _id: { $in: unique } }).select("name avatarAt university universityCode").lean() : [];
+  return new Map(
+    users.map((u) => [id(u._id), { id: id(u._id), name: u.name, avatarAt: u.avatarAt ?? 0, campus: campusView(u.universityCode, u.university) }]),
+  );
+}
+
+const BOT_PERSON: Person = { id: BOT_ID, name: BOT_NAME, avatarAt: 0, campus: null };
+const personOf = (who: Map<string, Person>, uid: unknown): Person =>
+  who.get(id(uid)) ?? (id(uid) === BOT_ID ? BOT_PERSON : { id: id(uid), name: "Mahasiswa", avatarAt: 0, campus: null });
+
+/** `cap` = batas soal yang boleh terlihat (rekaman ranked tidak boleh "bocor" melewati progres pemain). */
+function playerView(p: Player, who: Map<string, Person>, count: number, cap = Infinity): PlayerView {
+  const pos = Math.min(p.pos ?? 0, cap);
+  const kind = kindOf(p);
+  const finished = pos >= count;
+  const recent = kind === "human" && !!p.qAt && Date.now() - new Date(p.qAt).getTime() < (DUEL_SECONDS + 15) * 1000;
+  return {
+    ...personOf(who, p.userId),
+    pos,
+    score: pos < (p.pos ?? 0) ? sum((p.points ?? []).slice(0, pos)) : (p.score ?? 0),
+    finished,
+    playing: !finished && recent,
+    xp: p.xp ?? 0,
+    kind,
+    rp: p.rp ?? 0,
+  };
+}
+
+const expiresAt = (d: { createdAt?: Date | string | null }) =>
+  new Date(new Date(d.createdAt ?? Date.now()).getTime() + DUEL_EXPIRE_HOURS * 3600_000);
+
+/** Keadaan duel dari sudut pandang `meId` (aman dikirim ke klien: kunci jawaban hanya setelah aku selesai). */
+export async function duelView(d: DuelDoc, meId: string, materialOwner = false): Promise<DuelView> {
+  const count = d.count ?? d.questions.length;
+  const ranked = d.mode === "ranked";
+  const me = playerIndex(d, meId);
+  const who = await people([...d.players.map((p) => p.userId), d.opponentId]);
+  const mine = me >= 0 ? d.players[me] : null;
+  // Ranked: skor & progres rekaman hanya terlihat sampai soal yang sudah kujawab
+  const cap = ranked && mine && d.status === "active" ? (mine.pos ?? 0) : Infinity;
+  const players = d.players.map((p, k) => playerView(p, who, count, k === me ? Infinity : cap));
+  const waiting = d.status === "active" && d.players.length < 2;
+  const role: DuelView["role"] =
+    me >= 0 ? "player" : waiting && same(d.opponentId, meId) ? "invited" : waiting && !d.opponentId ? "guest" : "full";
+  const theirs = me >= 0 ? d.players[1 - me] : null;
+  const review =
+    mine && (mine.pos ?? 0) >= count
+      ? d.questions.map((q, i) => ({
+          question: q.question ?? "",
+          options: q.options ?? [],
+          answerIndex: q.answerIndex ?? 0,
+          explanation: q.explanation ?? "",
+          chapter: typeof q.chapter === "number" ? q.chapter : undefined,
+          qid: d.questionIds?.[i] ? id(d.questionIds[i]) : undefined,
+          mine: { answer: mine.answers?.[i] ?? -1, points: mine.points?.[i] ?? 0 },
+          theirs: theirs && i < (theirs.pos ?? 0) ? { answer: theirs.answers?.[i] ?? -1, points: theirs.points?.[i] ?? 0 } : null,
+        }))
+      : null;
+  const p0 = d.players[0];
+  const rank =
+    ranked && me === 0 && d.status === "done" && typeof p0.rpChange === "number"
+      ? { before: p0.rp ?? 0, after: (p0.rp ?? 0) + p0.rpChange, delta: p0.rpChange, bonus: d.rankBonus ?? [] }
+      : null;
+  return {
+    id: id(d._id),
+    mode: ranked ? "ranked" : "teman",
+    title: d.title ?? "Materi",
+    chapterLabel: d.chapterLabel ?? "Semua bab",
+    count,
+    seconds: DUEL_SECONDS,
+    status: d.status as DuelView["status"],
+    open: !!d.open,
+    expiresAt: expiresAt(d).toISOString(),
+    role,
+    me,
+    creator: same(d.creatorId, meId),
+    players,
+    invited: d.opponentId && d.players.length < 2 ? personOf(who, d.opponentId) : null,
+    winnerId: d.status === "done" && d.winnerId ? id(d.winnerId) : null,
+    review,
+    materialId: materialOwner && d.materialId ? id(d.materialId) : null,
+    rank,
+  };
+}
+
+/**
+ * Tutup duel: tentukan pemenang (skor lebih tinggi; sama = seri) lalu beri XP sekali. Hanya pemain yang sudah menjawab
+ * minimal satu soal yang dapat XP, dan maksimal DAILY_DUEL_XP duel per hari. Rekaman & bot tidak dapat XP.
+ * Ranked: Poin Rank pemain diperbarui (`applyRank`).
+ */
+export async function finalize(duelId: unknown) {
+  const d = await Duel.findById(duelId).lean();
+  if (!d || d.status !== "active" || d.players.length < 2) return;
+  const [a, b] = d.players;
+  const winner = a.score === b.score ? null : a.score > b.score ? a : b;
+  const withBot = d.players.some((p) => p.bot);
+  const res = await Duel.updateOne(
+    { _id: d._id, status: "active" },
+    {
+      $set: {
+        status: "done",
+        winnerId: winner?.userId ?? null,
+        // Menang melawan bot tidak dihitung untuk Kampus Terkuat
+        winnerCampus: withBot ? "" : (winner?.campusCode ?? ""),
+        finishedAt: new Date(),
+      },
+    },
+  );
+  if (res.modifiedCount !== 1) return;
+  for (const [k, p] of d.players.entries()) {
+    if (p.bot || p.ghostOf || !p.userId || !p.answers?.length) continue;
+    track(p.userId, d.mode === "ranked" ? "ranked-selesai" : "duel-selesai");
+    const rewarded = await Duel.countDocuments({
+      status: "done",
+      finishedAt: { $gte: startOfDayWIB() },
+      players: { $elemMatch: { userId: p.userId, xp: { $gt: 0 } } },
+    });
+    if (rewarded >= DAILY_DUEL_XP) continue;
+    const amount = !winner ? XP.duelDraw : same(winner.userId, p.userId) ? XP.duelWin : XP.duelPlay;
+    await Duel.updateOne({ _id: d._id }, { $set: { [`players.${k}.xp`]: amount } });
+    await awardXp(id(p.userId), amount);
+  }
+  if (d.mode === "ranked") {
+    const r = await applyRank({
+      userId: a.userId,
+      oppRp: b.rp ?? a.rp ?? 0,
+      bot: !!b.bot,
+      result: !winner ? "seri" : winner === a ? "menang" : "kalah",
+      ghostOwner: b.ghostOf ? b.userId : undefined,
+    });
+    await Duel.updateOne({ _id: d._id }, { $set: { "players.0.rpChange": r.delta, rankBonus: r.bonus } });
+  }
+}
+
+/**
+ * Tantangan lewat dari 3 hari: tanpa lawan = kedaluwarsa; sudah dimainkan = ditutup dengan skor saat itu.
+ * Ranked yang ditinggal > RANKED_ABANDON_MIN menit: belum mulai = dibatalkan, sudah mulai = ditutup (RP tetap dihitung).
+ */
+async function settleExpired() {
+  const cutoff = new Date(Date.now() - DUEL_EXPIRE_HOURS * 3600_000);
+  await Duel.updateMany({ status: "active", createdAt: { $lt: cutoff }, "players.1": { $exists: false } }, { $set: { status: "expired" } });
+  const abandon = new Date(Date.now() - RANKED_ABANDON_MIN * 60_000);
+  await Duel.updateMany(
+    { mode: "ranked", status: "active", createdAt: { $lt: abandon }, "players.0.qAt": { $exists: false } },
+    { $set: { status: "cancelled" } },
+  );
+  const stale = await Duel.find({
+    status: "active",
+    $or: [{ createdAt: { $lt: cutoff } }, { mode: "ranked", createdAt: { $lt: abandon } }],
+  })
+    .select("_id")
+    .limit(20)
+    .lean();
+  for (const d of stale) await finalize(d._id);
+}
+export const settleDuels = () => memo("duel-settle", 60_000, settleExpired);
+
+/**
+ * Soal yang sedang/akan dijawab pemain `k`; waktunya mulai dihitung saat pertama kali dikirim.
+ * Ranked: `ghostMs` = kapan lawan (rekaman/bot) menjawab soal ini, tanpa benar/salahnya.
+ */
+export async function serveQuestion(duelId: string, k: number) {
+  let d = await Duel.findById(duelId).lean();
+  if (!d || d.status !== "active") return { closed: true as const };
+  const count = d.count ?? d.questions.length;
+  let p = d.players[k];
+  if (p.pos >= count) return { done: true as const };
+  if (p.qFor !== p.pos || !p.qAt) {
+    await Duel.updateOne(
+      { _id: d._id, [`players.${k}.pos`]: p.pos, [`players.${k}.qFor`]: p.qFor },
+      { $set: { [`players.${k}.qFor`]: p.pos, [`players.${k}.qAt`]: new Date() } },
+    );
+    d = await Duel.findById(duelId).lean();
+    if (!d) return { closed: true as const };
+    p = d.players[k];
+  }
+  const q = d.questions[p.pos];
+  const used = Date.now() - new Date(p.qAt ?? Date.now()).getTime();
+  const opp = d.mode === "ranked" ? d.players[1 - k] : null;
+  const ghostMs = opp?.answers?.[p.pos] !== undefined && opp.answers[p.pos] >= 0 ? opp.times?.[p.pos] : undefined;
+  return {
+    i: p.pos,
+    question: q.question ?? "",
+    options: q.options ?? [],
+    remainingMs: Math.max(0, DUEL_SECONDS * 1000 - used),
+    ...(typeof ghostMs === "number" ? { ghostMs } : {}),
+  };
+}
+
+/** Jawab soal ke-`i` (pilihan -1 = habis waktu). Waktu dihitung dari catatan server, bukan dari klien. */
+export async function answerQuestion(duelId: string, k: number, i: number, choice: number) {
+  const d = await Duel.findById(duelId).lean();
+  if (!d || d.status !== "active") return { error: "Duel sudah ditutup" };
+  const count = d.count ?? d.questions.length;
+  const p = d.players[k];
+  if (i !== p.pos || p.qFor !== i || !p.qAt) return { error: "Soal ini sudah dijawab" };
+  const q = d.questions[i];
+  const elapsed = Date.now() - new Date(p.qAt).getTime();
+  const timedOut = choice < 0 || elapsed > DUEL_SECONDS * 1000 + DUEL_GRACE_MS;
+  const correct = !timedOut && choice === q.answerIndex;
+  const points = duelPoints(correct, elapsed);
+  const finished = i + 1 >= count;
+  const res = await Duel.updateOne(
+    { _id: d._id, status: "active", [`players.${k}.pos`]: i },
+    {
+      $set: {
+        [`players.${k}.answers.${i}`]: timedOut ? -1 : choice,
+        [`players.${k}.points.${i}`]: points,
+        [`players.${k}.times.${i}`]: Math.min(elapsed, DUEL_SECONDS * 1000),
+        [`players.${k}.qFor`]: -1,
+        ...(finished ? { [`players.${k}.finishedAt`]: new Date() } : {}),
+      },
+      $inc: { [`players.${k}.pos`]: 1, [`players.${k}.score`]: points },
+    },
+  );
+  if (res.modifiedCount !== 1) return { error: "Soal ini sudah dijawab" };
+  if (finished) {
+    const after = await Duel.findById(duelId).select("players count").lean();
+    if (after && after.players.length === 2 && after.players.every((x) => x.pos >= count)) await finalize(duelId);
+  }
+  // Ranked: hasil lawan untuk soal ini baru dibuka setelah aku menjawab
+  const opp = d.mode === "ranked" ? d.players[1 - k] : null;
+  const other = opp
+    ? { correct: opp.answers?.[i] === q.answerIndex, points: opp.points?.[i] ?? 0, score: sum((opp.points ?? []).slice(0, i + 1)) }
+    : undefined;
+  return {
+    correct,
+    timedOut,
+    points,
+    score: (p.score ?? 0) + points,
+    answerIndex: q.answerIndex ?? 0,
+    explanation: q.explanation ?? "",
+    finished,
+    ...(other ? { other } : {}),
+  };
+}
+
+/* ---------------- Halaman /duel ---------------- */
+
+export type DuelRow = {
+  id: string;
+  mode: "teman" | "ranked";
+  title: string;
+  count: number;
+  other: Person | null; // lawan (atau penantang untuk tantangan masuk/terbuka)
+  otherKind: PlayerKind;
+  myScore: number;
+  otherScore: number;
+  myPos: number;
+  otherPos: number;
+  result: "menang" | "kalah" | "seri" | null;
+  rpChange: number | null;
+  at: string;
+};
+
+function toRow(d: DuelDoc, meId: string, who: Map<string, Person>): DuelRow {
+  const k = playerIndex(d, meId);
+  const mine = k >= 0 ? d.players[k] : null;
+  const other = k >= 0 ? d.players[1 - k] : d.players[0];
+  const otherId = other?.userId ?? (k === 0 ? d.opponentId : d.creatorId);
+  const result = d.status !== "done" ? null : !d.winnerId ? "seri" : same(d.winnerId, meId) ? "menang" : "kalah";
+  // Ranked yang masih berjalan: skor rekaman dirahasiakan
+  const hidden = d.mode === "ranked" && d.status === "active";
+  return {
+    id: id(d._id),
+    mode: d.mode === "ranked" ? "ranked" : "teman",
+    title: d.title ?? "Materi",
+    count: d.count ?? 0,
+    other: otherId ? personOf(who, otherId) : null,
+    otherKind: other ? kindOf(other) : "human",
+    myScore: mine?.score ?? 0,
+    otherScore: other && other !== mine && !hidden ? (other.score ?? 0) : 0,
+    myPos: mine?.pos ?? 0,
+    otherPos: other && other !== mine && !hidden ? (other.pos ?? 0) : 0,
+    result,
+    rpChange: k === 0 && typeof d.players[0]?.rpChange === "number" ? d.players[0].rpChange : null,
+    at: new Date((d.finishedAt ?? d.updatedAt ?? d.createdAt) as Date).toISOString(),
+  };
+}
+
+/** Duel yang kumainkan sendiri (ranked: hanya sebagai pemain, bukan saat rekamanku dilawan orang lain). */
+const playedBy = (me: Types.ObjectId) => ({ "players.userId": me, $or: [{ mode: { $ne: "ranked" as const } }, { "players.0.userId": me }] });
+
+export async function duelLists(meId: string) {
+  await settleDuels();
+  const me = new Types.ObjectId(meId);
+  const lite = "-questions";
+  const [incoming, active, open, history] = await Promise.all([
+    Duel.find({ status: "active", opponentId: me, "players.1": { $exists: false } }).sort({ createdAt: -1 }).limit(10).select(lite).lean(),
+    Duel.find({ status: "active", ...playedBy(me) }).sort({ updatedAt: -1 }).limit(10).select(lite).lean(),
+    Duel.find({ status: "active", open: true, opponentId: null, "players.1": { $exists: false }, creatorId: { $ne: me } })
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .select(lite)
+      .lean(),
+    Duel.find({ status: "done", ...playedBy(me) }).sort({ finishedAt: -1 }).limit(10).select(lite).lean(),
+  ]);
+  const all = [...incoming, ...active, ...open, ...history] as DuelDoc[];
+  const who = await people(all.flatMap((d) => [d.creatorId, d.opponentId, ...d.players.map((p) => p.userId)]));
+  const rows = (list: DuelDoc[]) => list.map((d) => toRow(d, meId, who));
+  return { incoming: rows(incoming as DuelDoc[]), active: rows(active as DuelDoc[]), open: rows(open as DuelDoc[]), history: rows(history as DuelDoc[]) };
+}
+
+/** Tantangan langsung yang belum dijawab (untuk pengingat di Dashboard). */
+export function incomingCount(meId: unknown) {
+  return Duel.countDocuments({ status: "active", opponentId: new Types.ObjectId(String(meId)), "players.1": { $exists: false } });
+}
+
+export type CampusDuelRow = CampusView & { code: string; wins: number; rank: number };
+
+/** Kemenangan duel antarkampus (lawan beda kampus) 7 hari terakhir, dikelompokkan per kampus pemenang. */
+async function campusRanking(): Promise<CampusDuelRow[]> {
+  const rows = await Duel.aggregate<{ _id: string; wins: number }>([
+    { $match: { status: "done", finishedAt: { $gte: new Date(Date.now() - 7 * 86400_000) }, winnerCampus: { $ne: "" } } },
+    { $match: { $expr: { $ne: [{ $arrayElemAt: ["$players.campusCode", 0] }, { $arrayElemAt: ["$players.campusCode", 1] }] } } },
+    { $group: { _id: "$winnerCampus", wins: { $sum: 1 } } },
+    { $sort: { wins: -1, _id: 1 } },
+    { $limit: 50 },
+  ]);
+  return rows.flatMap((r) => {
+    const c = campusByCode(r._id);
+    return c ? [{ code: c.code, name: c.name, short: campusShortName(c), domain: c.domain, wins: r.wins }] : [];
+  }).map((r, i) => ({ ...r, rank: i + 1 }));
+}
+export const campusDuelRanking = () => memo("duel-campus", 2 * 60_000, campusRanking);

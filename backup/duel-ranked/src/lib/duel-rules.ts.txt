@@ -1,0 +1,111 @@
+import { dayWIB } from "./date";
+
+/** Aturan Duel (dipakai klien & server). */
+export const DUEL_SECONDS = 20; // waktu per soal
+export const DUEL_COUNTS = [5, 10] as const;
+export const DUEL_EXPIRE_HOURS = 72; // tantangan yang tidak diselesaikan dalam 3 hari ditutup
+/** Kelonggaran jaringan sebelum jawaban dianggap habis waktu. */
+export const DUEL_GRACE_MS = 1500;
+
+/** Poin satu soal (seperti Kahoot): benar = 500 + bonus kecepatan hingga 500; salah/habis waktu = 0. */
+export function duelPoints(correct: boolean, elapsedMs: number) {
+  if (!correct) return 0;
+  const left = Math.max(0, 1 - elapsedMs / (DUEL_SECONDS * 1000));
+  return Math.round(500 + 500 * left);
+}
+
+/* ---------------- Duel Ranked ---------------- */
+
+export const RANKED_COUNT = 5; // soal per ronde (±2 menit)
+/** Ronde ranked yang ditinggal lebih lama dari ini ditutup dengan skor saat itu (kabur tidak menyelamatkan RP). */
+export const RANKED_ABANDON_MIN = 15;
+/** `userId` Bot Maskot (bukan akun sungguhan; tidak pernah muncul di peringkat). */
+export const BOT_ID = "000000000000000000000b07";
+export const BOT_NAME = "Bot Maskot";
+
+/** Tier bertema kampus; tiap tier (kecuali puncak) punya divisi III → II → I, masing-masing 100 RP. */
+export const RANK_TIERS = [
+  { key: "maba", name: "Maba", min: 0 },
+  { key: "aktivis", name: "Aktivis", min: 300 },
+  { key: "asdos", name: "Asdos", min: 600 },
+  { key: "cumlaude", name: "Cum Laude", min: 900 },
+  { key: "profesor", name: "Profesor", min: 1200 },
+] as const;
+export type TierKey = (typeof RANK_TIERS)[number]["key"];
+const DIVISION_RP = 100;
+const DIVISIONS = ["III", "II", "I"] as const;
+
+export type RankInfo = {
+  key: TierKey;
+  name: string;
+  division: string; // "" untuk tier puncak
+  label: string; // "Asdos II"
+  tier: number; // indeks tier
+  floor: number; // RP awal divisi ini
+  progress: number; // 0–1 di dalam divisi
+  toNext: number; // RP yang masih kurang ke divisi/tier berikutnya (0 di puncak)
+  nextLabel: string | null;
+};
+
+export function tierOf(rp: number): RankInfo {
+  const tier = RANK_TIERS.findLastIndex((t) => rp >= t.min);
+  const t = RANK_TIERS[Math.max(0, tier)];
+  const top = tier === RANK_TIERS.length - 1;
+  if (top) return { key: t.key, name: t.name, division: "", label: t.name, tier, floor: t.min, progress: 1, toNext: 0, nextLabel: null };
+  const d = Math.min(DIVISIONS.length - 1, Math.floor((rp - t.min) / DIVISION_RP));
+  const floor = t.min + d * DIVISION_RP;
+  const up = RANK_TIERS[tier + 1];
+  const nextLabel = d < DIVISIONS.length - 1 ? `${t.name} ${DIVISIONS[d + 1]}` : up.key === "profesor" ? up.name : `${up.name} ${DIVISIONS[0]}`;
+  return {
+    key: t.key,
+    name: t.name,
+    division: DIVISIONS[d],
+    label: `${t.name} ${DIVISIONS[d]}`,
+    tier,
+    floor,
+    progress: (rp - floor) / DIVISION_RP,
+    toNext: floor + DIVISION_RP - rp,
+    nextLabel,
+  };
+}
+
+export type RankResult = "menang" | "kalah" | "seri";
+
+/**
+ * Perubahan Poin Rank setelah satu ronde: Elo (K=40; lawan bot ×0,75), menang selalu naik minimal 5,
+ * bonus +10 menang pertama hari ini dan +5 bila menang ≥3× beruntun. RP tidak bisa turun melewati awal tier
+ * (hanya turun divisi) supaya tetap seru, tidak bikin stres.
+ */
+export function rankChange(o: { rp: number; opp: number; result: RankResult; bot: boolean; firstWinToday: boolean; winStreak: number }) {
+  const expected = 1 / (1 + 10 ** ((o.opp - o.rp) / 400));
+  const score = o.result === "menang" ? 1 : o.result === "seri" ? 0.5 : 0;
+  let delta = Math.round(40 * (score - expected) * (o.bot ? 0.75 : 1));
+  const bonus: string[] = [];
+  if (o.result === "menang") {
+    delta = Math.max(delta, 5);
+    if (o.firstWinToday) {
+      delta += 10;
+      bonus.push("Menang pertama hari ini +10");
+    }
+    if (o.winStreak >= 3) {
+      delta += 5;
+      bonus.push(`Menang ${o.winStreak}× beruntun +5`);
+    }
+  }
+  const floor = RANK_TIERS[tierOf(o.rp).tier].min;
+  const after = Math.max(floor, 0, o.rp + delta);
+  return { after, delta: after - o.rp, bonus };
+}
+
+/** Musim = bulan kalender WIB ("2026-10"). */
+export const seasonOf = (date = new Date()) => dayWIB(date).slice(0, 7);
+
+const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+export const seasonName = (season: string) => `${MONTHS[Number(season.slice(5, 7)) - 1] ?? ""} ${season.slice(0, 4)}`.trim();
+
+/** Sisa hari musim ini (termasuk hari ini). */
+export function seasonDaysLeft(date = new Date()) {
+  const wib = new Date(date.getTime() + 7 * 3600_000);
+  const end = Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth() + 1, 1);
+  return Math.max(1, Math.ceil((end - wib.getTime()) / 86_400_000));
+}

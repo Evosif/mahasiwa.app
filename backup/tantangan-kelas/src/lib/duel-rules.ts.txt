@@ -1,0 +1,37 @@
+/** Aturan Tantangan (dipakai klien & server). */
+export const DUEL_SECONDS = 20; // waktu per soal
+export const DUEL_COUNTS = [5, 10] as const;
+export const DUEL_EXPIRE_HOURS = 72; // tantangan terbuka 3 hari, lalu papan skornya dikunci
+/** Kelonggaran jaringan sebelum jawaban dianggap habis waktu. */
+export const DUEL_GRACE_MS = 1500;
+/** Pemain per tantangan (satu grup WA kelas biasanya 30–60 orang). */
+export const DUEL_MAX_PLAYERS = 100;
+/** Panjang nama pemain tamu (tanpa akun). */
+export const GUEST_NAME_MAX = 24;
+/** Cookie penanda pemain tamu; dipindahkan ke akun saat ia mendaftar/masuk. */
+export const GUEST_COOKIE = "mhs_tamu";
+
+/** Poin satu soal (seperti Kahoot): benar = 500 + bonus kecepatan hingga 500; salah/habis waktu = 0. */
+export function duelPoints(correct: boolean, elapsedMs: number) {
+  if (!correct) return 0;
+  const left = Math.max(0, 1 - elapsedMs / (DUEL_SECONDS * 1000));
+  return Math.round(500 + 500 * left);
+}
+
+/** Nama tamu yang aman ditampilkan: spasi dirapikan, tanpa tautan, maks GUEST_NAME_MAX huruf. "" = tidak sah. */
+export function cleanGuestName(raw: unknown) {
+  if (typeof raw !== "string") return "";
+  const name = raw.replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, GUEST_NAME_MAX).trim();
+  if (name.length < 2 || /https?:|www\.|\.(com|id|net|org|xyz)\b/i.test(name)) return "";
+  return name;
+}
+
+/** "2 hari lagi", "5 jam lagi", "Berakhir sebentar lagi". */
+export function timeLeft(iso: string, now = Date.now()) {
+  const ms = new Date(iso).getTime() - now;
+  if (ms <= 0) return "Sudah berakhir";
+  const h = Math.floor(ms / 3600_000);
+  if (h >= 24) return `${Math.floor(h / 24)} hari lagi`;
+  if (h >= 1) return `${h} jam lagi`;
+  return "Berakhir sebentar lagi";
+}

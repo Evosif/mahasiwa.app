@@ -1,0 +1,19 @@
+import { NextResponse, after } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { buildSimulation, findSimulation, isStale } from "@/lib/simulation";
+import { Simulation } from "@/models/Simulation";
+
+export const maxDuration = 300;
+
+/** Susun ulang soal simulasi yang gagal (atau macet karena server dimulai ulang). */
+export const POST = withAuth<{ id: string }>(async (_req, session, { id }) => {
+  const sim = await findSimulation(id, session.userId);
+  if (!sim) return jsonError("Simulasi tidak ditemukan", 404);
+  if (sim.status !== "error" && !(sim.status === "generating" && isStale(sim))) return jsonError("Simulasi tidak perlu disusun ulang", 409);
+  await Simulation.collection.updateOne(
+    { _id: sim._id },
+    { $set: { status: "generating", progress: { done: 0, total: 0 }, questions: [], updatedAt: new Date() }, $unset: { error: "" } },
+  );
+  after(() => buildSimulation(id));
+  return NextResponse.json({ ok: true });
+});

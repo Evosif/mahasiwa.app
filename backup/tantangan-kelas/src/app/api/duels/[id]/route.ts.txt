@@ -1,0 +1,21 @@
+import { NextResponse } from "next/server";
+import { withActor, withAuth, jsonError } from "@/lib/api";
+import { duelView, settleDuels } from "@/lib/duel";
+import { Duel, type DuelDoc } from "@/models/Duel";
+
+/** Keadaan tantangan untuk dipantau klien (papan skor & progres pemain lain). Tamu juga boleh. */
+export const GET = withActor<{ id: string }>(async (_req, actor, { id }) => {
+  await settleDuels();
+  const d = await Duel.findById(id).lean();
+  if (!d || d.mode === "ranked" || d.status === "cancelled") return jsonError("Tantangan tidak ditemukan", 404);
+  return NextResponse.json(await duelView(d as DuelDoc, actor));
+});
+
+/** Penantang membatalkan tantangannya selama belum ada pemain lain yang mulai bermain. */
+export const DELETE = withAuth<{ id: string }>(async (_req, session, { id }) => {
+  const d = await Duel.findOne({ _id: id, creatorId: session.userId, status: "active" }).select("players.pos players.qFor").lean();
+  if (!d || d.players.some((p, k) => k > 0 && ((p.pos ?? 0) > 0 || (p.qFor ?? -1) >= 0)))
+    return jsonError("Tantangan sudah dimainkan teman atau sudah berakhir", 409);
+  await Duel.updateOne({ _id: d._id, status: "active" }, { $set: { status: "cancelled" } });
+  return NextResponse.json({ ok: true });
+});

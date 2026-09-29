@@ -1,0 +1,251 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
+import { BookOpen, Check, CheckCircle2, Copy, Crown, MessageCircle, Share2, X, XCircle } from "lucide-react";
+import { Avatar, avatarTone } from "@/components/Avatar";
+import { MathText } from "@/components/MathText";
+import { cn, formatNumber } from "@/lib/utils";
+import type { BoardRow, Person, ReviewItem } from "@/lib/duel";
+
+export const soft =
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-line bg-card px-4 text-[13px] font-semibold text-ink transition-colors hover:border-primary/50 hover:text-primary pointer-coarse:h-11";
+export const letter = (i: number) => String.fromCharCode(65 + i);
+export const firstName = (name: string) => name.split(" ")[0] || name;
+
+/** Foto/huruf awal pemain; tamu (tanpa akun) = huruf awal abu. */
+export function PlayerAvatar({ person, name, className }: { person: Person | null; name: string; className?: string }) {
+  if (person) return <Avatar id={person.id} name={person.name} v={person.avatarAt} className={cn(avatarTone(person.id), className)} />;
+  return <span className={cn("grid shrink-0 place-items-center rounded-full bg-raised font-bold text-muted", className)}>{name.charAt(0).toUpperCase() || "?"}</span>;
+}
+
+/** Label kecil di samping nama (Kamu / Penantang / Tamu). */
+function Tag({ children, tone = "muted" }: { children: React.ReactNode; tone?: "primary" | "muted" }) {
+  return (
+    <span className={cn("shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide", tone === "primary" ? "bg-primary-soft text-primary" : "bg-raised text-muted")}>
+      {children}
+    </span>
+  );
+}
+
+const SHOWN = 8;
+
+/**
+ * Papan skor tantangan: yang sudah selesai diurutkan (skor → waktu tercepat), lalu yang masih bermain.
+ * Hanya SHOWN baris pertama + barisku; sisanya lewat "Lihat semua".
+ */
+export function Board({ rows, count, players, className }: { rows: BoardRow[]; count: number; players: number; className?: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.filter((r, i) => i < SHOWN || r.me);
+  const empty = !rows.some((r) => r.finished || r.pos > 0 || r.playing);
+  return (
+    <section aria-labelledby="papan-skor" className={cn("rounded-3xl border-2 border-line bg-card p-4 sm:p-5", className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="papan-skor" className="text-lg font-bold">
+          Papan skor
+        </h2>
+        <span className="text-[13px] text-muted">{players ? `${formatNumber(players)} pemain` : "Belum ada pemain"}</span>
+      </div>
+      {empty ? (
+        <p className="mt-3 rounded-2xl border-2 border-dashed border-line px-4 py-5 text-center text-sm text-muted">
+          Belum ada yang main. Skor pertama akan muncul di sini.
+        </p>
+      ) : (
+        <ol className="stagger mt-3 space-y-1">
+          {shown.map((r, i) => {
+            const status = r.finished
+              ? `${r.correct}/${count} benar`
+              : r.playing
+                ? `Sedang main · soal ${Math.min(r.pos + 1, count)}/${count}`
+                : r.pos > 0
+                  ? `Berhenti di soal ${r.pos}/${count}`
+                  : "Belum main";
+            const gap = i > 0 && shown[i - 1] && rows.indexOf(r) - rows.indexOf(shown[i - 1]) > 1;
+            return (
+              <li key={r.k}>
+                {gap && <p aria-hidden className="py-0.5 text-center text-xs leading-none text-muted">⋯</p>}
+                <div className={cn("flex items-center gap-2.5 rounded-2xl px-2 py-2 sm:px-2.5", r.me && "bg-primary-soft")}>
+                  <span className={cn("w-6 shrink-0 text-center text-sm font-bold tabular-nums", r.rank === 1 ? "text-sun" : "text-muted")}>
+                    {r.rank === 1 ? <Crown className="mx-auto size-4" fill="currentColor" aria-label="Peringkat 1" /> : (r.rank ?? "–")}
+                  </span>
+                  <span className="relative shrink-0">
+                    <PlayerAvatar person={r.person} name={r.name} className="size-9 text-sm" />
+                    {r.playing && <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-success" title="Sedang bermain" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={cn("truncate text-sm font-semibold", r.me && "text-primary")}>{r.name}</span>
+                      {r.me ? <Tag tone="primary">Kamu</Tag> : r.creator ? <Tag>Penantang</Tag> : r.guest ? <Tag>Tamu</Tag> : null}
+                    </span>
+                    <span className="block truncate text-xs text-muted">{status}</span>
+                  </span>
+                  <span className={cn("shrink-0 text-[15px] font-bold tabular-nums", !r.finished && "text-muted")}>
+                    {r.finished || r.pos > 0 ? formatNumber(r.score) : "–"}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {rows.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className="mt-2 w-full rounded-xl py-2 text-[13px] font-semibold text-primary hover:bg-raised pointer-coarse:min-h-[44px]">
+          Lihat semua ({rows.length})
+        </button>
+      )}
+    </section>
+  );
+}
+
+const noop = () => () => {};
+const host = () => location.host;
+
+/**
+ * Kotak "Kirim ke grup kelas": tautan pendek + Salin, WhatsApp, dan lembar bagikan bawaan HP.
+ * `text` = pesan yang dikirim bersama tautan.
+ */
+export function ShareBox({ code, text, title = "Kirim ke grup kelas", hint, className }: { code: string; text: string; title?: string; hint?: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const shownHost = useSyncExternalStore(noop, host, () => "");
+  const path = `/tantang/${code}`;
+  const url = () => location.origin + path;
+
+  async function copy() {
+    await navigator.clipboard.writeText(url()).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  }
+  async function share() {
+    if (navigator.share) await navigator.share({ text, url: url() }).catch(() => {});
+    else await copy();
+  }
+  const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url()}`)}`, "_blank", "noopener");
+
+  return (
+    <div className={cn("rounded-2xl border-2 border-line bg-paper/60 p-3.5 sm:p-4", className)}>
+      <p className="text-sm font-bold">{title}</p>
+      {hint && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{hint}</p>}
+      <div className="mt-3 flex h-12 items-center gap-2 rounded-xl border-2 border-line bg-card pl-3.5 pr-1.5">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {shownHost}
+          {path}
+        </span>
+        <button
+          type="button"
+          onClick={copy}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-raised hover:text-ink pointer-coarse:h-10"
+        >
+          {copied ? <Check className="size-4 text-success" strokeWidth={2.5} /> : <Copy className="size-4" strokeWidth={1.8} />}
+          {copied ? "Tersalin" : "Salin"}
+        </button>
+      </div>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <button type="button" onClick={whatsapp} className={cn(soft, "rounded-xl")}>
+          <MessageCircle className="size-4" /> WhatsApp
+        </button>
+        <button type="button" onClick={share} className={cn(soft, "rounded-xl")}>
+          <Share2 className="size-4" /> Bagikan
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Pembahasan per soal (seperti hasil kuis): jawabanku vs kunci, hasil rival, penjelasan, dan tautan ke bab asal. */
+export function Review({ items, rivalName }: { items: ReviewItem[]; rivalName?: string }) {
+  const wrong = items.map((it, i) => (it.mine.answer === it.answerIndex ? -1 : i)).filter((i) => i >= 0);
+  const [showAll, setShowAll] = useState(wrong.length === 0);
+  const shown = showAll ? items.map((_, i) => i) : wrong;
+  return (
+    <section aria-labelledby="pembahasan" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <h2 id="pembahasan" className="text-lg font-bold">
+          Pembahasan
+        </h2>
+        {wrong.length > 0 && wrong.length < items.length && (
+          <div role="radiogroup" aria-label="Tampilkan pembahasan" className="flex rounded-full border-2 border-line bg-card p-1 dark:bg-raised">
+            {[
+              { v: false, label: `Yang salah (${wrong.length})` },
+              { v: true, label: `Semua (${items.length})` },
+            ].map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                role="radio"
+                aria-checked={showAll === o.v}
+                onClick={() => setShowAll(o.v)}
+                className={cn(
+                  "h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors pointer-coarse:h-10",
+                  showAll === o.v ? "bg-raised text-ink dark:bg-paper" : "text-muted hover:text-ink",
+                )}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {shown.map((i) => {
+        const it = items[i];
+        const ok = it.mine.answer === it.answerIndex;
+        const rivalOk = it.rival && it.rival.answer === it.answerIndex;
+        return (
+          <article key={i} className="rounded-3xl border-2 border-line bg-card p-4 sm:p-5">
+            <div className="flex items-center gap-2.5">
+              <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} aria-hidden>
+                {ok ? <Check className="size-4" strokeWidth={3} /> : <X className="size-4" strokeWidth={3} />}
+              </span>
+              <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-muted">
+                Soal {i + 1}
+                {it.chapter !== null && <> · Bab {it.chapter + 1}</>}
+                <span className="sr-only">, {ok ? "benar" : "salah"}</span>
+              </p>
+              <span className="ml-auto text-[13px] font-bold tabular-nums text-muted">{it.mine.points ? `+${formatNumber(it.mine.points)}` : "0"} poin</span>
+            </div>
+            <p className="mt-2.5 font-semibold leading-relaxed">
+              <MathText text={it.question} />
+            </p>
+            <div className="mt-3 space-y-2 text-sm">
+              <div className={cn("rounded-xl border-2 px-3 py-2", ok ? "border-success/40 bg-success-soft" : "border-danger/30 bg-danger-soft")}>
+                <span className="block text-[11.5px] font-semibold text-muted">Jawabanmu</span>
+                <span className={cn("font-semibold", ok ? "text-success" : "text-danger")}>
+                  {it.mine.answer < 0 ? (
+                    "Waktu habis"
+                  ) : (
+                    <>
+                      {letter(it.mine.answer)}. <MathText text={it.options[it.mine.answer] ?? ""} />
+                    </>
+                  )}
+                </span>
+              </div>
+              {!ok && (
+                <div className="rounded-xl border-2 border-success/40 bg-success-soft px-3 py-2">
+                  <span className="block text-[11.5px] font-semibold text-muted">Jawaban benar</span>
+                  <span className="font-semibold text-success">
+                    {letter(it.answerIndex)}. <MathText text={it.options[it.answerIndex] ?? ""} />
+                  </span>
+                </div>
+              )}
+            </div>
+            {it.rival && rivalName && (
+              <p className={cn("mt-2.5 flex items-center gap-1.5 text-[13px] font-semibold", rivalOk ? "text-success" : "text-danger")}>
+                {rivalOk ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />}
+                {rivalName}: {it.rival.answer < 0 ? "waktu habis" : rivalOk ? `benar · +${formatNumber(it.rival.points)} poin` : "salah"}
+              </p>
+            )}
+            {it.explanation && (
+              <p className="mt-3 text-sm leading-relaxed">
+                <MathText text={it.explanation} />
+              </p>
+            )}
+            {!ok && it.href && it.chapter !== null && (
+              <Link href={it.href} className={cn(soft, "mt-3")}>
+                <BookOpen className="size-4" /> Baca Bab {it.chapter + 1}
+              </Link>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}

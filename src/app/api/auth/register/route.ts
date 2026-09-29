@@ -13,7 +13,8 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!rateLimit(`register:${clientIp(req)}`, 5, 3600_000)) return jsonError("Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti.", 429);
+  // Satu kelas bisa mendaftar bersamaan lewat Wi-Fi kampus yang sama (satu IP), jadi batasnya longgar tapi tetap menahan bot
+  if (!rateLimit(`register:${clientIp(req)}`, 30, 3600_000)) return jsonError("Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti.", 429);
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return jsonError(parsed.error.issues[0].message);
   await connectDB();

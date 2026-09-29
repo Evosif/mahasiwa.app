@@ -12,7 +12,7 @@ export function openChat() {
   window.dispatchEvent(new Event(OPEN_CHAT));
 }
 
-export function askAI(question: string) {
+function askAI(question: string) {
   window.dispatchEvent(new CustomEvent<string>(ASK_AI, { detail: question }));
 }
 

@@ -1,0 +1,111 @@
+import { Plus } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { PageHeader } from "@/components/ui";
+import { NewMaterialButton } from "@/components/NewMaterial";
+import { EXAM_LABELS, countdown, listCourses, upcomingExams } from "@/lib/courses";
+import { latestSimulations } from "@/lib/simulation";
+import { defaultSimFormat } from "@/lib/simulation-shared";
+import { Course } from "@/models/Course";
+import { ExamPrediction } from "@/models/ExamPrediction";
+import { Material } from "@/models/Material";
+import { NewPredictionButton } from "./NewPrediction";
+import { PredictionList } from "./PredictionList";
+import { SimCourseCard } from "./simulasi/SimulationCards";
+
+export const metadata = { title: "Ujian" };
+
+/**
+ * Ujian = pusat persiapan UTS/UAS: Simulasi Ujian per mata kuliah (ujian latihan bertimer dari catatan sendiri)
+ * dan Prediksi Soal dari soal ujian lama.
+ */
+export default async function UjianPage() {
+  const user = await requireUser();
+  const [predictions, courses, materials, latest, exams, labels] = await Promise.all([
+    ExamPrediction.find({ userId: user._id }).sort({ createdAt: -1 }).select("title subject status sources items.topic createdAt").lean(),
+    listCourses(user._id),
+    Material.find({ userId: user._id, status: "ready" }).sort({ createdAt: 1 }).select("title subject summary").lean(),
+    latestSimulations(user._id),
+    upcomingExams(user._id),
+    Course.collection.find({ userId: user._id }, { projection: { examLabel: 1 } }).toArray(),
+  ]);
+
+  const items = predictions.map((p) => ({
+    id: String(p._id),
+    title: p.title,
+    subject: p.subject ?? "",
+    status: p.status,
+    questions: p.items?.length ?? 0,
+    files: p.sources?.length ?? 0,
+    topics: [...new Set((p.items ?? []).map((i) => i.topic ?? "").filter(Boolean))].slice(0, 4),
+    createdAt: new Date(p.createdAt).toISOString(),
+  }));
+
+  // Simulasi: satu kartu per mata kuliah yang punya materi siap. Ujian terdekat dulu, lalu yang terakhir disimulasikan.
+  const labelOf = new Map(labels.map((c) => [String(c._id), (EXAM_LABELS as readonly string[]).includes(String(c.examLabel)) ? String(c.examLabel) : "Ujian"]));
+  const bySubject = new Map<string, typeof materials>();
+  for (const m of materials) {
+    const key = (m.subject ?? "").trim().toLowerCase();
+    if (key) bySubject.set(key, [...(bySubject.get(key) ?? []), m]);
+  }
+  const format = defaultSimFormat(user.preferences?.examTypes);
+  const cards = courses
+    .flatMap((c) => {
+      const mats = bySubject.get(c.name.toLowerCase()) ?? [];
+      if (!mats.length) return [];
+      const list = mats.map((m) => ({ id: String(m._id), title: m.title, chapters: (m.summary?.match(/^##\s/gm) ?? []).length }));
+      const exam = exams.find((e) => e.id === c.id);
+      const sim = latest.get(c.id);
+      return [
+        {
+          course: { id: c.id, name: c.name, label: labelOf.get(c.id) ?? "Ujian", materials: list },
+          chapters: list.reduce((a, m) => a + m.chapters, 0),
+          exam: exam && exam.days <= 60 ? { label: exam.label, countdown: countdown(exam.days), days: exam.days } : null,
+          last: sim?.last ?? null,
+          best: sim?.best ?? null,
+        },
+      ];
+    })
+    .sort((a, b) => (a.exam?.days ?? 1e3) - (b.exam?.days ?? 1e3) || Number(!!b.last) - Number(!!a.last) || a.course.name.localeCompare(b.course.name, "id"));
+
+  return (
+    <>
+      <PageHeader title="Ujian" description="Berlatih seperti ujian sungguhan: simulasi dari catatanmu sendiri, atau prediksi soal dari soal ujian lama." />
+
+      <section aria-labelledby="simulasi" className="fade-up" style={{ animationDelay: "40ms" }}>
+        <h2 id="simulasi" className="text-lg font-bold">
+          Simulasi Ujian
+        </h2>
+        <p className="mt-0.5 max-w-2xl text-sm text-muted">
+          Ujian latihan bertimer dari catatan satu mata kuliah. Pilihan ganda & esai dinilai seperti dosen, lalu kelihatan bab mana yang perlu diperkuat.
+        </p>
+        {cards.length ? (
+          <div className="stagger mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {cards.map((c) => (
+              <SimCourseCard key={c.course.id} course={c.course} chapters={c.chapters} exam={c.exam} last={c.last} best={c.best} defaultFormat={format} />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-3xl border-2 border-dashed border-line px-6 py-8 text-center text-sm text-muted">
+            <p>Simulasi disusun dari materi yang sudah kamu unggah di tiap mata kuliah.</p>
+            <NewMaterialButton className="mt-2 font-semibold text-primary hover:underline pointer-coarse:min-h-[44px]">Unggah materi pertama</NewMaterialButton>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="prediksi" className="mt-10">
+        <div className="fade-up mb-4 flex flex-wrap items-end justify-between gap-3" style={{ animationDelay: "60ms" }}>
+          <div className="max-w-2xl">
+            <h2 id="prediksi" className="text-lg font-bold">
+              Prediksi dari soal lama
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">Unggah soal ujian lama, AI memprediksi soal yang mungkin keluar lengkap dengan kunci jawabannya.</p>
+          </div>
+          <NewPredictionButton className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6">
+            <Plus className="size-5" /> Buat Prediksi
+          </NewPredictionButton>
+        </div>
+        <PredictionList items={items} />
+      </section>
+    </>
+  );
+}

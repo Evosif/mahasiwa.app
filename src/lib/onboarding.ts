@@ -8,6 +8,15 @@ export const LEVELS = [
   { key: "umum", label: "Belajar mandiri", emoji: "📚" },
 ] as const;
 
+/** Ditanyakan hanya untuk jenjang kuliah (`HAS_SEMESTER`). */
+export const SEMESTERS = [
+  { key: "awal", label: "Semester 1–2", desc: "Baru mulai kuliah", emoji: "🌱" },
+  { key: "tengah", label: "Semester 3–4", desc: "Sudah lewat mata kuliah dasar", emoji: "📘" },
+  { key: "atas", label: "Semester 5–6", desc: "Peminatan, magang, atau KKN", emoji: "🧭" },
+  { key: "akhir", label: "Semester 7 ke atas", desc: "Tugas akhir, skripsi, atau tesis", emoji: "🎓" },
+] as const;
+export const HAS_SEMESTER: readonly string[] = ["d3", "s1", "s2"];
+
 export const FIELDS = [
   { key: "teknik", label: "Teknik & IT", emoji: "💻" },
   { key: "kesehatan", label: "Kesehatan & Kedokteran", emoji: "🩺" },
@@ -34,6 +43,45 @@ export const GOALS = [
   { key: "ppl", label: "Persiapan microteaching / PPL", emoji: "👩‍🏫" },
   { key: "toefl", label: "Skor TOEFL / IELTS", emoji: "🎯" },
   { key: "skill", label: "Belajar skill baru", emoji: "🚀" },
+] as const;
+
+/** Bentuk soal ujian di kampusnya: menentukan gaya latihan soal, kuis, dan prediksi soal. */
+export const EXAM_TYPES = [
+  { key: "pg", label: "Pilihan ganda", emoji: "🔘", rule: "Ujiannya sering pilihan ganda: latih membedakan konsep yang mirip dan tunjukkan pilihan jebakan yang sering menipu." },
+  { key: "esai", label: "Esai / uraian", emoji: "📝", rule: "Ujiannya sering esai: latih menjawab runtut dengan kalimat sendiri (definisi → penjelasan → contoh → kesimpulan)." },
+  { key: "hitung", label: "Soal hitungan / rumus", emoji: "🧮", rule: "Ujiannya banyak hitungan: tampilkan rumus beserta arti tiap simbol, langkah hitung lengkap dengan satuan, dan contoh soal angka." },
+  { key: "kasus", label: "Studi kasus / analisis", emoji: "🔍", rule: "Ujiannya sering studi kasus: latih menerapkan konsep ke situasi nyata, menganalisis, dan memberi alasan." },
+  { key: "praktik", label: "Praktik / praktikum", emoji: "🧪", rule: "Ada ujian praktik/praktikum: tekankan prosedur, urutan langkah kerja, dan kesalahan umum saat praktik." },
+  { key: "lisan", label: "Presentasi / ujian lisan", emoji: "🎤", rule: "Ada ujian lisan/presentasi: latih menjelaskan konsep dengan singkat dan runtut, seperti menjawab pertanyaan penguji." },
+  { key: "open", label: "Open book", emoji: "📖", rule: "Ujiannya sering open book: utamakan pemahaman dan kemampuan menerapkan, bukan hafalan; soal latihan sebaiknya menuntut analisis." },
+] as const;
+
+/** Hal yang menghambat belajarnya: cara AI menjelaskan & mendampingi menyesuaikan (seperti guru yang mengenal muridnya). */
+export const STRUGGLES = [
+  { key: "sulit", label: "Materi dosen sulit dipahami", emoji: "🤯", rule: "Materi kuliahnya sering terasa sulit: mulai dari gambaran besar dan intuisinya sebelum detail/rumus, dan definisikan istilah teknis sebelum dipakai." },
+  { key: "lupa", label: "Cepat lupa setelah belajar", emoji: "🫥", rule: "Ia cepat lupa: tutup tiap bagian dengan inti 1–2 kalimat, kaitkan konsep baru dengan yang sudah dibahas, dan ajak ia mengingat sendiri, bukan membaca ulang." },
+  { key: "fokus", label: "Susah fokus, cepat bosan", emoji: "🎈", rule: "Ia mudah kehilangan fokus: pecah penjelasan jadi bagian pendek dengan subjudul jelas, dan sisipkan pertanyaan cek pemahaman singkat." },
+  { key: "mulai", label: "Bingung mulai dari mana", emoji: "🧩", rule: "Ia sering bingung harus mulai dari mana: tunjukkan urutan belajar yang jelas (apa dulu, lalu apa) dan kaitan antarbagian." },
+  { key: "tunda", label: "Suka menunda-nunda", emoji: "⏳", rule: "Ia suka menunda: di percakapan, sarankan satu langkah kecil yang bisa langsung dikerjakan (≤10 menit), tanpa menggurui." },
+  { key: "cemas", label: "Cemas atau panik saat ujian", emoji: "😰", rule: "Ia cemas menghadapi ujian: pakai nada yang menenangkan, fokus pada hal yang bisa ia kendalikan (latihan soal mirip ujian), dan hindari kalimat yang menakut-nakuti." },
+  { key: "inggris", label: "Materi berbahasa Inggris", emoji: "🔤", rule: "Materinya sering berbahasa Inggris dan itu menyulitkannya: saat istilah Inggris pertama kali muncul, sertakan artinya dalam bahasa Indonesia." },
+  { key: "waktu", label: "Waktu terbatas (kerja / organisasi)", emoji: "⌛", rule: "Waktunya terbatas karena kuliah sambil kerja/organisasi: dahulukan yang paling penting dan tulis padat." },
+] as const;
+
+/** Minat di luar kuliah: sumber contoh/analogi sesekali, supaya penjelasan terasa dekat. */
+export const INTERESTS = [
+  { key: "olahraga", label: "Olahraga & sepak bola", emoji: "⚽" },
+  { key: "game", label: "Game", emoji: "🎮" },
+  { key: "musik", label: "Musik", emoji: "🎧" },
+  { key: "film", label: "Film, drama & anime", emoji: "🎬" },
+  { key: "kuliner", label: "Masak & kuliner", emoji: "🍜" },
+  { key: "bisnis", label: "Bisnis & jualan online", emoji: "🛍️" },
+  { key: "konten", label: "Media sosial & konten", emoji: "📸" },
+  { key: "otomotif", label: "Otomotif", emoji: "🏍️" },
+  { key: "alam", label: "Traveling & alam", emoji: "🏕️" },
+  { key: "fashion", label: "Fashion & kecantikan", emoji: "👗" },
+  { key: "gadget", label: "Gadget & teknologi", emoji: "🤖" },
+  { key: "organisasi", label: "Organisasi & relawan", emoji: "🤝" },
 ] as const;
 
 export const DAILY = [
@@ -67,13 +115,24 @@ export const TONES = [
 
 export type Preferences = {
   level?: string | null;
+  semester?: string | null;
+  program?: string | null; // program studi/jurusan (teks bebas, opsional)
   field?: string | null;
   goals?: string[];
   dailyMinutes?: number | null;
   studyTime?: string | null;
   styles?: string[];
   tone?: string | null;
+  examTypes?: string[];
+  struggles?: string[];
+  interests?: string[];
 };
+
+/** Rapikan nama program studi (teks bebas): satu baris, tanpa karakter aneh, maks. 60 huruf. */
+export function cleanProgram(raw: unknown) {
+  if (typeof raw !== "string") return "";
+  return raw.replace(/[\u0000-\u001f<>"`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim();
+}
 
 export function dailyXpGoal(minutes?: number | null) {
   return DAILY.find((d) => d.minutes === minutes)?.xp ?? 40;
@@ -90,6 +149,13 @@ const LEVEL_RULES: Record<string, string> = {
   s1: "Seimbangkan konsep, alasan di baliknya, dan penerapannya; pakai istilah akademik yang lazim beserta artinya.",
   s2: "Boleh mendalam dan kritis: bahas asumsi, keterbatasan, perdebatan teori, dan kaitannya dengan penelitian; pakai istilah ilmiah.",
   umum: "Ia belajar mandiri: jelaskan dari dasar dengan bahasa awam dan tunjukkan manfaat nyatanya.",
+};
+
+const SEMESTER_RULES: Record<string, string> = {
+  awal: "Ia baru mulai kuliah: jangan anggap ia sudah menguasai mata kuliah dasar; jelaskan prasyarat singkat bila dibutuhkan.",
+  tengah: "Ia sudah melewati mata kuliah dasar: boleh merujuk konsep dasar bidangnya secara singkat tanpa mengulang dari nol.",
+  atas: "Ia mahasiswa tingkat atas: kaitkan dengan penerapan di dunia kerja, magang, atau kasus nyata.",
+  akhir: "Ia di tingkat akhir: bila relevan, kaitkan dengan metodologi penelitian dan ide topik tugas akhir/skripsi.",
 };
 
 const FIELD_WORLD: Record<string, string> = {
@@ -137,22 +203,40 @@ export function preferencesPrompt(name: string, p?: Preferences | null, extra?: 
   const goals = (p.goals ?? []).map((g) => label(GOALS, g)).filter(Boolean);
   const styles = (p.styles ?? []).map((s) => STYLES.find((x) => x.key === s)).filter((s) => !!s);
   const time = STUDY_TIMES.find((t) => t.key === p.studyTime);
+  const semester = p.level && HAS_SEMESTER.includes(p.level) ? SEMESTERS.find((x) => x.key === p.semester) : undefined;
+  const program = cleanProgram(p.program);
+  const exams = EXAM_TYPES.filter((x) => p.examTypes?.includes(x.key));
+  const struggles = STRUGGLES.filter((x) => p.struggles?.includes(x.key));
+  const interests = INTERESTS.filter((x) => p.interests?.includes(x.key));
 
   const profile = [`Nama panggilan: ${name}.`];
-  if (lv || fd) profile.push(`Jenjang: ${lv ?? "-"}; bidang studi: ${fd ?? "-"}${extra?.university ? `; kampus: ${extra.university}` : ""}.`);
+  if (lv || fd)
+    profile.push(
+      `Jenjang: ${lv ?? "-"}${semester ? ` (${semester.label.toLowerCase()})` : ""}; bidang studi: ${fd ?? "-"}${program ? `; program studi: "${program}"` : ""}${extra?.university ? `; kampus: ${extra.university}` : ""}.`,
+    );
   if (goals.length) profile.push(`Tujuan belajarnya: ${goals.join("; ")}.`);
   if (p.dailyMinutes) profile.push(`Waktu belajar per hari sekitar ${p.dailyMinutes} menit${time ? `, biasanya ${time.label.toLowerCase()} (${time.desc})` : ""}.`);
   if (styles.length) profile.push(`Cara belajar yang ia pilih: ${styles.map((s) => s.label).join("; ")}.`);
+  if (exams.length) profile.push(`Bentuk soal ujian di kampusnya: ${exams.map((x) => x.label).join("; ")}.`);
+  if (struggles.length) profile.push(`Hal yang sering menghambat belajarnya: ${struggles.map((x) => x.label).join("; ")}.`);
+  if (interests.length) profile.push(`Minatnya di luar kuliah: ${interests.map((x) => x.label).join("; ")}.`);
   profile.push(`Gaya bahasa yang ia pilih: ${p.tone === "formal" ? "sopan & formal" : "santai seperti teman"}.`);
 
   const adapt: string[] = [];
   if (p.level && LEVEL_RULES[p.level]) adapt.push(LEVEL_RULES[p.level]);
+  if (semester) adapt.push(SEMESTER_RULES[semester.key]);
   if (p.field && FIELD_WORLD[p.field])
     adapt.push(
-      `Bila materinya sesuai bidangnya, ambil contoh dan studi kasus dari dunia ${FIELD_WORLD[p.field]}. Bila materinya dari bidang lain, JANGAN memaksakan contoh atau istilah dari bidangnya; pakai contoh sehari-hari yang mudah dipahami siapa pun.`,
+      `Bila materinya sesuai bidangnya, ambil contoh dan studi kasus dari dunia ${FIELD_WORLD[p.field]}${program ? ` (terutama yang dekat dengan prodi ${program})` : ""}. Bila materinya dari bidang lain, JANGAN memaksakan contoh atau istilah dari bidangnya; pakai contoh sehari-hari yang mudah dipahami siapa pun.`,
     );
   for (const g of p.goals ?? []) if (GOAL_RULES[g]) adapt.push(GOAL_RULES[g]);
   for (const s of styles) adapt.push(`Karena ia memilih "${s.label}": ${s.prompt}.`);
+  for (const x of exams) adapt.push(`${x.rule} Terutama untuk kuis, latihan soal, dan prediksi soal ujian.`);
+  for (const x of struggles) adapt.push(x.rule);
+  if (interests.length)
+    adapt.push(
+      `Bila butuh contoh atau analogi dan materinya tidak punya contoh yang lebih pas, sesekali ambil dari minatnya (${interests.map((x) => x.label.toLowerCase()).join(", ")}). Jangan di setiap bagian, jangan dipaksakan, dan jangan di soal ujian.`,
+    );
   if (p.dailyMinutes && LENGTH_RULES[p.dailyMinutes]) adapt.push(LENGTH_RULES[p.dailyMinutes]);
   if (p.studyTime === "larut") adapt.push("Ia sering belajar larut malam: jaga penjelasan tetap padat, ringan, dan mudah dicerna.");
   adapt.push(

@@ -1,0 +1,34 @@
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+/**
+ * Simulasi Ujian per mata kuliah (lihat src/lib/simulation.ts): ujian latihan bertimer dari catatan bab beberapa materi.
+ * Soal, jawaban, dan nilai berbentuk campuran, jadi dibaca & ditulis lewat driver (`Simulation.collection`).
+ */
+const SimulationSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    courseId: { type: Schema.Types.ObjectId, ref: "Course", required: true, index: true },
+    label: { type: String, default: "Ujian" }, // UTS | UAS | Kuis | Ujian (dari tanggal ujian mata kuliah)
+    format: { type: String, default: "campuran" }, // campuran | pg | esai
+    minutes: { type: Number, default: 60 },
+    materials: [{ id: Schema.Types.ObjectId, title: String, _id: false }],
+    // generating → ready (dikerjakan setelah startedAt terisi) → grading → done; error = gagal menyusun soal
+    status: { type: String, default: "generating" },
+    progress: { done: Number, total: Number },
+    error: String,
+    questions: [Schema.Types.Mixed], // SimQuestion (src/lib/simulation-shared.ts)
+    answers: [Schema.Types.Mixed], // nomor opsi (pilihan ganda) atau teks (esai)
+    flags: [Number], // soal yang ditandai "Ragu-ragu"
+    times: [Number], // detik yang dihabiskan per soal
+    startedAt: Date,
+    submittedAt: Date,
+    grades: [Schema.Types.Mixed], // penilaian esai (EssayGrade), null untuk pilihan ganda
+    result: Schema.Types.Mixed, // SimResult
+    xp: Number,
+    xpAwardedAt: Date,
+  },
+  { timestamps: true },
+);
+SimulationSchema.index({ userId: 1, courseId: 1, createdAt: -1 });
+
+export const Simulation: Model<InferSchemaType<typeof SimulationSchema>> = models.Simulation || model("Simulation", SimulationSchema);

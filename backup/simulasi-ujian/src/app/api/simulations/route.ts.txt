@@ -1,0 +1,66 @@
+import { NextResponse, after } from "next/server";
+import { isValidObjectId } from "mongoose";
+import { withAuth, jsonError } from "@/lib/api";
+import { track } from "@/lib/track";
+import { EXAM_LABELS, SAME_NAME } from "@/lib/courses";
+import { startOfDayWIB } from "@/lib/date";
+import { MAX_SIM_MATERIALS, buildSimulation, oid } from "@/lib/simulation";
+import { SIM_FORMATS, SIM_MINUTES, type SimFormat } from "@/lib/simulation-shared";
+import { Course } from "@/models/Course";
+import { Material } from "@/models/Material";
+import { Simulation } from "@/models/Simulation";
+
+export const maxDuration = 300;
+
+/** Menyusun satu simulasi memanggil AI beberapa kali (soal per materi), jadi dibatasi per hari. */
+const DAILY_LIMIT = 10;
+
+/**
+ * Buat Simulasi Ujian: `{ courseId, materialIds, format, minutes }`. Soal disusun di latar (buildSimulation);
+ * halaman simulasi memantau kemajuannya. Satu simulasi disusun pada satu waktu per pengguna.
+ */
+export const POST = withAuth(async (req, session) => {
+  const body = await req.json().catch(() => ({}));
+  if (!isValidObjectId(body.courseId)) return jsonError("Pilih mata kuliah dulu");
+  const course = await Course.findOne({ _id: body.courseId, userId: session.userId }).select("name").lean();
+  if (!course) return jsonError("Mata kuliah tidak ditemukan", 404);
+
+  const format: SimFormat = SIM_FORMATS.some((f) => f.key === body.format) ? body.format : "campuran";
+  const minutes = (SIM_MINUTES as readonly number[]).includes(Number(body.minutes)) ? Number(body.minutes) : 60;
+  const wanted = Array.isArray(body.materialIds) ? body.materialIds.filter((x: unknown) => typeof x === "string" && isValidObjectId(x)) : [];
+  if (!wanted.length) return jsonError("Pilih minimal satu materi");
+  const materials = await Material.find({ _id: { $in: wanted }, userId: session.userId, subject: course.name, status: "ready" })
+    .collation(SAME_NAME)
+    .sort({ createdAt: 1 })
+    .limit(MAX_SIM_MATERIALS)
+    .select("title")
+    .lean();
+  if (!materials.length) return jsonError("Materi yang dipilih belum siap atau bukan milik mata kuliah ini");
+
+  const [busy, today] = await Promise.all([
+    Simulation.collection.countDocuments({ userId: oid(session.userId), status: "generating", updatedAt: { $gte: new Date(Date.now() - 10 * 60_000) } }),
+    Simulation.collection.countDocuments({ userId: oid(session.userId), createdAt: { $gte: startOfDayWIB() } }),
+  ]);
+  if (busy) return jsonError("Masih ada simulasi yang sedang disusun. Tunggu sampai selesai dulu, ya.", 429);
+  if (today >= DAILY_LIMIT) return jsonError(`Batas ${DAILY_LIMIT} simulasi per hari sudah tercapai. Lanjutkan besok, ya.`, 429);
+
+  const raw = await Course.collection.findOne({ _id: course._id }, { projection: { examLabel: 1 } });
+  const label = (EXAM_LABELS as readonly string[]).includes(String(raw?.examLabel)) ? String(raw?.examLabel) : "Ujian";
+  const now = new Date();
+  const { insertedId } = await Simulation.collection.insertOne({
+    userId: oid(session.userId),
+    courseId: course._id,
+    label,
+    format,
+    minutes,
+    materials: materials.map((m) => ({ id: m._id, title: m.title })),
+    status: "generating",
+    progress: { done: 0, total: 0 },
+    questions: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+  after(() => buildSimulation(String(insertedId)));
+  track(session.userId, "buat-simulasi");
+  return NextResponse.json({ id: String(insertedId) });
+});

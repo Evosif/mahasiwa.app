@@ -1,4 +1,8 @@
 // Dipakai src/proxy.ts dan src/lib/auth.ts, jadi tanpa "server-only" agar bisa diimpor proxy.
+
+/** Cookie berisi JWT sesi login. */
+export const SESSION_COOKIE = "mhs_session";
+
 let cached: Uint8Array | null = null;
 
 /**

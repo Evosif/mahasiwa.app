@@ -1,13 +1,15 @@
-import { BookA, FileText, Flame, FolderOpen, LayoutGrid, Swords, Target, Trophy, UserRound } from "lucide-react";
+import {
+  Activity, BookA, ChartPie, Clock, Database, FileText, Flag, Flame, FolderOpen, LayoutDashboard, LayoutGrid, Puzzle, ScrollText, Target, TrendingDown, TrendingUp, Trophy, UserRound, Users,
+} from "lucide-react";
 import { BabIcon, ChatIcon, DokumenIcon, FlashcardsIcon, KuisIcon, MindMapIcon } from "@/components/NoteIcons";
 
+// Urutan: belajar (Dashboard → Mata Kuliah → Ujian), progres (Leaderboard → Streak), akun (Profil).
 export const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutGrid, fill: true },
-  { href: "/ujian", label: "Ujian", icon: Target },
   { href: "/mata-kuliah", label: "Mata Kuliah", icon: FolderOpen },
-  { href: "/streak", label: "Streak", icon: Flame, fill: true },
+  { href: "/ujian", label: "Ujian", icon: Target },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
-  { href: "/duel", label: "Duel", icon: Swords },
+  { href: "/streak", label: "Streak", icon: Flame, fill: true },
   { href: "/profil", label: "Profil", icon: UserRound, fill: true },
 ] as const;
 
@@ -25,17 +27,19 @@ export function activeHref(pathname: string) {
   return parent?.[1] ?? null;
 }
 
-/** Menu "Catatan" saat membuka satu materi (sidebar + baris chip di HP/tablet). Ikon meniru pelajarin.ai. */
+/** Menu "Materi" saat membuka satu materi (sidebar desktop, laci ☰ di HP/tablet). Ikon meniru pelajarin.ai. */
 export const MATERIAL_NAV = [
+  // Urutan mengikuti alur belajar (2026-09-28): pahami materi dulu, lalu latihan dari yang ringan sampai siap ujian;
+  // Dokumen (pratinjau file yang diunggah) selalu terakhir
   { slug: "", label: "Bab", icon: BabIcon },
+  { slug: "mindmap", label: "Mind Map", icon: MindMapIcon },
+  { slug: "istilah", label: "Istilah", icon: BookA },
+  { slug: "tutor", label: "Chat", icon: ChatIcon },
   // Tiap latihan langsung di menu (hub "Latihan" dianggap terlalu banyak langkah, 2026-09-27)
   { slug: "flashcard", label: "Flashcards", icon: FlashcardsIcon },
   { slug: "kuis", label: "Kuis", icon: KuisIcon },
   { slug: "prediksi", label: "Soal Ujian", icon: Target },
   { slug: "ringkasan", label: "Ringkasan Kilat", icon: FileText },
-  { slug: "tutor", label: "Chat", icon: ChatIcon },
-  { slug: "mindmap", label: "Mind Map", icon: MindMapIcon },
-  { slug: "istilah", label: "Istilah", icon: BookA },
   { slug: "dokumen", label: "Dokumen", icon: DokumenIcon },
 ] as const;
 
@@ -44,4 +48,46 @@ export function materialRoute(pathname: string) {
   const m = /^\/materi\/([a-f0-9]{24})(?:\/([^/]+))?/i.exec(pathname);
   if (!m) return null;
   return { id: m[1], section: !m[2] || m[2] === "bab" ? "" : m[2] };
+}
+
+/**
+ * Menu area admin (/admin/*): sidebar berganti jadi menu ini, dikelompokkan supaya tiap halaman punya satu tugas
+ * (pemilik mengeluh dasbor satu halaman bertab "bingung, kacau, cape", 2026-09-28).
+ */
+export const ADMIN_NAV = [
+  {
+    title: "Analisa",
+    items: [
+      { href: "/admin", label: "Ringkasan", icon: LayoutDashboard },
+      { href: "/admin/pertumbuhan", label: "Pertumbuhan", icon: TrendingUp },
+      { href: "/admin/keterlibatan", label: "Keterlibatan", icon: Clock },
+      { href: "/admin/risiko", label: "Risiko Berhenti", icon: TrendingDown },
+      { href: "/admin/aktivitas", label: "Aktivitas", icon: Activity },
+      { href: "/admin/fitur", label: "Pemakaian Fitur", icon: Puzzle },
+      { href: "/admin/demografi", label: "Demografi", icon: ChartPie },
+    ],
+  },
+  {
+    title: "Kelola",
+    items: [
+      { href: "/admin/pengguna", label: "Pengguna", icon: Users },
+      { href: "/admin/laporan", label: "Laporan", icon: Flag },
+      { href: "/admin/konten", label: "Konten & AI", icon: FileText },
+    ],
+  },
+  {
+    title: "Sistem",
+    items: [
+      { href: "/admin/data", label: "Kualitas Data", icon: Database },
+      { href: "/admin/log", label: "Log Admin", icon: ScrollText },
+    ],
+  },
+] as const;
+
+export const isAdminPath = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/");
+
+/** Menu admin yang disorot: "/admin" hanya untuk Ringkasan, sisanya berdasarkan awalan. */
+export function adminActiveHref(pathname: string) {
+  const all = ADMIN_NAV.flatMap((g) => g.items.map((i) => i.href as string));
+  return all.filter((h) => (h === "/admin" ? pathname === h : pathname === h || pathname.startsWith(h + "/"))).sort((a, b) => b.length - a.length)[0] ?? null;
 }

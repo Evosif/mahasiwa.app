@@ -6,6 +6,7 @@ import { CircleCheck, RotateCw } from "lucide-react";
 import { Markdown } from "./Markdown";
 import { Button } from "./ui";
 import { api } from "@/lib/fetcher";
+import { intervalLabel, nextInterval, schedule, type Grade, type SrsState } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 
 export type Card = {
@@ -13,13 +14,14 @@ export type Card = {
   front: string;
   back: string;
   source?: string;
+  srs?: SrsState;
 };
 
-const grades = [
-  { g: 0, label: "Lupa", hint: "ulang", cls: "text-danger hover:border-danger/50" },
-  { g: 1, label: "Sulit", hint: "besok", cls: "text-sun hover:border-sun/50" },
-  { g: 2, label: "Bisa", hint: "3 hari+", cls: "text-primary hover:border-primary/50" },
-  { g: 3, label: "Mudah", hint: "lebih lama", cls: "text-success hover:border-success/50" },
+const grades: { g: Grade; label: string; cls: string }[] = [
+  { g: 0, label: "Lupa", cls: "text-danger hover:border-danger/50" },
+  { g: 1, label: "Sulit", cls: "text-sun hover:border-sun/50" },
+  { g: 2, label: "Bisa", cls: "text-primary hover:border-primary/50" },
+  { g: 3, label: "Mudah", cls: "text-success hover:border-success/50" },
 ];
 
 /** Isi kartu (boleh berisi rumus LaTeX); ukuran huruf mengikuti pembungkusnya. */
@@ -83,14 +85,18 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
 
   const card = queue[0];
 
-  async function grade(g: number) {
+  async function grade(g: Grade) {
     if (!card || busy) return;
     setBusy(true);
     try {
       await api(`/api/flashcards/${card.id}/review`, { json: { grade: g } });
       setFlipped(false);
-      // Kartu "Lupa" diulang di akhir sesi.
-      setQueue((q) => (g === 0 ? [...q.slice(1), q[0]] : q.slice(1)));
+      // Kartu "Lupa" diulang di akhir sesi (keadaan pengulangannya ikut diperbarui untuk label jarak)
+      setQueue((q) => {
+        if (g !== 0) return q.slice(1);
+        const { ease, interval, repetitions } = schedule(q[0].srs ?? {}, 0);
+        return [...q.slice(1), { ...q[0], srs: { ease, interval, repetitions } }];
+      });
       if (g !== 0) setDone((d) => d + 1);
     } finally {
       setBusy(false);
@@ -146,7 +152,7 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
                 )}
               >
                 {b.label}
-                <span className="block text-[11px] font-medium text-muted">{b.hint}</span>
+                <span className="block text-[11px] font-medium text-muted">{intervalLabel(nextInterval(card.srs ?? {}, b.g))}</span>
               </button>
             ))}
           </div>

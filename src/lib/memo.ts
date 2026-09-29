@@ -18,3 +18,6 @@ export function memo<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promi
   store.set(key, { at: Date.now(), value });
   return value;
 }
+
+/** Buang hasil cache (mis. setelah data sumbernya diubah admin). */
+export const forget = (key: string) => store.delete(key);

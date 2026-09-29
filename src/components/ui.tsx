@@ -2,11 +2,10 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Mascot, type MascotPose } from "./Mascot";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent";
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
   primary: "btn-3d bg-primary text-on-primary hover:brightness-105",
-  accent: "btn-3d bg-primary text-on-primary hover:brightness-105",
   secondary: "border border-line bg-card text-ink hover:bg-raised",
   ghost: "text-muted hover:bg-raised hover:text-ink",
   danger: "btn-3d-danger bg-danger-solid text-white hover:brightness-110",
@@ -62,10 +61,6 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return <textarea className={cn(field, "min-h-24 leading-relaxed", className)} {...props} />;
 }
 
-export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(field, "cursor-pointer", className)} {...props} />;
-}
-
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return <label className={cn("mb-1.5 block text-sm font-medium text-ink", className)} {...props} />;
 }
@@ -102,11 +97,10 @@ export function CountUp({ value, delay = 0 }: { value: number; delay?: number })
   );
 }
 
-export function PageHeader({ title, description, action, eyebrow }: { title: string; description?: string; action?: React.ReactNode; eyebrow?: string }) {
+export function PageHeader({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
   return (
     <div className="fade-up mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
-        {eyebrow && <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">{eyebrow}</p>}
         <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]">{title}</h1>
         {description && <p className="mt-1.5 text-muted">{description}</p>}
       </div>

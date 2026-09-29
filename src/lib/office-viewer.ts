@@ -19,7 +19,7 @@ function sign(payload: string) {
   return createHmac("sha256", authSecret()).update(`office:${payload}`).digest("base64url").slice(0, 32);
 }
 
-export function fileToken(id: string, index: number) {
+function fileToken(id: string, index: number) {
   const exp = (Math.ceil(Date.now() / WINDOW) * WINDOW + WINDOW).toString(36);
   const payload = `${id}.${index}.${exp}`;
   return `${payload}.${sign(payload)}`;

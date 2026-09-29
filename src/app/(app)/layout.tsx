@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { Sidebar } from "@/components/Sidebar";
-import { FocusTimer } from "@/components/FocusTimer";
+import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
-import { liveStreak, todayWIB } from "@/lib/xp";
 import { track } from "@/lib/track";
+import { isAdmin } from "@/lib/admin";
+import { UsageTracker } from "@/components/UsageTracker";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -11,13 +11,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   track(user._id, "kunjungan");
 
   return (
-    <div className="app-glow min-h-dvh">
-      <Sidebar streak={liveStreak(user)} streakActive={user.lastActiveDate === todayWIB()} />
-      <main className="app-main min-w-0 overflow-x-clip transition-[padding] duration-200 lg:pl-[240px]">
-        <div className="mx-auto max-w-[1180px] px-4 pb-24 pt-2 sm:px-8 lg:px-12 lg:pb-10 lg:pt-8">{children}</div>
-      </main>
-      <FocusTimer />
-      <div id="app-overlays" />
-    </div>
+    <AppShell user={user}>
+      {children}
+      {/* Waktu belajar untuk analisa /admin; akun admin & uji tidak diukur (data bersih) */}
+      {!isAdmin(user.email) && !user.internal && <UsageTracker />}
+    </AppShell>
   );
 }

@@ -9,25 +9,23 @@ import { cn } from "@/lib/utils";
  * Tiap halaman memakai ADEGAN sendiri (pose tubuh, ekspresi, benda, gerakan) supaya tidak terasa template
  * (pemilik menolak "tangan kiri ke atas semua") dan TANPA partikel/kilau/aura/confetti (ditolak "slop"):
  * - wave: melambai (Chat)
- * - read: membaca buku, mata menyusuri halaman (belum ada materi, nilai kuis < 60)
+ * - read: membaca buku, mata menyusuri halaman (belum ada materi)
  * - present: memamerkan lembar ujian A+ (Ujian kosong)
  * - raise: angkat tangan seperti mau menjawab di kelas (Kuis kosong)
- * - write: memeluk pensil besar sambil menulis (menyusun prediksi soal)
+ * - write: duduk di balik meja, menulis di kertas dengan pensil besar (menyusun prediksi soal; terbaca juga di 48px)
  * - fight: tinju terkepal, alis serius (Soal Ujian materi kosong)
  * - peek: mengintip dari balik map (Mata Kuliah kosong)
  * - cards / cards-cheer: kipas kartu sambil mengedip / melempar kartu (Flashcards)
  * - podium: di podium juara mengangkat piala (Leaderboard kosong)
- * - proud: berkacak pinggang dengan medali emas (nilai kuis ≥ 80)
- * - clap: bertepuk tangan (nilai kuis 60–79)
  * - search: kaca pembesar di depan mata, matanya jadi besar (tidak ditemukan)
  * - laptop: mengetik di laptop (materi diproses AI)
  * - map: bingung membaca peta, keringat menetes (404)
  * - think: tangan di dagu, mata ke atas (tidak ada istilah/bab, pratinjau tidak tersedia)
- * - champion: memeluk piala di podium sambil melompat (menang duel)
- * - duel-lose: sesenggukan mengusap mata, air mata, topi melorot (kalah duel)
- * - shrug: angkat bahu, tangan terbuka (seri)
+ * - greet: membuka kedua tangan lebar menyambut sambil melompat kecil (sambutan onboarding)
+ * - note: memegang papan klip & pensil kecil, mencatat jawabanmu (pertanyaan onboarding)
+ * - deal: mata senang, tangan kiri mengangkat kalender rencana, tangan kanan jempol (rencana belajar di akhir onboarding)
  *
- * Ukuran lewat `size` (responsif): sm = ikon kecil di baris, md = layar kosong, lg = layar utama (404, hasil duel,
+ * Ukuran lewat `size` (responsif): sm = ikon kecil di baris, md = layar kosong, lg = layar utama (404,
  * materi diproses). Animasi di globals.css (bagian "Maskot"). Pose yang tidak dikenal jatuh ke "wave".
  */
 export type MascotPose =
@@ -41,21 +39,20 @@ export type MascotPose =
   | "cards"
   | "cards-cheer"
   | "podium"
-  | "proud"
-  | "clap"
   | "search"
   | "laptop"
   | "map"
   | "think"
-  | "champion"
-  | "duel-lose"
-  | "shrug";
+  | "greet"
+  | "note"
+  | "deal";
 
-export type MascotSize = "sm" | "md" | "lg";
+export type MascotSize = "sm" | "md" | "lg" | "xl";
 const SIZES: Record<MascotSize, string> = {
   sm: "size-12",
   md: "size-20 sm:size-[88px]",
   lg: "size-[88px] sm:size-28",
+  xl: "size-32 sm:size-40",
 };
 
 type Eyes = "open" | "happy" | "wink";
@@ -66,7 +63,7 @@ type Scene = {
   look?: string;
   mouth?: Mouth;
   brows?: "serious" | "worried";
-  /** Transform topi (bawaan miring sedikit seperti logo) */
+  /** Transform topi (bawaan miring sedikit seperti logo; "greet" memindahkannya ke tangan) */
   cap?: string;
   shadow?: boolean;
   /** Di belakang semuanya dan tidak ikut bergerak (podium) */
@@ -129,15 +126,6 @@ const podium = (
     <path stroke="#FACC15" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M23.2 57.9l1.4-1.1v4.3" />
   </>
 );
-/** Piala besar dipeluk di depan perut */
-const huggedTrophy = (
-  <>
-    <g transform="translate(24 47.2) scale(1.35) translate(-46.5 -39.2)">{trophy}</g>
-    <Hand x={14.6} y={45.6} />
-    <Hand x={33.4} y={45.6} />
-  </>
-);
-
 const SCENES: Record<MascotPose, Scene> = {
   wave: {
     back: (
@@ -181,22 +169,40 @@ const SCENES: Record<MascotPose, Scene> = {
       </>
     ),
   },
+  // Menulis di meja: siluet tegas supaya terbaca juga di ukuran kecil (48px di baris "Menyusun soal…");
+  // versi lama (pensil melintang dipeluk dua tangan + lidah) jadi gumpalan di ukuran kecil.
   write: {
-    look: "translate(1.1 1.1)",
-    mouth: "tongue",
-    front: (
-      <g transform="translate(24 44) rotate(-22)">
-        <g className="mascot-pencil">
-          <rect x="-15" y="-2.2" width="26" height="4.4" fill="#FACC15" />
-          <rect x="-15" y="-.4" width="26" height=".8" fill="#EAB308" />
-          <rect x="-17" y="-2.2" width="2" height="4.4" fill="#94A3B8" />
-          <rect x="-20" y="-2.2" width="3.4" height="4.4" rx="1.2" fill="#FB7185" />
-          <path fill="#FDE68A" d="M11 -2.2 16.5 0 11 2.2Z" />
-          <path fill={INK} d="M14.6 -.75 16.5 0 14.6 .75Z" />
-          <Hand x={-9} y={0} />
-          <Hand x={6} y={0} />
+    look: "translate(1.3 1.3)",
+    mouth: "smile",
+    shadow: false,
+    over: (
+      <>
+        <ellipse className="fill-ink/10" cx="24" cy="57.6" rx="25" ry="1.7" />
+        {/* Meja (warna topi) */}
+        <path fill="#3A4666" d="M0 46.5h48l3 3H-3Z" />
+        <path fill="#2A3550" d="M-3 49.5h54v5a1.5 1.5 0 0 1-1.5 1.5h-51A1.5 1.5 0 0 1-3 54.5Z" />
+        <path stroke="#52607D" strokeWidth=".8" d="M-3 49.9h54" />
+        {/* Kertas: judul oranye, baris abu, baris yang sedang ditulis berakhir di ujung pensil */}
+        <g transform="rotate(-4 24 46)">
+          <rect x="10" y="41.4" width="28.5" height="9.4" rx="1.2" fill="#fff" stroke="#CBD5E1" strokeWidth=".6" />
+          <path stroke="#FB923C" strokeWidth="1.4" strokeLinecap="round" d="M13.2 44h8.4" />
+          <path stroke="#CBD5E1" strokeWidth="1" strokeLinecap="round" d="M13.2 46.4h19.5M13.2 48.8h11" />
+          <path stroke="#64748B" strokeWidth="1" strokeLinecap="round" d="M26.4 48.8h9.6" />
         </g>
-      </g>
+        <Hand x={10.6} y={47.2} />
+        {/* Pensil besar di tangan kanan, ujungnya di kertas, menyembul di sisi kanan badan */}
+        <g className="mascot-pencil">
+          <g transform="translate(37 47.4) rotate(-64)">
+            <path fill="#FDE68A" d="M0 0 4.2-2.3v4.6Z" />
+            <path fill={INK} d="M0 0 1.5-.82v1.64Z" />
+            <rect x="4.2" y="-2.3" width="13" height="4.6" fill="#FACC15" />
+            <rect x="4.2" y="-.45" width="13" height=".9" fill="#EAB308" />
+            <rect x="17.2" y="-2.3" width="1.9" height="4.6" fill="#94A3B8" />
+            <rect x="18.6" y="-2.3" width="3.4" height="4.6" rx="1.3" fill="#FB7185" />
+            <circle cx="7.4" cy=".4" r="3.1" fill={SKIN} />
+          </g>
+        </g>
+      </>
     ),
   },
   fight: {
@@ -279,36 +285,6 @@ const SCENES: Record<MascotPose, Scene> = {
       </>
     ),
   },
-  proud: {
-    eyes: "happy",
-    mouth: "grin",
-    look: "translate(0 -0.6)",
-    back: (
-      <>
-        <Arm x={6.4} y={41} a={218} len={10} />
-        <Arm x={41.6} y={41} a={142} len={10} />
-      </>
-    ),
-    front: (
-      <>
-        <path stroke="#3B82F6" strokeWidth="2.2" strokeLinejoin="round" d="M17.5 39.5 24 45.6 30.5 39.5" />
-        <circle cx="24" cy="47.3" r="3.7" fill="#FACC15" stroke="#EAB308" strokeWidth=".8" />
-        <path fill="#fff" fillOpacity=".85" d="M24 45.2l.65 1.35 1.45.2-1.05 1 .25 1.45-1.3-.7-1.3.7.25-1.45-1.05-1 1.45-.2Z" />
-      </>
-    ),
-  },
-  clap: {
-    eyes: "happy",
-    mouth: "grin",
-    mid: (
-      <>
-        <Arm x={7} y={41} a={101} len={16} />
-        <Arm x={41} y={41} a={-101} len={16} />
-        <Hand className="mascot-clap-l" x={21.4} y={43.4} />
-        <Hand className="mascot-clap-r" x={26.6} y={43.4} />
-      </>
-    ),
-  },
   search: {
     mouth: "o",
     back: armDownLeft,
@@ -365,29 +341,71 @@ const SCENES: Record<MascotPose, Scene> = {
     back: armDownLeft,
     mid: <Arm x={40} y={44} a={-68.6} len={14} />,
   },
-  champion: {
+  greet: {
     eyes: "happy",
     mouth: "grin",
-    shadow: false,
-    under: podium,
-    front: huggedTrophy,
-  },
-  "duel-lose": {
-    look: "translate(0 1.1)",
-    brows: "worried",
-    mouth: "frown",
-    cap: "rotate(-17 24 15) translate(-1 1.2)",
-    back: <Arm x={6.8} y={40} a={195} len={11} />,
-    mid: <Arm x={41.8} y={40} a={-48} len={17} className="mascot-wipe" />,
-    front: <path className="mascot-tear" fill="#93C5FD" d="M16.2 33.6c.9 1.3 1.4 2.1 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.8Z" />,
-  },
-  shrug: {
-    look: "translate(1.4 0)",
-    mouth: "meh",
     back: (
       <>
-        <Arm x={6.2} y={41} a={-73} len={11} className="mascot-shrug-arm" />
-        <Arm x={41.8} y={41} a={73} len={11} className="mascot-shrug-arm" />
+        <Arm x={6.4} y={38} a={-56} len={12} className="mascot-open">
+          <circle cx="0" cy="-9.4" r="3" fill={SKIN} />
+        </Arm>
+        <Arm x={41.6} y={38} a={56} len={12} className="mascot-open mascot-open-2">
+          <circle cx="0" cy="-9.4" r="3" fill={SKIN} />
+        </Arm>
+      </>
+    ),
+  },
+  note: {
+    look: "translate(1.2 -.4)",
+    mouth: "smile",
+    front: (
+      <>
+        <g transform="rotate(-8 17 45.5)">
+          <rect x="8.6" y="37.6" width="16.8" height="15.8" rx="1.8" fill="#334155" />
+          <rect x="10.2" y="39.6" width="13.6" height="12.4" rx="1" fill="#fff" />
+          <rect x="13.6" y="36.4" width="6.8" height="3.2" rx="1" fill="#94A3B8" />
+          <path stroke="#EA580C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" d="M11.8 43.2l1.1 1.1 2-2.2" />
+          <path stroke="#CBD5E1" strokeWidth=".9" strokeLinecap="round" d="M16.4 43.2h5.6M11.8 46.6h10.2M11.8 49.4h7" />
+        </g>
+        <Hand x={9.4} y={47.4} />
+        <g className="mascot-pencil">
+          <path stroke="#FACC15" strokeWidth="1.9" strokeLinecap="round" d="M23.4 46.4 30.2 50.6" />
+          <path stroke="#FB7185" strokeWidth="1.9" strokeLinecap="round" d="M30.2 50.6l1.1.7" />
+          <path fill={INK} d="M22.1 45.6l1.9.2-.9 1.5Z" />
+          <Hand x={29.4} y={50} />
+        </g>
+      </>
+    ),
+  },
+  deal: {
+    eyes: "happy",
+    mouth: "grin",
+    back: (
+      <>
+        {/* Kiri: mengangkat kalender rencana (tegak lagi di ujung tangan) */}
+        <Arm x={6.4} y={38} a={-38} len={13} className="mascot-show">
+          <g transform="translate(0 -11) rotate(38)">
+            <rect x="-6" y="-12.4" width="12" height="12" rx="1.8" fill="#fff" stroke="#CBD5E1" strokeWidth=".6" />
+            <path fill="#F97316" d="M-6 -10.6a1.8 1.8 0 0 1 1.8-1.8h8.4a1.8 1.8 0 0 1 1.8 1.8v2.2H-6Z" />
+            <path stroke="#64748B" strokeWidth="1" strokeLinecap="round" d="M-3 -13.4v2.2M3 -13.4v2.2" />
+            <g fill="#CBD5E1">
+              <circle cx="-3.4" cy="-5.6" r=".7" />
+              <circle cx="-.6" cy="-5.6" r=".7" />
+              <circle cx="2.2" cy="-5.6" r=".7" />
+              <circle cx="-3.4" cy="-2.8" r=".7" />
+            </g>
+            <path stroke="#16A34A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" d="M-1.4 -2.8l1 1 2.2-2.4" />
+            <circle cx="0" cy="0" r="3.1" fill={SKIN} />
+          </g>
+        </Arm>
+        {/* Kanan: jempol (kepalan + ibu jari, tegak) */}
+        <Arm x={41.6} y={38} a={40} len={13} className="mascot-thumb">
+          <g transform="translate(0 -10.6) rotate(-40)">
+            <rect x="-2.9" y="-8.8" width="3.4" height="7.4" rx="1.7" fill={SKIN} />
+            <rect x="-4" y="-3.6" width="8" height="7.2" rx="2.8" fill={SKIN} />
+            <path stroke="#EA580C" strokeOpacity=".55" strokeWidth=".7" strokeLinecap="round" d="M.4 -1.4h2.6M.4 .6h2.6M.4 2.4h2.2" />
+          </g>
+        </Arm>
       </>
     ),
   },

@@ -19,9 +19,9 @@ export const NOTE_LANGUAGES = [
   { key: "en", label: "English" },
 ] as const;
 
-export type NoteMode = (typeof NOTE_MODES)[number]["key"];
+type NoteMode = (typeof NOTE_MODES)[number]["key"];
 export type NoteTone = (typeof NOTE_TONES)[number]["key"];
-export type NoteLanguage = (typeof NOTE_LANGUAGES)[number]["key"];
+type NoteLanguage = (typeof NOTE_LANGUAGES)[number]["key"];
 export type NoteSettings = { mode: NoteMode; tone: NoteTone; language: NoteLanguage };
 
 const pick = <T extends { key: string }>(list: readonly T[], v: unknown, fallback: T["key"]): T["key"] =>
@@ -42,7 +42,7 @@ export function parseNoteSettings(raw: { mode?: unknown; tone?: unknown; languag
 export function defaultNoteSettings(p?: Preferences | null): NoteSettings {
   const styles = p?.styles ?? [];
   const minutes = p?.dailyMinutes ?? 20;
-  const short = styles.includes("ringkas") || minutes <= 10;
+  const short = styles.includes("ringkas") || minutes <= 10 || !!p?.struggles?.includes("waktu");
   const deep = styles.includes("mendalam") || minutes >= 60;
   return {
     mode: short && !deep ? "kilat" : deep && !short ? "lengkap" : "standar",

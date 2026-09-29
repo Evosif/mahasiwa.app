@@ -1,0 +1,152 @@
+import Link from "next/link";
+import { requireAdmin, internalIds } from "@/lib/admin";
+import { parseRange, pct } from "@/lib/admin-stats";
+import { formatNumber } from "@/lib/utils";
+import { startOfDayWIB, todayWIB } from "@/lib/date";
+import { User } from "@/models/User";
+import { Duel } from "@/models/Duel";
+import { AdminHeader, Empty, HBars, Kpi, KpiRow, Pill, RangePicker, Section, Table, withRange } from "../ui";
+
+export const metadata = { title: "Admin · Tantangan" };
+export const dynamic = "force-dynamic";
+
+/** Patokan keputusan (lihat backup/duel-ranked/README.md): tantangan dipertahankan bila benar-benar menyebar. */
+const MIN_SAMPLE = 10;
+const TARGET_SPREAD = 30; // % tantangan yang dimainkan ≥3 orang
+const TARGET_SIGNUP = 10; // % tamu yang selesai main lalu mendaftar
+
+const date = (d?: Date | null) => (d ? new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }) : "–");
+
+/**
+ * Tantangan kelas sebagai alat pertumbuhan: berapa yang dibuat, seberapa jauh tautannya menyebar (dibuka → main →
+ * selesai), dan berapa tamu yang akhirnya mendaftar. Akun admin & uji tidak dihitung sebagai pembuat.
+ */
+export default async function ChallengesAdminPage({ searchParams }: { searchParams: Promise<{ rentang?: string }> }) {
+  await requireAdmin();
+  const range = parseRange((await searchParams).rentang);
+  const since = startOfDayWIB(todayWIB(range - 1));
+  const exclude = await internalIds();
+
+  const list = await Duel.find({ mode: { $ne: "ranked" }, status: { $ne: "cancelled" }, createdAt: { $gte: since }, creatorId: { $nin: exclude } })
+    .select("title creatorId chapterLabel count players.userId players.guest players.pos players.qFor status views createdAt")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const rows = list.map((d) => {
+    const count = d.count ?? 0;
+    const started = d.players.filter((p, k) => k > 0 && ((p.pos ?? 0) > 0 || (p.qFor ?? -1) >= 0));
+    const finished = started.filter((p) => (p.pos ?? 0) >= count);
+    const guests = started.filter((p) => p.guest);
+    return {
+      d,
+      creatorPlayed: (d.players[0]?.pos ?? 0) > 0,
+      started: started.length,
+      finished: finished.length,
+      guests: guests.length,
+      guestsDone: guests.filter((p) => (p.pos ?? 0) >= count).length,
+      claimed: guests.filter((p) => !!p.userId).length,
+    };
+  });
+  const total = rows.length;
+  const sumOf = (k: "started" | "finished" | "guests" | "guestsDone" | "claimed") => rows.reduce((s, r) => s + r[k], 0);
+  const views = rows.reduce((s, r) => s + (r.d.views ?? 0), 0);
+  const spread = rows.filter((r) => r.started + (r.creatorPlayed ? 1 : 0) >= 3).length;
+  const creators = new Set(rows.map((r) => String(r.d.creatorId))).size;
+  const spreadPct = pct(spread, total);
+  const signupPct = pct(sumOf("claimed"), sumOf("guestsDone"));
+
+  const verdict =
+    total < MIN_SAMPLE
+      ? { tone: "muted" as const, text: `Data belum cukup: butuh minimal ${MIN_SAMPLE} tantangan (sekarang ${total}). Coba sebarkan ke satu kelas yang akan UTS.` }
+      : spreadPct >= TARGET_SPREAD && signupPct >= TARGET_SIGNUP
+        ? { tone: "success" as const, text: "Tantangan menyebar dan mendatangkan pendaftar. Layak dikembangkan." }
+        : spreadPct < TARGET_SPREAD / 3
+          ? { tone: "danger" as const, text: "Hampir tidak ada yang memainkan tautan tantangan. Pertimbangkan menghapus fitur ini." }
+          : { tone: "sun" as const, text: "Sebagian menyebar tapi belum memenuhi patokan. Perbaiki pintu masuk/pesan bagikan, lalu ukur lagi." };
+
+  const users = new Map(
+    (await User.find({ _id: { $in: rows.slice(0, 30).map((r) => r.d.creatorId) } }).select("name").lean()).map((u) => [String(u._id), u.name]),
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5">
+      <AdminHeader title="Tantangan" desc="Seberapa jauh tautan tantangan kelas menyebar dan berapa tamu yang jadi pengguna. Akun admin & uji tidak dihitung.">
+        <RangePicker range={range} href={withRange("/admin/duel")} />
+      </AdminHeader>
+
+      <KpiRow>
+        <Kpi label="Tantangan dibuat" value={total} sub={`${formatNumber(creators)} pembuat · ${range} hari`} />
+        <Kpi label="Dimainkan ≥3 orang" value={`${spreadPct}%`} sub={`${formatNumber(spread)} tantangan · patokan ≥${TARGET_SPREAD}%`} />
+        <Kpi label="Teman per tantangan" value={total ? (sumOf("started") / total).toFixed(1) : "0"} sub={`${formatNumber(sumOf("guests"))} tamu dari ${formatNumber(sumOf("started"))} pemain`} />
+        <Kpi label="Tamu → daftar" value={`${signupPct}%`} sub={`${formatNumber(sumOf("claimed"))} dari ${formatNumber(sumOf("guestsDone"))} tamu selesai · patokan ≥${TARGET_SIGNUP}%`} />
+      </KpiRow>
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Section id="corong" className="lg:col-span-3" title="Corong tautan" desc="Dari tautan dibuka sampai tamu mendaftar (tanpa penantangnya sendiri).">
+          <HBars
+            rows={[
+              { label: "Tautan dibuka", value: views },
+              { label: "Mulai main", value: sumOf("started"), note: views ? `${pct(sumOf("started"), views)}%` : undefined },
+              { label: "Selesai main", value: sumOf("finished"), note: sumOf("started") ? `${pct(sumOf("finished"), sumOf("started"))}%` : undefined },
+              { label: "Tamu selesai main", value: sumOf("guestsDone") },
+              { label: "Tamu mendaftar/masuk", value: sumOf("claimed"), note: sumOf("guestsDone") ? `${signupPct}%` : undefined },
+            ]}
+            empty="Belum ada tantangan pada rentang ini."
+          />
+        </Section>
+        <Section id="keputusan" className="lg:col-span-2" title="Keputusan" desc="Patokan kasar untuk memutuskan fitur ini dipertahankan atau dihapus.">
+          <p className="text-sm leading-relaxed">
+            <Pill tone={verdict.tone}>{total < MIN_SAMPLE ? "Tunggu data" : verdict.tone === "success" ? "Pertahankan" : verdict.tone === "danger" ? "Hapus?" : "Perbaiki"}</Pill>
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-ink">{verdict.text}</p>
+          <ul className="mt-4 space-y-1.5 text-[13px] text-muted">
+            <li>• ≥{TARGET_SPREAD}% tantangan dimainkan ≥3 orang (termasuk penantang)</li>
+            <li>• ≥{TARGET_SIGNUP}% tamu yang selesai main lalu mendaftar/masuk</li>
+            <li>• Cek juga retensi D7 pendaftar baru di Pertumbuhan</li>
+          </ul>
+        </Section>
+      </div>
+
+      <Section id="daftar" title="Tantangan terbaru" desc="30 tantangan terakhir pada rentang ini.">
+        {rows.length === 0 ? (
+          <Empty>Belum ada tantangan.</Empty>
+        ) : (
+          <Table head={["Materi", "Pembuat", "Dibuka", "Teman main", "Tamu", "Selesai", "Status", "Dibuat"]} minWidth={760}>
+            {rows.slice(0, 30).map((r) => {
+              const id = String(r.d.creatorId);
+              return (
+                <tr key={String(r.d._id)}>
+                  <td className="max-w-[260px]">
+                    <p className="truncate font-semibold">{r.d.title}</p>
+                    <p className="truncate text-xs text-muted">
+                      {r.d.chapterLabel} · {r.d.count} soal
+                    </p>
+                  </td>
+                  <td>
+                    <Link href={`/admin/pengguna/${id}`} className="font-semibold hover:text-primary">
+                      {users.get(id) ?? "(akun dihapus)"}
+                    </Link>
+                    {!r.creatorPlayed && <p className="text-xs text-muted">belum main</p>}
+                  </td>
+                  <td className="tabular-nums">{formatNumber(r.d.views ?? 0)}</td>
+                  <td className="tabular-nums">{formatNumber(r.started)}</td>
+                  <td className="tabular-nums text-muted">
+                    {formatNumber(r.guests)}
+                    {r.claimed > 0 && <span className="text-success"> ({r.claimed} daftar)</span>}
+                  </td>
+                  <td className="tabular-nums text-muted">{r.started ? `${pct(r.finished, r.started)}%` : "–"}</td>
+                  <td>
+                    <Pill tone={r.d.status === "active" ? "info" : r.d.status === "done" ? "success" : "muted"}>
+                      {r.d.status === "active" ? "berjalan" : r.d.status === "done" ? "selesai" : "tanpa lawan"}
+                    </Pill>
+                  </td>
+                  <td className="whitespace-nowrap text-muted">{date(r.d.createdAt)}</td>
+                </tr>
+              );
+            })}
+          </Table>
+        )}
+      </Section>
+    </div>
+  );
+}

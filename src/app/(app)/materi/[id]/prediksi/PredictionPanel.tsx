@@ -14,7 +14,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 
-export type Attempt = { answer: string; score: number; summary: string; covered: string[]; missing: string[]; tip: string };
+type Attempt = { answer: string; score: number; summary: string; covered: string[]; missing: string[]; tip: string };
 export type Prediction = {
   question: string;
   /** Tingkat berpikir (Bloom): memahami, menerapkan, menganalisis, mengevaluasi, menghitung. */

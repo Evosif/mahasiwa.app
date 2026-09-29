@@ -4,6 +4,7 @@ import { isValidObjectId } from "mongoose";
 import { ArrowLeft, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { SAME_NAME, countdown, daysUntil } from "@/lib/courses";
+import { summarySnippet } from "@/lib/chapters";
 import { ExamDate } from "./ExamDate";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { FolderIcon } from "@/components/NoteIcons";
@@ -14,8 +15,6 @@ import { MaterialTile, type MaterialCard } from "../../dashboard/MaterialGrid";
 import { PredictionTile, type PredictionCard } from "../../ujian/PredictionList";
 
 export const metadata = { title: "Mata Kuliah" };
-
-const snippet = (md: string) => md.replace(/^#+\s.*$/gm, "").replace(/[*_`>#|-]/g, "").replace(/\s+/g, " ").trim().slice(0, 150);
 
 function Section({ title, count, empty, children }: { title: string; count: number; empty: string; children: React.ReactNode }) {
   return (
@@ -64,7 +63,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     subject: m.subject || "",
     type: m.youtube?.videoId ? "YouTube" : !m.fileName ? "Teks" : m.mimeType?.startsWith("image/") ? "Foto" : "Dokumen",
     status: m.status,
-    snippet: snippet(m.summary ?? ""),
+    snippet: summarySnippet(m.summary ?? ""),
     chapters: (m.summary?.match(/^##\s/gm) ?? []).length,
     createdAt: new Date(m.createdAt).toISOString(),
   }));

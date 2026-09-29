@@ -9,9 +9,9 @@ export type ChatMessage = { role: "system" | "user" | "assistant"; content: stri
  * - DeepSeek lewat Nous Portal untuk hampir semua fitur. `AI_MODEL` (default deepseek-v4.1-flash; pro terlalu mahal),
  *   cadangan `AI_FALLBACK_MODEL` (default deepseek-v4-flash) bila model utama gagal/down.
  * - Groq (`fast: true`, selalu dengan penalaran) untuk yang harus cepat: memproses materi (kerangka & catatan bab),
- *   membuat kuis, prediksi soal, dan mind map. Bila Groq gagal/kena batas, lanjut ke DeepSeek.
- *   Jangan dipakai untuk penjelasan/tutor/catatan: modelnya lebih kecil dan cenderung mengarang.
- * - `think: true` menyalakan penalaran untuk jawaban yang harus benar (kunci kuis, prediksi soal, tutor).
+ *   membuat kuis, prediksi soal, mind map, dan Ringkasan Kilat. Bila Groq gagal/kena batas, lanjut ke DeepSeek.
+ *   Jangan dipakai untuk tutor/chat, penilaian, dan penjelasan istilah: tetap DeepSeek.
+ * - `think: true` menyalakan penalaran untuk jawaban yang harus benar (kunci kuis, tutor, penilaian).
  */
 type Provider = { name: string; client: OpenAI; model: string; reasoning: (think: boolean) => Record<string, unknown>; alwaysThinks?: boolean };
 
@@ -50,7 +50,9 @@ ATURAN WAJIB (berlaku untuk semua jawaban):
 - Pembacanya mahasiswa dari semua jurusan dan orang awam, bukan programmer. Jelaskan dengan bahasa sederhana. Utamakan contoh nyata dari materinya; bila perlu analogi, ambil dari kehidupan sehari-hari yang dikenal semua orang Indonesia (warung, pasar, dapur, kos, antre, ojek online, sekolah, keluarga, olahraga), pastikan benar-benar memperjelas, dan jangan dipaksakan.
 - JANGAN memakai istilah atau analogi dunia IT, pemrograman, atau startup (server, deploy, bug, database, API, kode, framework, sprint, dan sejenisnya) kecuali materi atau pertanyaannya memang tentang itu.
 - Akurat lebih penting daripada terdengar pintar. Jangan mengarang fakta, angka, tahun, nama tokoh, pasal, rumus, sumber, atau kutipan. Bila tidak yakin atau informasinya tidak ada di materi, katakan terus terang.
-- Periksa ulang setiap hitungan, rumus, dan kunci jawaban sebelum menuliskannya.`;
+- Periksa ulang setiap hitungan, rumus, dan kunci jawaban sebelum menuliskannya.
+- LaTeX ($...$) HANYA untuk rumus dan notasi matematika/sains. Kode, tag HTML/XML (mis. \`<head>\`), atribut (\`target="_blank"\`), nama berkas, perintah, dan nama aplikasi (VS Code) BUKAN rumus: tulis dalam \`backtick\` atau teks biasa, jangan pernah di dalam $...$ dan jangan diberi backslash.
+- Bila menulis kode program (hanya bila materi/pertanyaannya tentang pemrograman): tulis dalam blok \`\`\` diikuti nama bahasanya (mis. \`\`\`python, \`\`\`java, \`\`\`sql) dengan indentasi rapi, dan kode pendek di tengah kalimat dalam \`backtick\`.`;
 
 function withRules(messages: ChatMessage[]): ChatMessage[] {
   const i = messages.findIndex((m) => m.role === "system");
@@ -117,10 +119,13 @@ const LATEX_ESCAPE_LIKE = new Set(
   "neg ne neq nu nabla not notin ni nmid nsubseteq times to tau theta text textbf textit tan tanh top triangle therefore tilde right rightarrow rho rfloor rceil rangle rvert beta bar bmod binom bot bigcup bigcap bullet backslash frac forall flat frown".split(" "),
 );
 
-/** AI sering lupa menggandakan backslash LaTeX di dalam string JSON; perbaiki sebelum di-parse. */
+/**
+ * AI sering lupa menggandakan backslash LaTeX di dalam string JSON (\cap, \{, \,); perbaiki sebelum di-parse.
+ * Escape JSON sah (\n, \t, é, …) dibiarkan, kecuali perintah LaTeX di LATEX_ESCAPE_LIKE.
+ */
 function fixLatexEscapes(json: string) {
-  return json.replace(/(?<!\\)((?:\\\\)*)\\([a-zA-Z]+)/g, (m, pre: string, name: string) =>
-    !"ntrbfu".includes(name[0]) || LATEX_ESCAPE_LIKE.has(name) ? `${pre}\\\\${name}` : m,
+  return json.replace(/(?<!\\)((?:\\\\)*)\\(u[0-9a-fA-F]{4}|[a-zA-Z]+|[^"\\/])/g, (m, pre: string, name: string) =>
+    /^u[0-9a-fA-F]{4}$/.test(name) || ("ntrbf".includes(name[0]) && !LATEX_ESCAPE_LIKE.has(name)) ? m : `${pre}\\\\${name}`,
   );
 }
 

@@ -1,0 +1,22 @@
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { duelView, findDuel, playerIndex, settleDuels } from "@/lib/duel";
+import { track } from "@/lib/track";
+import { ChallengeRoom } from "@/components/challenge/ChallengeRoom";
+import { Duel } from "@/models/Duel";
+
+export const metadata = { title: "Tantangan" };
+export const dynamic = "force-dynamic";
+
+/** Ruang tantangan untuk pengguna yang sudah masuk (tamu memakai /tantang/[code]). `id` = id atau kode tautan. */
+export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await requireUser();
+  await settleDuels();
+  const d = await findDuel(id);
+  if (!d || d.status === "cancelled") notFound();
+  const actor = { userId: String(user._id) };
+  if (playerIndex(d, actor) < 0) await Duel.updateOne({ _id: d._id }, { $inc: { views: 1 } });
+  track(user._id, "buka:duel");
+  return <ChallengeRoom key={String(d._id)} initial={await duelView(d, actor)} mode="app" />;
+}

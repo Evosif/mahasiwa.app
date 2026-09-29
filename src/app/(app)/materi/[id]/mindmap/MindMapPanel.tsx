@@ -301,7 +301,7 @@ export function MindMapPanel({
         )}
       </div>
 
-      {/* Lewat portal: di HP halaman ini punya lapisan sendiri (fixed z-20), popup di dalamnya akan kalah dari pil timer */}
+      {/* Lewat portal: di HP halaman ini punya lapisan sendiri (fixed z-20), popup di dalamnya akan kalah dari tombol menu aplikasi */}
       {picking &&
         createPortal(
         <Modal title="Pilih bab" description="Mind map tiap bab dibuat AI saat pertama dibuka, lalu tersimpan." onClose={() => setPicking(false)}>

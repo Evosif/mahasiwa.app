@@ -1,0 +1,157 @@
+import Link from "next/link";
+import { BookOpen, ChevronRight, Send, Swords, Trophy } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { challengeLists, type ChallengeRow } from "@/lib/duel";
+import { splitChapters } from "@/lib/chapters";
+import { track } from "@/lib/track";
+import { cn } from "@/lib/utils";
+import { IconChip, PageHeader } from "@/components/ui";
+import { PlayerAvatar } from "@/components/challenge/ChallengeParts";
+import { NewChallenge, type ChallengeMaterial } from "@/components/challenge/NewChallenge";
+import { Material } from "@/models/Material";
+
+export const metadata = { title: "Tantangan" };
+export const dynamic = "force-dynamic";
+
+const PILL = {
+  primary: "bg-primary-soft text-primary",
+  sun: "bg-sun-soft text-sun",
+  muted: "bg-raised text-muted",
+} as const;
+
+/** Status singkat tantangan untukku (pil di kanan baris). */
+function pillOf(r: ChallengeRow): { text: string; tone: keyof typeof PILL } {
+  const m = r.mine;
+  if (r.status === "active") {
+    if (!m || (!m.finished && m.pos === 0)) return { text: r.isCreator ? "Mainkan dulu" : "Belum main", tone: "primary" };
+    if (!m.finished) return { text: `Lanjutkan ${m.pos + 1}/${r.count}`, tone: "primary" };
+    return { text: `#${m.rank} dari ${m.of}`, tone: m.rank === 1 && m.of > 1 ? "sun" : "muted" };
+  }
+  if (r.status === "expired") return { text: "Tanpa lawan", tone: "muted" };
+  if (m?.finished && m.rank === 1) return { text: "Juara", tone: "sun" };
+  if (m?.finished) return { text: `#${m.rank} dari ${m.of}`, tone: "muted" };
+  return { text: "Tidak selesai", tone: "muted" };
+}
+
+/** Tumpukan foto pemain (maks. 3), atau ikon bila belum ada yang main. */
+function Faces({ r }: { r: ChallengeRow }) {
+  if (!r.faces.length)
+    return (
+      <IconChip tone="muted" className="size-11">
+        <Swords className="size-5" strokeWidth={1.8} />
+      </IconChip>
+    );
+  const shown = r.faces.slice(0, 3);
+  return (
+    <span className="flex w-[60px] shrink-0 items-center -space-x-3.5 sm:w-[64px]">
+      {shown.map((f) => (
+        <PlayerAvatar key={f.key} person={f.person} name={f.name} className="size-9 text-sm ring-[3px] ring-card" />
+      ))}
+    </span>
+  );
+}
+
+function Row({ r }: { r: ChallengeRow }) {
+  const pill = pillOf(r);
+  const who = r.isCreator ? "Buatanmu" : `Dari ${r.creator.name}`;
+  const meta =
+    r.status === "active"
+      ? `${r.players} pemain · berakhir ${r.endsIn}`
+      : r.leader && r.players > 1
+        ? `${r.players} pemain · juara ${r.leader.me ? "kamu" : r.leader.name}`
+        : `${r.players} pemain`;
+  return (
+    <li>
+      <Link href={`/duel/${r.id}`} className="lift group flex items-center gap-3 rounded-3xl border-2 border-line bg-card p-3.5 sm:gap-4 sm:p-4">
+        <Faces r={r} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold transition-colors group-hover:text-primary">{r.title}</p>
+          <p className="mt-0.5 truncate text-[13px] text-muted">
+            {r.chapterLabel} · {r.count} soal
+          </p>
+          <p className="mt-0.5 truncate text-xs text-muted">
+            {who} · {meta}
+          </p>
+        </div>
+        <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums", PILL[pill.tone])}>{pill.text}</span>
+        <ChevronRight className="size-4 shrink-0 text-muted max-sm:hidden" />
+      </Link>
+    </li>
+  );
+}
+
+function Section({ title, rows }: { title: string; rows: ChallengeRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <section className="fade-up">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <ul className="stagger mt-3 space-y-2.5">
+        {rows.map((r) => (
+          <Row key={r.id} r={r} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const STEPS = [
+  { icon: BookOpen, tone: "primary", title: "Pilih bab materimu", desc: "AI membuat 5 atau 10 soal pilihan ganda dari catatan bab itu." },
+  { icon: Send, tone: "info", title: "Kirim ke grup kelas", desc: "Satu tautan untuk semua. Teman bisa langsung main tanpa daftar." },
+  { icon: Trophy, tone: "sun", title: "Lihat siapa paling paham", desc: "20 detik per soal, pembahasan langsung, lalu satu papan skor bersama." },
+] as const;
+
+/** Tantangan kelas: buat soal dari bab materi, bagikan satu tautan ke grup kelas, lalu adu paham di papan skor. */
+export default async function ChallengesPage() {
+  const user = await requireUser();
+  const meId = String(user._id);
+  const [lists, materials] = await Promise.all([
+    challengeLists(meId),
+    Material.find({ userId: user._id, status: "ready" }).sort({ createdAt: -1 }).limit(40).select("title summary").lean(),
+  ]);
+  track(user._id, "buka:duel");
+
+  const options: ChallengeMaterial[] = materials.map((m) => ({
+    id: String(m._id),
+    title: m.title,
+    chapters: splitChapters(m.summary ?? "").chapters.map((c) => c.title),
+  }));
+  const fresh = !lists.active.length && !lists.past.length;
+
+  return (
+    <div className="mx-auto max-w-[880px]">
+      <PageHeader
+        title="Tantangan"
+        description="Adu paham dengan teman sekelas: buat soal dari bab materimu, kirim ke grup kelas, lalu lihat siapa paling paham."
+        action={!fresh && <NewChallenge materials={options} />}
+      />
+
+      {fresh ? (
+        <section className="fade-up rounded-3xl border-2 border-line bg-card p-5 sm:p-7">
+          <h2 className="text-lg font-bold">Cara main</h2>
+          <ol className="stagger mt-4 grid gap-3 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="rounded-2xl bg-paper p-4">
+                <IconChip tone={s.tone} className="size-10">
+                  <s.icon className="size-5" strokeWidth={1.8} />
+                </IconChip>
+                <p className="mt-3 font-semibold leading-snug">
+                  <span className="text-muted">{i + 1}.</span> {s.title}
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">{s.desc}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <NewChallenge materials={options} label="Buat tantangan pertama" />
+            <p className="text-[13px] text-muted">Paling seru dipakai belajar bareng menjelang UTS/UAS.</p>
+          </div>
+        </section>
+      ) : (
+        <div className="space-y-7">
+          <Section title="Sedang berjalan" rows={lists.active} />
+          <Section title="Sudah berakhir" rows={lists.past} />
+        </div>
+      )}
+    </div>
+  );
+}

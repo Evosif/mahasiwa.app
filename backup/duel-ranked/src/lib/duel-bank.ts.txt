@@ -1,0 +1,184 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { Types } from "mongoose";
+import { z } from "zod";
+import { chatJSON } from "./ai";
+import { memo } from "./memo";
+import { shuffle } from "./utils";
+import { DuelQuestion } from "@/models/DuelQuestion";
+
+/**
+ * Bank soal Duel Ranked: pengetahuan umum lintas bidang yang dibuat AI secara acak (pemain tidak memilih topik).
+ * Tiap batch memilih beberapa kategori + benih subtopik acak supaya soal beragam dan tidak berulang.
+ */
+export const CATEGORIES: { key: string; name: string; seeds: string[] }[] = [
+  { key: "sains", name: "Sains", seeds: ["tubuh manusia", "tata surya", "cahaya dan warna", "listrik di rumah", "kimia di dapur", "hewan dan tumbuhan Indonesia", "cuaca dan iklim", "gaya dan gerak"] },
+  { key: "matematika", name: "Matematika dasar", seeds: ["persen dan diskon", "pecahan", "peluang sederhana", "rata-rata dan median", "perbandingan", "bangun datar", "aljabar sederhana", "bunga tabungan"] },
+  { key: "logika", name: "Logika & penalaran", seeds: ["deret angka", "silogisme", "analogi kata", "sebab-akibat", "teka-teki urutan", "menarik kesimpulan dari data"] },
+  { key: "bahasa-indonesia", name: "Bahasa Indonesia", seeds: ["ejaan (EYD)", "kata baku", "makna peribahasa", "kalimat efektif", "sinonim dan antonim", "imbuhan"] },
+  { key: "bahasa-inggris", name: "Bahasa Inggris", seeds: ["tenses", "vocabulary", "phrasal verbs", "prepositions", "idioms", "reading singkat"] },
+  { key: "sejarah", name: "Sejarah Indonesia", seeds: ["kerajaan Nusantara", "pergerakan nasional", "proklamasi kemerdekaan", "pahlawan nasional", "peristiwa penting setelah kemerdekaan"] },
+  { key: "nusantara", name: "Geografi & budaya Nusantara", seeds: ["provinsi dan ibu kota", "gunung dan danau", "rumah adat", "tarian daerah", "makanan khas daerah", "alat musik tradisional", "suku bangsa"] },
+  { key: "kewarganegaraan", name: "Pancasila & kewarganegaraan", seeds: ["nilai-nilai Pancasila", "UUD 1945", "lembaga negara", "hak dan kewajiban warga negara", "Bhinneka Tunggal Ika", "lambang negara"] },
+  { key: "ekonomi", name: "Ekonomi sehari-hari", seeds: ["inflasi", "permintaan dan penawaran", "menabung dan investasi", "pajak", "UMKM", "mengatur uang bulanan"] },
+  { key: "kesehatan", name: "Kesehatan", seeds: ["gizi seimbang", "tidur", "olahraga", "penyakit menular", "pertolongan pertama", "kesehatan mental"] },
+  { key: "teknologi", name: "Teknologi & internet", seeds: ["keamanan akun", "cara kerja internet", "kecerdasan buatan", "hoaks dan cek fakta", "penemuan teknologi"] },
+  { key: "lingkungan", name: "Lingkungan", seeds: ["perubahan iklim", "sampah plastik", "energi terbarukan", "hutan dan satwa langka", "bencana alam"] },
+  { key: "psikologi", name: "Psikologi & cara belajar", seeds: ["memori", "kebiasaan", "motivasi", "teknik belajar efektif", "bias berpikir"] },
+  { key: "sastra", name: "Sastra & seni", seeds: ["sastrawan Indonesia", "karya sastra Indonesia", "lagu nasional", "seni rupa", "puisi dan majas"] },
+  { key: "penemuan", name: "Tokoh & penemuan dunia", seeds: ["ilmuwan terkenal", "penemuan yang mengubah dunia", "penjelajah", "keajaiban dunia"] },
+];
+export const categoryName = (key?: string | null) => CATEGORIES.find((c) => c.key === key)?.name ?? "Umum";
+
+/** Stok minimum soal aktif; di bawahnya bank diisi ulang di latar. */
+const MIN_ACTIVE = 150;
+/** Bila soal yang belum pernah dilihat seorang pemain tinggal segini, bank juga diisi ulang. */
+const MIN_UNSEEN = 15;
+
+const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const hashOf = (s: string) => createHash("sha1").update(normalize(s)).digest("hex");
+
+const GenSchema = z.object({
+  questions: z
+    .array(
+      z.object({
+        category: z.string(),
+        question: z.string().min(5),
+        options: z.array(z.string().min(1)).length(4),
+        answerIndex: z.number().int().min(0).max(3),
+        explanation: z.string(),
+        difficulty: z.coerce.number().int().min(1).max(3).catch(2),
+      }),
+    )
+    .min(1),
+});
+const CheckSchema = z.object({
+  checks: z.array(z.object({ i: z.coerce.number().int(), answer: z.coerce.number().int(), ok: z.boolean() })),
+});
+
+const SYSTEM =
+  "Kamu penyusun soal game kuis Duel di mahasiswa.app untuk mahasiswa Indonesia dari semua jurusan. Tulis dalam Bahasa Indonesia yang jelas (soal kategori Bahasa Inggris boleh berbahasa Inggris). Tugasmu membuat soal yang seru, adil, dan faktanya pasti benar.";
+
+/** Buat ±`n` soal baru dari kategori acak, verifikasi dengan AI kedua, lalu simpan. Mengembalikan jumlah soal baru. */
+export async function fillBank(n = 20) {
+  const cats = shuffle(CATEGORIES).slice(0, 3);
+  const topics = cats.map((c) => `- ${c.key} (${c.name}): mis. ${shuffle(c.seeds).slice(0, 3).join(", ")}`).join("\n");
+  const recent = await DuelQuestion.find({ category: { $in: cats.map((c) => c.key) } })
+    .sort({ createdAt: -1 })
+    .limit(60)
+    .select("question")
+    .lean();
+  const avoid = recent.length
+    ? `\n\nJANGAN mengulang atau memirip-miripkan soal yang sudah ada ini:\n${recent.map((q) => `- ${q.question.slice(0, 140)}`).join("\n")}`
+    : "";
+
+  const { questions } = await chatJSON(
+    GenSchema,
+    [
+      { role: "system", content: SYSTEM },
+      {
+        role: "user",
+        content: `Buat ${n} soal pilihan ganda pengetahuan umum, dibagi rata ke kategori berikut. Benih subtopik hanya contoh; pilih sendiri hal yang menarik dan beragam di dalam kategorinya.
+${topics}
+
+Aturan:
+- Hanya fakta yang pasti dan umum tercantum di buku pelajaran/ensiklopedia. Tepat satu opsi benar; pengecoh masuk akal tetapi jelas salah bagi yang paham.
+- DILARANG: SARA/agama, politik praktis dan tokoh politik yang masih menjabat, gosip/selebriti, fakta yang cepat berubah (jabatan saat ini, "tahun ini", rekor terbaru, harga, jumlah penduduk terkini), angka yang tidak pasti, dan soal yang jawabannya bisa diperdebatkan.
+- Soal pendek (terbaca < 8 detik), opsi pendek tanpa awalan A/B/C/D, tanpa "semua benar"/"semua salah".
+- Utamakan soal yang menguji pemahaman (kenapa, bagaimana, penerapan dalam situasi sehari-hari), bukan hanya hafalan nama dan tahun.
+- Tingkat: sekitar 40% mudah (1), 40% sedang (2), 20% sulit (3).
+- "explanation": 1–2 kalimat yang menjelaskan KENAPA jawabannya benar.
+- Rumus/notasi matematika WAJIB LaTeX di dalam $...$; karena ini JSON, tiap backslash LaTeX ditulis ganda (\\\\frac).
+- "category" diisi kunci kategori persis (${cats.map((c) => c.key).join(", ")}).${avoid}
+
+Format JSON: {"questions":[{"category":"sains","question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"...","difficulty":2}]}`,
+      },
+    ],
+    { think: true },
+  );
+
+  const keys = new Set(cats.map((c) => c.key));
+  const draft = questions.filter((q) => keys.has(q.category) && new Set(q.options.map(normalize)).size === 4);
+  if (!draft.length) return 0;
+
+  // Verifikasi: AI kedua menjawab tanpa kunci; beda jawaban atau ditandai bermasalah = dibuang
+  const { checks } = await chatJSON(
+    CheckSchema,
+    [
+      { role: "system", content: "Kamu pemeriksa soal kuis yang sangat teliti dan jujur." },
+      {
+        role: "user",
+        content: `Jawab setiap soal di bawah secara mandiri. Untuk tiap soal isi "answer" = indeks opsi yang benar (0–3), dan "ok": false bila soal ambigu, punya lebih dari satu jawaban benar, tidak punya jawaban benar, faktanya diragukan atau cepat berubah, atau menyinggung SARA/politik.
+
+Format JSON: {"checks":[{"i":0,"answer":1,"ok":true}]}
+
+SOAL:
+${draft.map((q, i) => `${i}. ${q.question}\n${q.options.map((o, j) => `   ${j}) ${o}`).join("\n")}`).join("\n\n")}`,
+      },
+    ],
+    { think: true },
+  );
+  const verdict = new Map(checks.map((c) => [c.i, c]));
+  const passed = draft.filter((q, i) => {
+    const c = verdict.get(i);
+    return c?.ok && c.answer === q.answerIndex;
+  });
+
+  // Acak urutan opsi (AI cenderung menaruh jawaban di posisi yang sama)
+  const docs = passed.map((q) => {
+    const order = shuffle([0, 1, 2, 3]);
+    return {
+      category: q.category,
+      question: q.question.trim(),
+      options: order.map((j) => q.options[j].trim()),
+      answerIndex: order.indexOf(q.answerIndex),
+      explanation: q.explanation.trim(),
+      difficulty: q.difficulty,
+      hash: hashOf(q.question),
+    };
+  });
+  if (!docs.length) return 0;
+  // Soal ganda (hash sama) ditolak indeks unik; sisanya tetap tersimpan
+  const res = await DuelQuestion.insertMany(docs, { ordered: false }).catch((err: { insertedDocs?: unknown[] }) => err.insertedDocs ?? []);
+  return res.length;
+}
+
+/** Isi bank di latar bila stok menipis (paling sering sekali per 3 menit; tidak ditunggu). */
+export function ensureBank(unseen?: number) {
+  memo("duel-bank-fill", 3 * 60_000, async () => {
+    const active = await DuelQuestion.countDocuments({ active: true });
+    if (active >= MIN_ACTIVE && (unseen === undefined || unseen >= MIN_UNSEEN)) return 0;
+    return fillBank(20);
+  }).catch((err) => console.error("[duel-bank]", err));
+}
+
+export type BankQuestion = { _id: Types.ObjectId; category: string; question: string; options: string[]; answerIndex: number; explanation: string; uses?: number };
+
+/**
+ * `n` soal aktif untuk satu ronde: utamakan yang belum pernah dilihat pemain dan paling jarang dipakai,
+ * sebisa mungkin maksimal 2 soal dari kategori yang sama. Kurang dari `n` = bank belum cukup.
+ */
+export async function pickQuestions(seen: Types.ObjectId[], n: number): Promise<{ list: BankQuestion[]; unseen: number }> {
+  const fresh = { active: true, _id: { $nin: seen } };
+  const [unseen, sample] = await Promise.all([
+    DuelQuestion.countDocuments(fresh),
+    DuelQuestion.aggregate<BankQuestion>([{ $match: fresh }, { $sample: { size: n * 6 } }]),
+  ]);
+  // Semua soal sudah pernah dilihat: pakai ulang soal lama
+  const pool =
+    sample.length >= n ? sample : [...sample, ...(await DuelQuestion.aggregate<BankQuestion>([{ $match: { active: true } }, { $sample: { size: n * 6 } }]))];
+  pool.sort((a, b) => (a.uses ?? 0) - (b.uses ?? 0));
+  const list: BankQuestion[] = [];
+  const perCat = new Map<string, number>();
+  const ids = new Set<string>();
+  for (const limit of [2, n]) {
+    for (const q of pool) {
+      if (list.length >= n) break;
+      if (ids.has(String(q._id)) || (perCat.get(q.category) ?? 0) >= limit) continue;
+      list.push(q);
+      ids.add(String(q._id));
+      perCat.set(q.category, (perCat.get(q.category) ?? 0) + 1);
+    }
+  }
+  return { list: shuffle(list), unseen };
+}

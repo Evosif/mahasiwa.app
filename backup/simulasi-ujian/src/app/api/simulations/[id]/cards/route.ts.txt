@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { track } from "@/lib/track";
+import { findSimulation, oid } from "@/lib/simulation";
+import { Flashcard } from "@/models/Flashcard";
+import { Material } from "@/models/Material";
+
+/**
+ * Soal pilihan ganda simulasi yang salah → flashcard di materi asalnya (`{ indices }`), seperti di hasil kuis:
+ * depan = soal tanpa pilihan, belakang = jawaban + pembahasan, topik = judul bab. Kartu kembar tidak dibuat.
+ */
+export const POST = withAuth<{ id: string }>(async (req, session, { id }) => {
+  const sim = await findSimulation(id, session.userId);
+  if (!sim || sim.status !== "done") return jsonError("Simulasi tidak ditemukan", 404);
+  const questions = sim.questions ?? [];
+  const { indices } = await req.json().catch(() => ({}));
+  const picked = [...new Set<number>(Array.isArray(indices) ? indices : [])]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < questions.length && questions[i].kind === "pg")
+    .slice(0, 60);
+  if (!picked.length) return jsonError("Tidak ada soal yang dipilih");
+
+  const owned = new Set(
+    (await Material.find({ _id: { $in: [...new Set(picked.map((i) => questions[i].materialId))] }, userId: session.userId }).select("_id").lean()).map((m) =>
+      String(m._id),
+    ),
+  );
+  const cards = picked
+    .map((i) => questions[i])
+    .filter((q) => owned.has(q.materialId))
+    .map((q) => ({
+      materialId: q.materialId,
+      front: q.question.trim().slice(0, 500),
+      back: `${q.options[q.answerIndex ?? -1] ?? ""}${q.explanation ? `\n\n${q.explanation}` : ""}`.trim().slice(0, 3000),
+      topic: q.chapterTitle ?? "",
+    }))
+    .filter((c) => c.front && c.back);
+
+  const existing = new Set(
+    (
+      await Flashcard.find({ userId: session.userId, materialId: { $in: [...owned] }, front: { $in: cards.map((c) => c.front) } })
+        .select("materialId front")
+        .lean()
+    ).map((c) => `${c.materialId}|${c.front}`),
+  );
+  const fresh = cards.filter((c) => !existing.has(`${c.materialId}|${c.front}`));
+  if (fresh.length) await Flashcard.insertMany(fresh.map((c) => ({ ...c, materialId: oid(c.materialId), userId: session.userId })));
+  track(session.userId, "kartu-dari-simulasi");
+  return NextResponse.json({ added: fresh.length, skipped: cards.length - fresh.length });
+});

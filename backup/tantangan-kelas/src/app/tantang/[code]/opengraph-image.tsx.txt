@@ -1,0 +1,45 @@
+import { ImageResponse } from "next/og";
+import { connectDB } from "@/lib/db";
+import { findDuel } from "@/lib/duel";
+import { mascotMark } from "@/lib/app-icon";
+import { User } from "@/models/User";
+
+export const alt = "Tantangan kelas di mahasiswa.app";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+export const dynamic = "force-dynamic";
+
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** Gambar pratinjau tautan tantangan di WhatsApp/Telegram: maskot, siapa yang menantang, materi, jumlah soal. */
+export default async function Image({ params }: { params: Promise<{ code: string }> }) {
+  await connectDB();
+  const d = await findDuel((await params).code);
+  const creator = d ? await User.findById(d.creatorId).select("name").lean() : null;
+  const who = creator?.name.split(" ")[0] ?? "Temanmu";
+  const title = cut(d?.title ?? "Tantangan kelas", 64);
+  const meta = d ? `${d.count} soal · ${cut(d.chapterLabel ?? "Semua bab", 40)}` : "Soal pilihan ganda";
+
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", gap: 56, padding: "0 80px", background: "#FFF1E6" }}>
+        <div style={{ display: "flex", flexShrink: 0 }}>{mascotMark(280)}</div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", fontSize: 26, fontWeight: 700, letterSpacing: 3, color: "#C2410C" }}>TANTANGAN KELAS</div>
+          <div style={{ display: "flex", marginTop: 14, fontSize: 64, fontWeight: 800, lineHeight: 1.1, color: "#1C263A" }}>{`${cut(who, 16)} menantangmu!`}</div>
+          <div style={{ display: "flex", marginTop: 20, fontSize: 38, fontWeight: 600, lineHeight: 1.25, color: "#334155" }}>{title}</div>
+          <div style={{ display: "flex", marginTop: 30, gap: 14 }}>
+            <div style={{ display: "flex", padding: "10px 22px", borderRadius: 999, background: "#F97316", color: "#fff", fontSize: 26, fontWeight: 700 }}>
+              Main tanpa daftar
+            </div>
+            <div style={{ display: "flex", padding: "10px 22px", borderRadius: 999, background: "#ffffff", color: "#475569", fontSize: 26, fontWeight: 600 }}>
+              {meta}
+            </div>
+          </div>
+          <div style={{ display: "flex", marginTop: 34, fontSize: 24, fontWeight: 600, color: "#9A3412" }}>mahasiswa.app</div>
+        </div>
+      </div>
+    ),
+    size,
+  );
+}

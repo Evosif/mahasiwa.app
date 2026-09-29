@@ -9,11 +9,11 @@ import { useSyncExternalStore } from "react";
 export type ThemePref = "system" | "light" | "dark";
 export type TextSize = "sm" | "md" | "lg" | "xl";
 export type ReadWidth = "nyaman" | "lebar";
-export type MotionPref = "auto" | "reduce";
+type MotionPref = "auto" | "reduce";
 export type Display = { theme: ThemePref; text: TextSize; width: ReadWidth; motion: MotionPref };
 
 const KEYS: Record<keyof Display, string> = { theme: "theme", text: "mhs_text", width: "mhs_width", motion: "mhs_motion" };
-export const DISPLAY_DEFAULTS: Display = { theme: "system", text: "md", width: "nyaman", motion: "auto" };
+const DISPLAY_DEFAULTS: Display = { theme: "system", text: "md", width: "nyaman", motion: "auto" };
 
 const listeners = new Set<() => void>();
 

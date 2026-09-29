@@ -25,6 +25,7 @@ import { SelectionMenu, SelectionTip } from "./SelectionMenu";
 import { SlashCommand, SlashMenu } from "./SlashMenu";
 import { KEYBOARD_BAR_HEIGHT, KeyboardBar } from "./KeyboardBar";
 import { applyLink, type BlockContext } from "./blocks";
+import { CodeBlock } from "./CodeBlockView";
 import { setDisplay, useDisplay, type TextSize } from "@/lib/display";
 import { cn } from "@/lib/utils";
 
@@ -81,8 +82,10 @@ export function ChapterEditor({ id, index, body, title }: { id: string; index: n
     extensions: [
       StarterKit.configure({
         heading: { levels: [3, 4] }, // `##` dipakai sebagai pemisah bab
+        codeBlock: false, // diganti CodeBlock (kode berwarna + pilihan bahasa)
         link: { openOnClick: false, autolink: true, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" } },
       }),
+      CodeBlock,
       TableKit.configure({ table: { resizable: false } }),
       TaskList,
       TaskItem.configure({ nested: true }),

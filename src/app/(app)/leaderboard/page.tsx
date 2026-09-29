@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Crown, Flame, Search, Swords, Trophy, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Flame, Search, Trophy, Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { levelFromXp, liveStreak, todayWIB } from "@/lib/xp";
-import { cn } from "@/lib/utils";
+import { levelFromXp, liveStreak } from "@/lib/xp";
+import { cn, escapeRegex, formatNumber } from "@/lib/utils";
 import { PageHeader } from "@/components/ui";
 import { Avatar, avatarTone } from "@/components/Avatar";
 import { CampusLogo } from "@/components/CampusLogo";
@@ -10,6 +10,8 @@ import { User } from "@/models/User";
 import { Activity } from "@/models/Activity";
 import { campusShortName, matchesCampus, resolveCampus, type Campus } from "@/lib/campuses";
 import { memo } from "@/lib/memo";
+import { todayWIB } from "@/lib/date";
+import { ON_BOARD } from "@/lib/moderation";
 import { Mascot } from "@/components/Mascot";
 import { ScopePicker } from "./ScopePicker";
 
@@ -30,8 +32,6 @@ function boardUrl(tab: Tab, metric: Metric, query = "", page = 1) {
   if (page > 1) params.set("hal", String(page));
   return "/leaderboard" + (params.size ? "?" + params.toString() : "");
 }
-
-const fmt = (n: number) => n.toLocaleString("id-ID");
 
 function Controls({ tab, metric, query, campus }: { tab: Tab; metric: Metric; query: string; campus?: Campus }) {
   const scopes = [
@@ -67,76 +67,147 @@ function Controls({ tab, metric, query, campus }: { tab: Tab; metric: Metric; qu
 }
 
 /** Warna medali tiga teratas: emas, perak, perunggu. */
-const medal: Record<number, { badge: string; crown: string }> = {
-  1: { badge: "bg-sun text-on-primary", crown: "text-sun" },
-  2: { badge: "bg-silver text-on-primary", crown: "text-silver" },
-  3: { badge: "bg-bronze text-on-primary", crown: "text-bronze" },
+const medal: Record<number, { badge: string; ring: string; cap: string }> = {
+  1: { badge: "bg-sun text-on-primary", ring: "ring-sun", cap: "border-t-sun" },
+  2: { badge: "bg-silver text-on-primary", ring: "ring-silver", cap: "border-t-silver" },
+  3: { badge: "bg-bronze text-on-primary", ring: "ring-bronze", cap: "border-t-bronze" },
 };
 
-type RowProps = { rank?: number; visual: React.ReactNode; name: string; sub: string; value: number; unit: string; mine?: boolean; pinned?: boolean; challenge?: string };
-
-/** Satu baris peringkat berbentuk kartu. `pinned` dipakai di kartu "Peringkatmu". */
-function RankRow({ rank, visual, name, sub, value, unit, mine, pinned, challenge }: RowProps) {
-  const top = rank ? medal[rank] : undefined;
+/** Nilai + satuan; streak diberi ikon api. */
+function Score({ value, unit, className }: { value: number; unit: string; className?: string }) {
   return (
-    <li
-      className={cn(
-        "flex items-center gap-3 rounded-2xl border-2 px-3 py-3 sm:gap-4 sm:px-4",
-        pinned ? "border-primary/40 bg-card" : mine ? "border-primary/60 bg-primary-soft" : "lift-quiet border-line bg-card",
-      )}
-    >
-      <span className={cn("grid h-9 min-w-9 shrink-0 place-items-center rounded-full px-2 text-sm font-bold tabular-nums", top?.badge ?? "bg-raised text-muted")}>
-        {rank ? fmt(rank) : "—"}
+    <p className={cn("flex items-baseline justify-end gap-1 font-bold tabular-nums", className)}>
+      {unit === "hari" && <Flame className="size-4 self-center text-primary" fill="currentColor" aria-hidden />}
+      {formatNumber(value)}
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">{unit}</span>
+    </p>
+  );
+}
+
+type Entry = {
+  key: string;
+  rank?: number;
+  /** Avatar/logo dengan ukuran & kelas tambahan (cincin medali di podium). */
+  visual: (className: string) => React.ReactNode;
+  name: string;
+  sub: string;
+  /** Versi pendek untuk kolom podium yang sempit (mis. singkatan kampus). */
+  podiumName?: string;
+  podiumSub?: string;
+  value: number;
+  unit: string;
+  mine?: boolean;
+};
+
+/** Satu baris peringkat (peringkat 4 ke bawah, atau hasil pencarian). */
+function RankRow({ entry: e }: { entry: Entry }) {
+  const top = e.rank ? medal[e.rank] : undefined;
+  return (
+    <li className={cn("flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 sm:gap-4 sm:px-4", e.mine ? "border-primary/60 bg-primary-soft" : "lift-quiet border-line bg-card")}>
+      <span className={cn("grid h-8 min-w-8 shrink-0 place-items-center rounded-full px-1.5 text-sm font-bold tabular-nums", top ? top.badge : "text-muted")}>
+        {e.rank ? formatNumber(e.rank) : "—"}
       </span>
-      {visual}
+      {e.visual("size-10 text-base")}
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-center gap-2">
-          <span className={cn("truncate text-[15px] font-semibold", mine && "text-primary")}>{name}</span>
-          {mine && <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">Kamu</span>}
+          <span className={cn("truncate text-[15px] font-semibold", e.mine && "text-primary")}>{e.name}</span>
+          {e.mine && <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">Kamu</span>}
         </p>
-        <p className="mt-0.5 truncate text-[11px] font-medium uppercase tracking-wider text-muted">{sub}</p>
+        <p className="mt-0.5 truncate text-xs text-muted">{e.sub}</p>
       </div>
-      {challenge && (
-        <Link
-          href={challenge}
-          aria-label={`Tantang ${name} duel 1vs1`}
-          title="Tantang duel 1vs1"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:text-primary pointer-coarse:size-[44px]"
-        >
-          <Swords className="size-[18px]" strokeWidth={1.6} />
-        </Link>
-      )}
-      <div className="shrink-0 text-right">
-        <p className="flex items-center justify-end gap-1 text-lg font-bold leading-tight tabular-nums">
-          {unit === "hari" && <Flame className="size-[18px] text-primary" fill="currentColor" aria-hidden />}
-          {fmt(value)}
-        </p>
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{unit}</p>
-      </div>
-      {top && <Crown className={cn("size-[18px] shrink-0 sm:size-5", top.crown)} fill="currentColor" aria-label={`Peringkat ${rank}`} />}
+      <Score value={e.value} unit={e.unit} className="shrink-0 text-base" />
     </li>
   );
 }
 
-/** Kartu oranye di atas daftar: posisimu (atau kampusmu) plus satu kalimat penyemangat. */
-function MyRankCard({ label, hint, children }: { label: string; hint: React.ReactNode; children: React.ReactNode }) {
+const STEP: Record<number, { order: string; height: string; avatar: string }> = {
+  1: { order: "order-2", height: "h-24 sm:h-28", avatar: "size-16 text-2xl sm:size-20" },
+  2: { order: "order-1", height: "h-16 sm:h-20", avatar: "size-12 text-lg sm:size-14" },
+  3: { order: "order-3", height: "h-11 sm:h-14", avatar: "size-12 text-lg sm:size-14" },
+};
+
+/** Tiga besar di atas podium (#2 kiri, #1 tengah, #3 kanan); urutan DOM tetap 1-2-3 untuk pembaca layar. */
+function Podium({ entries }: { entries: Entry[] }) {
   return (
-    <section className="fade-up mb-5 rounded-3xl border-2 border-primary bg-primary-soft p-3 sm:p-4" style={{ animationDelay: "50ms" }}>
-      <p className="mb-2.5 px-1 text-xs font-bold uppercase tracking-[0.12em] text-primary">{label}</p>
-      <ol>{children}</ol>
-      <p className="mt-2.5 px-1 text-xs text-muted">{hint}</p>
+    <section aria-label="Tiga besar" className="mb-5 rounded-3xl border-2 border-line bg-card px-3 pt-5 sm:px-10 sm:pt-7">
+      <ol className="stagger grid grid-cols-3 items-end gap-2 sm:gap-5">
+        {[1, 2, 3].map((rank) => {
+          const e = entries.find((entry) => entry.rank === rank);
+          const step = STEP[rank];
+          return (
+            <li key={rank} className={cn("flex min-w-0 flex-col items-center text-center", step.order)}>
+              {e ? (
+                <>
+                  {rank === 1 && <Crown className="mb-1 size-6 text-sun" fill="currentColor" aria-hidden />}
+                  {e.visual(cn(step.avatar, "ring-[3px] ring-offset-2 ring-offset-card", medal[rank].ring))}
+                  <p className={cn("mt-2.5 w-full truncate px-1 text-sm font-semibold sm:text-[15px]", e.mine && "text-primary")} title={e.name}>{e.podiumName ?? e.name}</p>
+                  <p className="w-full truncate px-1 text-[11px] text-muted sm:text-xs">{e.podiumSub ?? e.sub}</p>
+                  <Score value={e.value} unit={e.unit} className={cn("mt-1 justify-center", rank === 1 ? "text-lg" : "text-base")} />
+                  <div className="mt-1 flex h-7 items-center">
+                    {e.mine && <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">Kamu</span>}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className={cn("grid place-items-center rounded-full border-2 border-dashed border-line text-muted", step.avatar)}>?</span>
+                  <p className="mb-8 mt-2.5 text-xs text-muted">Belum ada</p>
+                </>
+              )}
+              <div className={cn("mt-2 grid w-full place-items-center rounded-t-2xl border-2 border-b-0 border-t-4", step.height, medal[rank].cap, e?.mine ? "border-x-primary/50 bg-primary-soft" : "border-x-line bg-raised")}>
+                <span className="font-display text-2xl font-bold tabular-nums sm:text-3xl" aria-hidden>{rank}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
 
-/** Kalimat penyemangat: berapa lagi untuk naik satu peringkat. */
-function nextHint(rank: number | undefined, value: number, list: { rank: number; name: string; value: number }[], unit: "XP" | "hari") {
-  if (rank === undefined) return unit === "hari" ? "Belajar hari ini untuk menyalakan streak-mu." : "Kumpulkan XP pertamamu untuk masuk papan peringkat.";
-  if (rank === 1) return <>Kamu di puncak! Pertahankan posisimu.</>;
-  const above = rank <= list.length ? list[rank - 2] : list[list.length - 1];
-  if (!above) return "Terus belajar untuk naik peringkat.";
-  const need = Math.max(1, above.value - value + 1);
-  return <><b className="text-primary">{fmt(need)} {unit}</b> lagi untuk {rank <= list.length ? <>menyalip <b className="text-ink">{above.name}</b></> : `masuk ${list.length} besar`}.</>;
+/** Kartu posisimu (atau kampusmu): peringkat, nilai, dan berapa lagi untuk naik satu peringkat. Bukan salinan baris daftar. */
+function MyRankCard({ label, rank, value, unit, list }: { label: string; rank?: number; value: number; unit: "XP" | "hari"; list: { name: string; value: number }[] }) {
+  let hint: React.ReactNode;
+  let progress: number | undefined;
+  if (rank === undefined) hint = unit === "hari" ? "Belajar hari ini untuk menyalakan streak-mu." : "Kumpulkan XP pertamamu untuk masuk papan peringkat.";
+  else if (rank === 1) hint = "Kamu di puncak! Pertahankan posisimu.";
+  else {
+    const inList = rank <= list.length;
+    const above = inList ? list[rank - 2] : list[list.length - 1];
+    if (!above) hint = "Terus belajar untuk naik peringkat.";
+    else {
+      const need = Math.max(1, above.value - value + 1);
+      progress = value / (value + need);
+      hint = <><b className="text-ink">{formatNumber(need)} {unit}</b> lagi untuk {inList ? <>menyalip <b className="text-ink">{above.name}</b></> : `masuk ${list.length} besar`}</>;
+    }
+  }
+  return (
+    <section className="fade-up mb-5 flex items-center gap-3 rounded-3xl border-2 border-primary/50 bg-card p-3 sm:gap-4 sm:p-4" style={{ animationDelay: "50ms" }}>
+      <div className="grid h-14 min-w-14 shrink-0 place-items-center rounded-2xl bg-primary-soft px-2 font-display text-xl font-bold tabular-nums text-primary sm:h-16 sm:min-w-16 sm:text-2xl">
+        {rank ? "#" + formatNumber(rank) : "—"}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">{label}</p>
+        <p className="mt-0.5 text-sm text-muted">{hint}</p>
+        {progress !== undefined && (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
+            <div className="bar-grow h-full rounded-full bg-primary" style={{ width: `${Math.max(progress * 100, 4)}%` }} />
+          </div>
+        )}
+      </div>
+      <Score value={value} unit={unit} className="shrink-0 text-lg" />
+    </section>
+  );
+}
+
+/** Podium tiga besar (halaman 1) + daftar sisanya. */
+function Board({ entries, podium }: { entries: Entry[]; podium: boolean }) {
+  const rest = podium ? entries.filter((e) => !e.rank || e.rank > 3) : entries;
+  return (
+    <>
+      {podium && <Podium entries={entries} />}
+      {rest.length > 0 && <ol className="stagger space-y-2">{rest.map((e) => <RankRow key={e.key} entry={e} />)}</ol>}
+    </>
+  );
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
@@ -157,7 +228,7 @@ async function campusRanking(weekly: boolean): Promise<CampusRow[]> {
         { $match: { xp: { $gt: 0 } } },
         { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
         { $unwind: "$user" },
-        { $match: { "user.onboarded": true } },
+        { $match: { "user.onboarded": true, "user.bannedAt": null, "user.hideFromBoard": { $ne: true } } },
         { $group: {
           _id: { code: { $ifNull: ["$user.universityCode", ""] }, name: { $ifNull: ["$user.university", ""] } },
           xp: { $sum: "$xp" },
@@ -165,7 +236,7 @@ async function campusRanking(weekly: boolean): Promise<CampusRow[]> {
         } },
       ])
     : await User.aggregate<CampusGroup>([
-        { $match: { onboarded: true, xp: { $gt: 0 } } },
+        { $match: { onboarded: true, ...ON_BOARD, xp: { $gt: 0 } } },
         { $group: {
           _id: { code: { $ifNull: ["$universityCode", ""] }, name: { $ifNull: ["$university", ""] } },
           xp: { $sum: "$xp" },
@@ -220,22 +291,21 @@ async function globalStudentRanking(weekly: boolean): Promise<StudentRow[]> {
       { $sort: { xp: -1, _id: 1 } },
       { $limit: TOP },
     ]);
-    const users = await User.find({ _id: { $in: agg.map((entry) => entry._id) } }).select(studentFields).lean();
+    const users = await User.find({ _id: { $in: agg.map((entry) => entry._id) }, ...ON_BOARD }).select(studentFields).lean();
     return weeklyRows(agg, users);
   }
-  const users = await User.find({ onboarded: true, xp: { $gt: 0 } }).sort({ xp: -1, createdAt: 1 }).limit(TOP).select(studentFields).lean();
+  const users = await User.find({ onboarded: true, ...ON_BOARD, xp: { $gt: 0 } }).sort({ xp: -1, createdAt: 1 }).limit(TOP).select(studentFields).lean();
   return users.map((user, index) => studentRow(user, index + 1));
 }
 
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Filter mahasiswa satu kampus (termasuk akun lama yang hanya menyimpan nama kampus). */
 function campusFilter(campus: Campus) {
   const hasUniqueName = resolveCampus(undefined, campus.name)?.code === campus.code;
   const namePattern = new RegExp("^\\s*" + campus.name.trim().split(/\s+/).map(escapeRegex).join("\\s+") + "\\s*$", "i");
   return hasUniqueName
-    ? { onboarded: true, $or: [{ universityCode: campus.code }, { universityCode: { $in: ["", null] }, university: namePattern }] }
-    : { onboarded: true, universityCode: campus.code };
+    ? { onboarded: true, ...ON_BOARD, $or: [{ universityCode: campus.code }, { universityCode: { $in: ["", null] }, university: namePattern }] }
+    : { onboarded: true, ...ON_BOARD, universityCode: campus.code };
 }
 
 async function ownCampusRanking(weekly: boolean, campus: Campus): Promise<StudentRow[]> {
@@ -267,7 +337,7 @@ async function myWeeklyXp(userId: unknown) {
 /** Peringkat global walau di luar 100 besar. */
 async function globalRank(weekly: boolean, xp: number) {
   if (xp <= 0) return undefined;
-  if (!weekly) return (await User.countDocuments({ onboarded: true, xp: { $gt: xp } })) + 1;
+  if (!weekly) return (await User.countDocuments({ onboarded: true, ...ON_BOARD, xp: { $gt: xp } })) + 1;
   const [row] = await Activity.aggregate<{ n: number }>([
     { $match: { date: { $gte: todayWIB(6) } } },
     { $group: { _id: "$userId", xp: { $sum: "$xp" } } },
@@ -305,7 +375,7 @@ function Pagination({ page, total, count, href }: { page: number; total: number;
         ))}
         <Link href={href(page + 1)} aria-label="Halaman berikutnya" aria-disabled={page === total} className={cn(circle, page === total ? off : idle)}><ChevronRight className="size-4" /></Link>
       </div>
-      <p className="text-xs text-muted">Menampilkan {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, count)} dari {fmt(count)}</p>
+      <p className="text-xs text-muted">Menampilkan {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, count)} dari {formatNumber(count)}</p>
     </nav>
   );
 }
@@ -314,7 +384,7 @@ const pageCount = (n: number) => Math.max(1, Math.ceil(n / PER_PAGE));
 const pageSlice = <T,>(list: T[], page: number) => list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
 /** Peringkat streak yang masih menyala (aktif hari ini atau kemarin). */
-async function streakRanking(filter: Record<string, unknown> = { onboarded: true }, limit = TOP): Promise<StudentRow[]> {
+async function streakRanking(filter: Record<string, unknown> = { onboarded: true, ...ON_BOARD }, limit = TOP): Promise<StudentRow[]> {
   const users = await User.find({ ...filter, streak: { $gt: 0 }, lastActiveDate: { $in: [todayWIB(), todayWIB(1)] } })
     .sort({ streak: -1, xp: -1, _id: 1 }).limit(limit).select(studentFields).lean();
   return users.map((user, index) => studentRow(user, index + 1));
@@ -322,7 +392,7 @@ async function streakRanking(filter: Record<string, unknown> = { onboarded: true
 
 async function globalStreakRank(streak: number) {
   if (streak <= 0) return undefined;
-  return (await User.countDocuments({ onboarded: true, streak: { $gt: streak }, lastActiveDate: { $in: [todayWIB(), todayWIB(1)] } })) + 1;
+  return (await User.countDocuments({ onboarded: true, ...ON_BOARD, streak: { $gt: streak }, lastActiveDate: { $in: [todayWIB(), todayWIB(1)] } })) + 1;
 }
 
 function StudentBoard({ rows, self, metric, campus, page, href }: { rows: StudentRow[]; self: Omit<StudentRow, "rank"> & { rank?: number }; metric: Metric; campus?: Campus; page: number; href: (page: number) => string }) {
@@ -331,30 +401,36 @@ function StudentBoard({ rows, self, metric, campus, page, href }: { rows: Studen
   const unit = streakMode ? "hari" : "XP";
   const total = pageCount(rows.length);
   const current = Math.min(page, total);
-  const row = (r: Omit<StudentRow, "rank"> & { rank?: number }, pinned = false) => (
-    <RankRow
-      key={r.id + (pinned ? "-me" : "")}
-      rank={r.rank}
-      mine={r.id === self.id}
-      pinned={pinned}
-      challenge={r.id === self.id ? undefined : `/duel?lawan=${r.id}`}
-      visual={<Avatar id={r.id} name={r.name} v={r.avatarAt} className={cn("size-10 text-base sm:size-11", avatarTone(r.id))} />}
-      name={r.name}
-      sub={`Level ${r.level}`}
-      value={valueOf(r)}
-      unit={unit}
-    />
-  );
-  const hint = nextHint(self.rank, valueOf(self), rows.map((r) => ({ rank: r.rank, name: r.name, value: valueOf(r) })), streakMode ? "hari" : "XP");
+  const podium = current === 1;
+  const entry = (r: StudentRow): Entry => ({
+    key: r.id,
+    rank: r.rank,
+    name: r.name,
+    sub: `Level ${r.level}`,
+    value: valueOf(r),
+    unit,
+    mine: r.id === self.id,
+    visual: (className) => <Avatar id={r.id} name={r.name} v={r.avatarAt} className={cn(avatarTone(r.id), className)} />,
+  });
+  // Tiga besar sudah tersorot di podium, jadi kartu "Peringkatmu" hanya menumpuk.
+  const onPodium = podium && self.rank !== undefined && self.rank <= 3;
 
   return (
     <>
-      <MyRankCard label={campus ? "Peringkatmu di " + campusShortName(campus) : "Peringkatmu"} hint={hint}>{row(self, true)}</MyRankCard>
+      {!onPodium && (
+        <MyRankCard
+          label={campus ? "Peringkatmu di " + campusShortName(campus) : "Peringkatmu"}
+          rank={self.rank}
+          value={valueOf(self)}
+          unit={unit}
+          list={rows.map((r) => ({ name: r.name, value: valueOf(r) }))}
+        />
+      )}
       {rows.length === 0 ? (
         <Empty>{streakMode ? "Belum ada streak yang menyala. Belajar hari ini dan jadilah yang pertama!" : campus ? "Belum ada teman sekampus yang mengumpulkan XP pada periode ini." : "Belum ada yang mengumpulkan XP pada periode ini. Jadilah yang pertama!"}</Empty>
       ) : (
         <>
-          <ol className="stagger space-y-2.5">{pageSlice(rows, current).map((r) => row(r))}</ol>
+          <Board entries={pageSlice(rows, current).map(entry)} podium={podium} />
           <Pagination page={current} total={total} count={rows.length} href={href} />
         </>
       )}
@@ -366,31 +442,33 @@ function CampusBoard({ ranking, ownCampus, metric, query, page }: { ranking: Cam
   const shown = ranking.filter((row) => matchesCampus(row, query));
   const total = pageCount(shown.length);
   const current = Math.min(page, total);
+  const podium = current === 1 && !query;
   const own = ranking.find((row) => row.code === ownCampus?.code);
-  const row = (c: CampusRow | (Campus & { xp: number; members: number; rank?: number }), pinned = false) => (
-    <RankRow
-      key={c.code + (pinned ? "-me" : "")}
-      rank={c.rank}
-      mine={c.code === ownCampus?.code}
-      pinned={pinned}
-      visual={<CampusLogo name={c.name} domain={c.domain} className="size-10 rounded-full sm:size-11" />}
-      name={c.name}
-      sub={`${c.province} · ${fmt(c.members)} kontributor`}
-      value={c.xp}
-      unit="XP"
-    />
-  );
+  const entry = (c: CampusRow): Entry => ({
+    key: c.code,
+    rank: c.rank,
+    name: c.name,
+    sub: `${c.province} · ${formatNumber(c.members)} kontributor`,
+    podiumName: campusShortName(c),
+    podiumSub: `${formatNumber(c.members)} kontributor`,
+    value: c.xp,
+    unit: "XP",
+    mine: c.code === ownCampus?.code,
+    visual: (className) => (
+      <span className={cn("grid shrink-0 rounded-full", className)}>
+        <CampusLogo name={c.name} domain={c.domain} className="size-full! rounded-full!" />
+      </span>
+    ),
+  });
 
   return (
     <>
-      {ownCampus ? (
-        <MyRankCard label="Kampusmu" hint={nextHint(own?.rank, own?.xp ?? 0, ranking.map((c) => ({ rank: c.rank, name: campusShortName(c), value: c.xp })), "XP")}>
-          {row(own ?? { ...ownCampus, xp: 0, members: 0 }, true)}
-        </MyRankCard>
-      ) : (
+      {!ownCampus ? (
         <p className="mb-5 rounded-2xl border-2 border-dashed border-line px-4 py-3 text-sm text-muted">
           <Link href="/profil" className="font-semibold text-primary hover:underline">Pilih kampus di profil</Link> agar XP-mu ikut membawa nama kampusmu.
         </p>
+      ) : !(podium && own && own.rank <= 3) && (
+        <MyRankCard label="Kampusmu" rank={own?.rank} value={own?.xp ?? 0} unit="XP" list={ranking.map((c) => ({ name: campusShortName(c), value: c.xp }))} />
       )}
       <form action="/leaderboard" method="get" role="search" className="mb-4 flex gap-2">
         <input type="hidden" name="tab" value="kampus" />
@@ -405,7 +483,7 @@ function CampusBoard({ ranking, ownCampus, metric, query, page }: { ranking: Cam
         <Empty>{query ? "Belum ada kampus yang cocok dan mengumpulkan XP pada periode ini." : "Belum ada kampus yang mengumpulkan XP. Jadilah yang pertama!"}</Empty>
       ) : (
         <>
-          <ol className="stagger space-y-2.5">{pageSlice(shown, current).map((c) => row(c))}</ol>
+          <Board entries={pageSlice(shown, current).map(entry)} podium={podium} />
           <Pagination page={current} total={total} count={shown.length} href={(n) => boardUrl("kampus", metric, query, n)} />
         </>
       )}
@@ -462,6 +540,12 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   return (
     <div className="mx-auto max-w-[880px]">
       <PageHeader title="Leaderboard" description={description} />
+      {me.boardOptOut && (
+        <p className="mb-4 rounded-2xl border-2 border-line bg-card px-4 py-3 text-sm text-muted">
+          Kamu sedang disembunyikan dari Leaderboard, jadi pengguna lain tidak melihatmu di sini.{" "}
+          <Link href="/profil" className="font-semibold text-primary hover:underline">Ubah di Profil</Link>
+        </p>
+      )}
       <Controls tab={tab} metric={metric} query={query} campus={ownCampus} />
       {board}
     </div>

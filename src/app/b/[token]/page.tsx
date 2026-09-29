@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { BabIcon, FlashcardsIcon } from "@/components/NoteIcons";
 import { briefText } from "@/lib/chapters";
 import { countView, loadShared } from "@/lib/share";
+import { STUDY_CARDS } from "@/lib/flashcards";
 import { Flashcard } from "@/models/Flashcard";
 import { SignupCard } from "./SignupCard";
 
@@ -21,7 +22,7 @@ export default async function SharedMaterialPage({ params }: Props) {
   const { token } = await params;
   const s = await loadShared(token);
   await countView(s);
-  const cards = s.flashcards ? await Flashcard.countDocuments({ materialId: s.id, userId: s.ownerId, kind: { $ne: "vocab" } }) : 0;
+  const cards = s.flashcards ? await Flashcard.countDocuments({ materialId: s.id, userId: s.ownerId, ...STUDY_CARDS }) : 0;
   const lead = briefText(s.intro) || briefText(s.chapters[s.shared[0]]?.body ?? "");
   const date = s.createdAt.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
   const empty = s.shared.length === 0 && !s.flashcards;

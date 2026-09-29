@@ -25,7 +25,7 @@ const steps = [
 const features = [
   { icon: FileText, title: "Ringkasan otomatis", desc: "Ratusan halaman jadi poin penting yang mudah dipahami, lengkap per bab." },
   { icon: ClipboardCheck, title: "Kuis & prediksi soal", desc: "Soal pilihan ganda dengan pembahasan, plus prediksi soal esai UTS/UAS." },
-  { icon: Layers, title: "Flashcard pintar", desc: "Kartu hafalan dengan pengulangan berjarak — muncul tepat sebelum kamu lupa." },
+  { icon: Layers, title: "Flashcard pintar", desc: "Latihan mengingat dengan pengulangan berjarak — kartu muncul tepat sebelum kamu lupa." },
   { icon: Brain, title: "AI Tutor 24/7", desc: "Tanya apa pun tentang materimu, dijelaskan bertahap sesuai gaya belajarmu." },
   { icon: Network, title: "Mind map per bab", desc: "Lihat gambaran besar tiap bab dalam satu peta yang bisa kamu susun sendiri." },
   { icon: MonitorPlay, title: "Video YouTube jadi catatan", desc: "Tempel tautan video penjelasan, AI menyusun transkripnya jadi catatan per bab." },
@@ -44,7 +44,7 @@ const faqs = [
   { q: "Apakah gratis?", a: "Ya, kamu bisa mendaftar dan memakai semua fitur tanpa kartu kredit." },
   { q: "Apakah ini termasuk curang?", a: "Tidak. mahasiswa.app membantumu memahami materimu sendiri lewat catatan, latihan soal, dan penjelasan, bukan mengerjakan tugas untukmu." },
   { q: "Berapa lama proses ringkasan?", a: "Biasanya 20 detik sampai 1–2 menit tergantung panjang materi. Kuis dan flashcard umumnya selesai dalam beberapa detik." },
-  { q: "Apakah data saya aman?", a: "Materimu hanya bisa diakses oleh akunmu sendiri dan tidak dibagikan ke pengguna lain." },
+  { q: "Apakah data saya aman?", a: "Materimu hanya bisa dilihat akunmu sendiri, kecuali kamu membagikannya lewat tautan. Isinya diproses penyedia AI hanya untuk membuat catatan & soalmu, tidak dijual, dan bisa kamu hapus kapan saja (termasuk hapus akun). Rinciannya di Kebijakan Privasi." },
 ];
 
 export default async function Home() {
@@ -67,7 +67,7 @@ export default async function Home() {
             <a href="#faq" className="hover:text-ink">FAQ</a>
           </nav>
           <div className="flex items-center gap-2">
-            <ThemeToggle compact className="rounded-full p-2.5 text-muted hover:bg-raised hover:text-ink" />
+            <ThemeToggle className="rounded-full p-2.5 text-muted hover:bg-raised hover:text-ink" />
             <Link href={session ? "/dashboard" : "/login"} className="btn-3d rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary">
               {session ? "Dashboard" : "Masuk"}
             </Link>
@@ -283,6 +283,10 @@ export default async function Home() {
       <footer className="border-t border-line bg-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
           <Logo className="text-base text-ink" />
+          <nav aria-label="Tautan kaki" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/privasi" className="hover:text-ink">Kebijakan Privasi</Link>
+            <Link href="/ketentuan" className="hover:text-ink">Ketentuan Layanan</Link>
+          </nav>
           <p>© {new Date().getFullYear()} mahasiswa.app — pakai AI sebagai tutor, bukan joki.</p>
         </div>
       </footer>

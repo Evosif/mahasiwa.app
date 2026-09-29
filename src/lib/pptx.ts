@@ -9,14 +9,14 @@ import { memo } from "./memo";
  * ukuran slide) supaya slide bisa ditampilkan mirip aslinya tanpa layanan luar. Bentuk rumit (SmartArt, grafik)
  * dilewati; gambar EMF/WMF (tidak bisa tampil di browser) juga dilewati.
  */
-export type SlideRun = { t: string; b?: boolean; i?: boolean; u?: boolean; sz?: number; color?: string };
+type SlideRun = { t: string; b?: boolean; i?: boolean; u?: boolean; sz?: number; color?: string };
 export type SlidePara = { runs: SlideRun[]; align?: "l" | "ctr" | "r" | "just"; level: number; bullet: boolean };
 type Box = { x: number; y: number; w: number; h: number };
 export type SlideShape =
   | (Box & { kind: "text"; paras: SlidePara[]; anchor: "t" | "ctr" | "b"; fill?: string; title: boolean })
   | (Box & { kind: "image"; media: string })
   | (Box & { kind: "table"; rows: string[][] });
-export type Slide = { bg: string; shapes: SlideShape[] };
+type Slide = { bg: string; shapes: SlideShape[] };
 export type Deck = { width: number; height: number; slides: Slide[]; fonts: { title: string; body: string } };
 
 // xmldom memakai tipe DOM standar

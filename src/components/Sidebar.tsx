@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleHelp, Flame, Menu, Moon, Sun, X } from "lucide-react";
-import { MATERIAL_NAV, NAV, activeHref, materialRoute } from "@/lib/nav";
+import { ArrowLeft, CircleHelp, Flame, Menu, Moon, Sun, X } from "lucide-react";
+import { ADMIN_NAV, MATERIAL_NAV, NAV, activeHref, adminActiveHref, isAdminPath, materialRoute } from "@/lib/nav";
 import { useCurrentChapter } from "@/lib/current-chapter";
 import { cn } from "@/lib/utils";
 import { Logo, LogoMark } from "./Logo";
@@ -12,8 +12,9 @@ import { toggleTheme } from "./ThemeToggle";
 import { ChapterFileIcon } from "./NoteIcons";
 import { Modal, ModalActions } from "./Modal";
 import { Button } from "./ui";
+import { TimerIcon, openFocusTimer, toggleFocusTimer, useFocusTimer } from "./FocusTimer";
 
-type Props = { streak: number; streakActive: boolean };
+type Props = { streak: number; streakActive: boolean; admin?: boolean; adminCounts?: Record<string, number> };
 
 // Halaman belajar: pil streak di HP disembunyikan supaya fokus ke isi
 const STUDY_PAGES = ["/materi", "/kuis", "/flashcard"];
@@ -46,7 +47,7 @@ function togglePin() {
   } catch {}
 }
 
-type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; fill?: boolean };
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; fill?: boolean; badge?: number };
 
 function NavList({ items, active, onPick, rail, eager }: { items: readonly NavItem[]; active: string | null; onPick?: () => void; rail?: boolean; eager?: boolean }) {
   return (
@@ -56,7 +57,12 @@ function NavList({ items, active, onPick, rail, eager }: { items: readonly NavIt
         return (
           <Link key={n.href} href={n.href} prefetch={eager ? true : undefined} onClick={onPick} title={n.label} aria-current={hit ? "page" : undefined} className={cn(item, hit ? on : idle)}>
             <n.icon className={cn("size-[18px] shrink-0", hit && n.fill && "fill-current")} strokeWidth={1.6} />
-            <span className={cn("min-w-0 truncate", rail && label)}>{n.label}</span>
+            <span className={cn("min-w-0 flex-1 truncate", rail && label)}>{n.label}</span>
+            {!!n.badge && (
+              <span className={cn("rounded-full bg-danger-soft px-2 py-px text-[11px] font-semibold tabular-nums text-danger", rail && label)} aria-label={`${n.badge} belum ditangani`}>
+                {n.badge > 99 ? "99+" : n.badge}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -64,12 +70,29 @@ function NavList({ items, active, onPick, rail, eager }: { items: readonly NavIt
   );
 }
 
-export function Sidebar({ streak, streakActive }: Props) {
+/** Menu area admin: kelompok Analisa / Kelola / Sistem (lihat ADMIN_NAV). */
+function AdminNav({ active, counts, onPick, rail }: { active: string | null; counts?: Record<string, number>; onPick?: () => void; rail?: boolean }) {
+  return (
+    <>
+      {ADMIN_NAV.map((g, i) => (
+        <div key={g.title} className={cn(i > 0 && "mt-5")}>
+          <p className={cn("mb-2 text-[10px] font-medium uppercase tracking-[0.08em] text-muted", rail ? cn("px-[12px]", label) : "px-3")}>{g.title}</p>
+          {/* Tanpa prefetch penuh: tiap halaman admin menjalankan hitungan berat */}
+          <NavList items={g.items.map((n) => ({ ...n, badge: counts?.[n.href] }))} active={active} onPick={onPick} rail={rail} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
   const pathname = usePathname();
+  // Area admin punya menu sendiri (terpisah dari menu belajar)
+  const adminArea = !!admin && isAdminPath(pathname);
   // Di dalam satu materi muncul menu "Materi" (Bab, Flashcards, …); yang disorot menu itu, bukan Dashboard.
   const mat = materialRoute(pathname);
   const notes: NavItem[] = mat ? MATERIAL_NAV.map((n) => ({ ...n, href: `/materi/${mat.id}${n.slug ? `/${n.slug}` : ""}` })) : [];
-  let activeNote = mat ? (notes.find((n, i) => MATERIAL_NAV[i].slug === mat.section)?.href ?? null) : null;
+  let activeNote = mat ? (notes.find((_, i) => MATERIAL_NAV[i].slug === mat.section)?.href ?? null) : null;
   // Saat membaca bab, judul bab muncul tepat di bawah "Bab" dan dialah yang disorot
   const chapter = useCurrentChapter();
   if (mat && chapter?.href === pathname) {
@@ -77,11 +100,14 @@ export function Sidebar({ streak, streakActive }: Props) {
     activeNote = chapter.href;
   }
   const active = mat ? null : activeHref(pathname);
+  const adminActive = adminArea ? adminActiveHref(pathname) : null;
   const studying = STUDY_PAGES.some((p) => pathname === p || pathname.startsWith(p + "/")) || pathname.startsWith("/ujian/");
-  const items = [...NAV];
+  // Tidak ada menu "Admin" di menu utama (permintaan pemilik 2026-09-28): admin membuka /admin dengan mengetik alamatnya
+  const items: NavItem[] = [...NAV];
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const [tucked, setTucked] = useState(false);
+  const timer = useFocusTimer();
 
   // HP: tombol menu mengambang disembunyikan saat menggulir ke bawah (tidak menutupi tulisan),
   // muncul lagi saat menggulir ke atas atau kembali ke puncak halaman.
@@ -117,25 +143,51 @@ export function Sidebar({ streak, streakActive }: Props) {
     <>
       {/* Desktop — bisa diciutkan jadi ikon saja, melebar lagi saat di-hover */}
       <aside className="app-sidebar group/side fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col overflow-hidden border-r border-line bg-paper transition-[width,box-shadow] duration-200 lg:flex collapsed:w-[62px] collapsed:hover:w-[240px] collapsed:hover:shadow-2xl">
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-[14px] whitespace-nowrap px-[18px] pb-10 pt-4 font-display text-[17px] font-bold text-ink">
+        <Link href={adminArea ? "/admin" : "/dashboard"} className={cn("flex shrink-0 items-center gap-[14px] whitespace-nowrap px-[18px] pt-4 font-display text-[17px] font-bold text-ink", adminArea ? "pb-8" : "pb-10")}>
           <LogoMark className="size-7 shrink-0" />
           <span className={label}>
             mahasiswa.app
           </span>
         </Link>
-        <p className={cn("mb-2 px-[18px] text-[10px] font-medium uppercase tracking-[0.08em] text-muted", label)}>Menu</p>
-        <div className="sidebar-scroll min-h-0 flex-1 overflow-x-hidden px-[6px] pb-2">
-          <NavList items={items} active={active} rail eager />
-          {mat && (
-            <>
-              <p className={cn("mb-2 mt-6 px-[12px] text-[10px] font-medium uppercase tracking-[0.08em] text-muted", label)}>Materi</p>
-              <NavList items={notes} active={activeNote} rail />
-            </>
-          )}
-        </div>
+        {adminArea ? (
+          <div className="sidebar-scroll min-h-0 flex-1 overflow-x-hidden px-[6px] pb-2">
+            <AdminNav active={adminActive} counts={adminCounts} rail />
+          </div>
+        ) : (
+          <>
+            <p className={cn("mb-2 px-[18px] text-[10px] font-medium uppercase tracking-[0.08em] text-muted", label)}>Menu</p>
+            <div className="sidebar-scroll min-h-0 flex-1 overflow-x-hidden px-[6px] pb-2">
+              <NavList items={items} active={active} rail eager />
+              {mat && (
+                <>
+                  <p className={cn("mb-2 mt-6 px-[12px] text-[10px] font-medium uppercase tracking-[0.08em] text-muted", label)}>Materi</p>
+                  <NavList items={notes} active={activeNote} rail />
+                </>
+              )}
+            </div>
+          </>
+        )}
         <div className="mx-[6px] h-px shrink-0 bg-line" />
         <div className="sidebar-actions shrink-0 space-y-[6px] px-[14px] pb-[16px] pt-[12px] transition-[padding] duration-200 collapsed:px-[6px] collapsed:group-hover/side:px-[14px]">
-          <button onClick={() => setHelp(true)} title="Bantuan" className={cn(item, idle)}>
+          {adminArea && (
+            <Link href="/dashboard" title="Kembali ke aplikasi" className={cn(item, idle)}>
+              <ArrowLeft className="size-[18px] shrink-0" strokeWidth={1.6} />
+              <span className={label}>Kembali ke aplikasi</span>
+            </Link>
+          )}
+          {/* Timer fokus selalu di sini (semua halaman belajar), bukan mengambang di atas isi */}
+          <button
+            hidden={adminArea}
+            onClick={toggleFocusTimer}
+            title={`Timer fokus · ${timer.time}`}
+            aria-expanded={timer.open}
+            className={cn(item, timer.open ? "bg-raised text-ink" : timer.active ? "text-primary hover:bg-raised" : idle)}
+          >
+            <TimerIcon t={timer} className="size-[18px] shrink-0" />
+            <span className={cn("min-w-0 flex-1 truncate text-left", label)}>{timer.label}</span>
+            <span className={cn("text-[13px] tabular-nums", timer.active ? "font-semibold" : "text-muted", label)}>{timer.time}</span>
+          </button>
+          <button hidden={adminArea} onClick={() => setHelp(true)} title="Bantuan" className={cn(item, idle)}>
             <CircleHelp className="size-[18px] shrink-0" strokeWidth={1.6} />
             <span className={label}>Bantuan</span>
           </button>
@@ -166,13 +218,19 @@ export function Sidebar({ streak, streakActive }: Props) {
       >
         <button
           onClick={() => setOpen(true)}
-          aria-label="Buka menu"
-          className="pointer-events-auto grid size-11 pointer-coarse:size-[44px] place-items-center rounded-xl border border-line bg-card text-ink shadow-sm"
+          aria-label={timer.active ? `Buka menu (timer ${timer.label.toLowerCase()}, ${timer.time})` : "Buka menu"}
+          className="pointer-events-auto relative grid size-11 pointer-coarse:size-[44px] place-items-center rounded-xl border border-line bg-card text-ink shadow-sm"
         >
           <Menu className="size-5" />
+          {/* Tanda timer berjalan (cincin progres); rinciannya di laci, tanpa pil yang menutupi isi */}
+          {timer.active && (
+            <span className="absolute -right-1.5 -top-1.5 grid size-[22px] place-items-center rounded-full border border-line bg-card">
+              <TimerIcon t={timer} className="size-4" />
+            </span>
+          )}
         </button>
         {/* Di halaman belajar (materi, kuis, flashcard, hasil prediksi) pil streak disembunyikan agar tidak menutupi isi */}
-        {!studying && (
+        {!studying && !adminArea && (
           <Link href="/streak" className={cn("pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-bold shadow-sm", streakActive ? "text-primary" : "text-muted")}>
             <Flame className="size-4" /> {streak}
           </Link>
@@ -192,25 +250,43 @@ export function Sidebar({ streak, streakActive }: Props) {
         aria-hidden={!open}
         inert={!open}
       >
-        <div className="flex items-center justify-between px-5 pb-8 pt-5">
-          <Logo href="/dashboard" className="text-base" />
+        <div className={cn("flex items-center justify-between px-5 pt-5", adminArea ? "pb-6" : "pb-8")}>
+          <Logo href={adminArea ? "/admin" : "/dashboard"} className="text-base" />
           <button onClick={() => setOpen(false)} aria-label="Tutup menu" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink">
             <X className="size-5" />
           </button>
         </div>
-        <p className="mb-2 px-6 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Menu</p>
-        <div className="sidebar-scroll min-h-0 flex-1 px-3 pb-2">
-          <NavList items={items} active={active} onPick={() => setOpen(false)} eager />
-          {mat && (
-            <>
-              <p className="mb-2 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Materi</p>
-              <NavList items={notes} active={activeNote} onPick={() => setOpen(false)} />
-            </>
-          )}
-        </div>
+        {adminArea ? (
+          <div className="sidebar-scroll min-h-0 flex-1 px-3 pb-2">
+            <AdminNav active={adminActive} counts={adminCounts} onPick={() => setOpen(false)} />
+          </div>
+        ) : (
+          <>
+            <p className="mb-2 px-6 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Menu</p>
+            <div className="sidebar-scroll min-h-0 flex-1 px-3 pb-2">
+              <NavList items={items} active={active} onPick={() => setOpen(false)} eager />
+              {mat && (
+                <>
+                  <p className="mb-2 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Materi</p>
+                  <NavList items={notes} active={activeNote} onPick={() => setOpen(false)} />
+                </>
+              )}
+            </div>
+          </>
+        )}
         <div className="mx-3 h-px shrink-0 bg-line" />
         <div className="shrink-0 space-y-1 px-3 py-3">
-          <button onClick={() => { setOpen(false); setHelp(true); }} className={cn(item, idle)}>
+          {adminArea && (
+            <Link href="/dashboard" onClick={() => setOpen(false)} className={cn(item, idle)}>
+              <ArrowLeft className="size-[18px] shrink-0" strokeWidth={1.6} /> Kembali ke aplikasi
+            </Link>
+          )}
+          <button hidden={adminArea} onClick={() => { setOpen(false); openFocusTimer(); }} className={cn(item, timer.active ? "text-primary hover:bg-raised" : idle)}>
+            <TimerIcon t={timer} className="size-[18px] shrink-0" />
+            <span className="min-w-0 flex-1 truncate text-left">{timer.label}</span>
+            <span className={cn("text-[13px] tabular-nums", timer.active ? "font-semibold" : "text-muted")}>{timer.time}</span>
+          </button>
+          <button hidden={adminArea} onClick={() => { setOpen(false); setHelp(true); }} className={cn(item, idle)}>
             <CircleHelp className="size-[18px] shrink-0" strokeWidth={1.6} /> Bantuan
           </button>
           <button onClick={toggleTheme} className={cn(item, idle)}>
@@ -236,6 +312,10 @@ export function Sidebar({ streak, streakActive }: Props) {
             ))}
           </ol>
           <Link href="/profil" onClick={() => setHelp(false)} className="mt-5 inline-block text-sm font-medium text-primary hover:underline">Atur ukuran teks dan preferensi belajar di Profil</Link>
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <Link href="/privasi" onClick={() => setHelp(false)} className="hover:text-ink hover:underline">Kebijakan Privasi</Link>
+            <Link href="/ketentuan" onClick={() => setHelp(false)} className="hover:text-ink hover:underline">Ketentuan Layanan</Link>
+          </p>
           <ModalActions onCancel={() => setHelp(false)} cancelLabel="Tutup">
             <Button size="lg" onClick={() => setHelp(false)}>Mengerti</Button>
           </ModalActions>

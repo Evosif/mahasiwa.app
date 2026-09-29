@@ -3,6 +3,7 @@ import { BookA, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { track } from "@/lib/track";
 import { plainText, sentenceAround, splitChapters } from "@/lib/chapters";
+import { escapeRegex } from "@/lib/utils";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { Highlight } from "@/components/Highlight";
 import { BabIcon } from "@/components/NoteIcons";
@@ -11,8 +12,6 @@ import { Material } from "@/models/Material";
 export const metadata = { title: "Cari di Catatan" };
 
 type Hit = { href: string; label: string; snippet: string; term?: boolean };
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Cari satu konsep di isi SEMUA catatan (bukan hanya judul): hasil per materi → bab tempat kata itu dibahas
@@ -26,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   let groups: { id: string; title: string; subject: string; hits: Hit[] }[] = [];
   if (q.length >= 2) {
-    const re = { $regex: escape(q), $options: "i" };
+    const re = { $regex: escapeRegex(q), $options: "i" };
     const materials = await Material.find({ userId: user._id, status: "ready", $or: [{ summary: re }, { title: re }, { "keyTerms.term": re }] })
       .sort({ createdAt: -1 })
       .limit(40)

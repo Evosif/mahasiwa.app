@@ -24,8 +24,8 @@ export const PATCH = withAuth<{ id: string; n: string }>(async (req, session, { 
 });
 
 /**
- * Tulis ulang satu bab dengan gaya catatan terbaru (disesuaikan profil pengguna). Dipakai dari "Laporkan kesalahan":
- * `feedback` = isi laporan yang harus diperbaiki.
+ * Tulis ulang satu bab dengan gaya catatan terbaru (disesuaikan profil pengguna). Dipakai "Revisi dengan AI" dan
+ * "Laporkan kesalahan": `feedback` = perintah/isi laporan yang harus diperbaiki.
  */
 export const POST = withAuth<{ id: string; n: string }>(async (req, session, { id, n }) => {
   const index = Number(n);

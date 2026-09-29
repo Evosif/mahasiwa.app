@@ -1,0 +1,154 @@
+import "server-only";
+import { Types } from "mongoose";
+import { Duel } from "@/models/Duel";
+import { DuelQuestion } from "@/models/DuelQuestion";
+import { User } from "@/models/User";
+import { resolveCampus } from "./campuses";
+import { categoryName, ensureBank, pickQuestions } from "./duel-bank";
+import { BOT_ID, DUEL_SECONDS, RANKED_ABANDON_MIN, RANKED_COUNT, duelPoints, seasonOf } from "./duel-rules";
+import { finalize, settleDuels } from "./duel";
+import { getRating } from "./rank";
+import { track } from "./track";
+import { startOfDayWIB } from "./date";
+
+type Q = { question?: string | null; options?: string[]; answerIndex?: number | null; explanation?: string | null; category?: string | null };
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+/**
+ * Jawaban Bot Maskot disimulasikan server di awal ronde: makin tinggi RP pemain, makin sering benar & makin cepat,
+ * supaya lawannya terasa setara (peluang menang pemain ±50% di rank-nya).
+ */
+function botRun(questions: Q[], rp: number) {
+  const chance = clamp(0.5 + (rp - 600) / 3000, 0.4, 0.85);
+  const answers: number[] = [];
+  const points: number[] = [];
+  const times: number[] = [];
+  for (const q of questions) {
+    const key = q.answerIndex ?? 0;
+    const correct = Math.random() < chance;
+    const ms = Math.round(clamp(3000 + Math.random() * 10_000 - Math.min(rp, 1500), 2000, (DUEL_SECONDS - 3) * 1000));
+    answers.push(correct ? key : (key + 1 + Math.floor(Math.random() * 3)) % 4);
+    points.push(duelPoints(correct, ms));
+    times.push(ms);
+  }
+  return {
+    userId: new Types.ObjectId(BOT_ID),
+    bot: true,
+    pos: questions.length,
+    qFor: -1,
+    answers,
+    points,
+    times,
+    score: points.reduce((a, b) => a + b, 0),
+    rp,
+    finishedAt: new Date(),
+  };
+}
+
+/**
+ * Rekaman pemain lain dengan RP setara (±150, lalu ±400) yang soalnya belum pernah kulihat.
+ * Pemilik rekaman yang sama paling banyak 2× sehari supaya lawan bervariasi.
+ */
+async function findGhost(me: Types.ObjectId, rp: number, seen: Types.ObjectId[]) {
+  const today = await Duel.find({ mode: "ranked", "players.0.userId": me, createdAt: { $gte: startOfDayWIB() } })
+    .select("players.userId")
+    .lean();
+  const faced = new Map<string, number>();
+  for (const d of today) {
+    const o = String(d.players[1]?.userId ?? "");
+    faced.set(o, (faced.get(o) ?? 0) + 1);
+  }
+  for (const window of [150, 400]) {
+    const list = await Duel.find({
+      mode: "ranked",
+      status: "done",
+      count: RANKED_COUNT,
+      "players.0.userId": { $ne: me },
+      "players.0.pos": RANKED_COUNT,
+      "players.0.rp": { $gte: rp - window, $lte: rp + window },
+      questionIds: { $nin: seen },
+    })
+      .sort({ finishedAt: -1 })
+      .limit(40)
+      .select("players questions questionIds chapterLabel")
+      .lean();
+    const ok = list.filter((d) => (faced.get(String(d.players[0].userId)) ?? 0) < 2 && d.players[0].times?.length === RANKED_COUNT);
+    if (ok.length) return ok[Math.floor(Math.random() * ok.length)];
+  }
+  return null;
+}
+
+/**
+ * "Main Ranked": lanjutkan ronde yang masih berjalan, atau buat ronde baru melawan rekaman pemain setara
+ * (atau Bot Maskot bila belum ada rekaman). Soal diambil dari bank soal umum; tidak ada panggilan AI di sini.
+ */
+export async function startRanked(userId: string): Promise<{ id: string } | { error: string }> {
+  const me = new Types.ObjectId(userId);
+  await settleDuels();
+  const running = await Duel.findOne({ mode: "ranked", status: "active", "players.0.userId": me }).select("_id createdAt").lean();
+  if (running) {
+    if (Date.now() - new Date(running.createdAt).getTime() < RANKED_ABANDON_MIN * 60_000) return { id: String(running._id) };
+    await finalize(running._id);
+  }
+
+  const [rating, user, seen] = await Promise.all([
+    getRating(me),
+    User.findById(me).select("universityCode university").lean(),
+    Duel.distinct("questionIds", { mode: "ranked", "players.userId": me }) as Promise<Types.ObjectId[]>,
+  ]);
+  const rp = rating.rp;
+  const ghost = await findGhost(me, rp, seen);
+
+  let questions: Q[];
+  let questionIds: Types.ObjectId[];
+  let opponent: Record<string, unknown>;
+  if (ghost) {
+    const src = ghost.players[0];
+    questions = ghost.questions;
+    questionIds = ghost.questionIds as Types.ObjectId[];
+    opponent = {
+      userId: src.userId,
+      ghostOf: ghost._id,
+      campusCode: src.campusCode ?? "",
+      pos: RANKED_COUNT,
+      qFor: -1,
+      answers: src.answers,
+      points: src.points,
+      times: src.times,
+      score: src.score,
+      rp: src.rp ?? 0,
+      finishedAt: new Date(),
+    };
+    ensureBank();
+  } else {
+    const { list, unseen } = await pickQuestions(seen, RANKED_COUNT);
+    ensureBank(unseen);
+    if (list.length < RANKED_COUNT) return { error: "Bank soal Duel Ranked sedang disiapkan. Coba lagi beberapa menit lagi." };
+    questions = list.map((q) => ({ question: q.question, options: q.options, answerIndex: q.answerIndex, explanation: q.explanation, category: q.category }));
+    questionIds = list.map((q) => q._id);
+    opponent = botRun(questions, rp);
+  }
+
+  const cats = [...new Set(questions.map((q) => categoryName(q.category)))];
+  const duel = await Duel.create({
+    mode: "ranked",
+    season: seasonOf(),
+    creatorId: me,
+    title: "Duel Ranked",
+    chapterLabel: cats.slice(0, 3).join(" · ") + (cats.length > 3 ? " · …" : ""),
+    count: RANKED_COUNT,
+    questionIds,
+    questions: questions.map((q) => ({
+      question: q.question,
+      options: q.options,
+      answerIndex: q.answerIndex,
+      explanation: q.explanation,
+      category: q.category,
+    })),
+    players: [{ userId: me, campusCode: resolveCampus(user?.universityCode, user?.university)?.code ?? "", rp }, opponent],
+  });
+  await DuelQuestion.updateMany({ _id: { $in: questionIds } }, { $inc: { uses: 1 } });
+  track(me, ghost ? "ranked-rekaman" : "ranked-bot");
+  return { id: String(duel._id) };
+}

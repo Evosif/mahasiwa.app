@@ -7,6 +7,7 @@ import { Button, ErrorText, Label } from "@/components/ui";
 import { Dropdown } from "@/components/Dropdown";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
+import { todayWIB } from "@/lib/date";
 
 const LABELS = ["UTS", "UAS", "Kuis", "Ujian"];
 const field =
@@ -20,7 +21,7 @@ export function ExamDate({ courseId, date, label, countdown }: { courseId: strin
   const [kind, setKind] = useState(label || "UTS");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [today] = useState(() => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10));
+  const [today] = useState(() => todayWIB());
 
   async function save(clear = false) {
     setBusy(true);
@@ -53,7 +54,7 @@ export function ExamDate({ courseId, date, label, countdown }: { courseId: strin
       {open && (
         <Modal
           title="Tanggal ujian"
-          description="Rencana Belajar Hari Ini akan memprioritaskan mata kuliah dengan ujian terdekat."
+          description="Hitung mundurnya tampil di Dashboard supaya kamu bisa mengatur waktu belajar."
           onClose={() => !busy && setOpen(false)}
           onSubmit={(e) => {
             e.preventDefault();

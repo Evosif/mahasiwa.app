@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
-import { apiSession, type Session } from "./auth";
+import { apiSession, sessionBlock, type Session } from "./auth";
 import { rateLimit } from "./rate-limit";
 
 export function jsonError(message: string, status = 400) {
@@ -11,8 +11,7 @@ export function jsonError(message: string, status = 400) {
 type Ctx<P> = { params: Promise<P> };
 
 // Rute yang memanggil AI/OCR (POST) dibatasi lebih ketat supaya kuota API tidak habis oleh spam.
-// `/api/duels` persis = membuat duel (soal dari AI); jawab/ambil soal duel tidak termasuk.
-const AI_ROUTE = /^\/api\/((chat|exam-predictions|materials)(\/|$)|duels$)/;
+const AI_ROUTE = /^\/api\/(chat|exam-predictions|materials)(\/|$)/;
 
 function limited(req: Request, userId: string) {
   if (req.method === "GET") return null;
@@ -31,6 +30,9 @@ export function withAuth<P extends Record<string, string> = Record<string, strin
   return async (req: Request, ctx: Ctx<P>) => {
     const session = await apiSession();
     if (!session) return jsonError("Silakan masuk terlebih dahulu", 401);
+    const block = await sessionBlock(session);
+    if (block === "expired") return jsonError("Sesi berakhir. Silakan masuk lagi.", 401);
+    if (block === "banned") return jsonError("Akunmu sedang diblokir.", 403);
     const blocked = limited(req, session.userId);
     if (blocked) return blocked;
     const params = ctx?.params ? await ctx.params : ({} as P);
@@ -43,3 +45,4 @@ export function withAuth<P extends Record<string, string> = Record<string, strin
     }
   };
 }
+

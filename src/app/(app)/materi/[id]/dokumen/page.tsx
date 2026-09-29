@@ -3,7 +3,7 @@ import path from "node:path";
 import { Download, ExternalLink } from "lucide-react";
 import { loadMaterial } from "@/lib/material";
 import { track } from "@/lib/track";
-import { cn } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import { docxHtml, textContent, viewKind, type ViewKind } from "@/lib/doc-view";
 import { durationLabel, youtubeEmbed, youtubeUrl } from "@/lib/youtube";
 import { loadDeck, type Deck } from "@/lib/pptx";
@@ -29,11 +29,6 @@ const TONE: Record<ViewKind, string> = {
 const btn =
   "inline-flex h-10 items-center gap-2 rounded-full border-2 border-line bg-card px-4 text-sm font-semibold transition-colors hover:border-primary/50 pointer-coarse:h-11";
 const frame = "h-[78dvh] min-h-[420px] w-full rounded-3xl border-2 border-line bg-white";
-
-function sizeLabel(bytes?: number | null) {
-  if (!bytes) return "";
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
 
 /** Dokumen DOCX di iframe tanpa skrip (sandbox), bergaya kertas putih. */
 function docxPage(html: string) {
@@ -161,7 +156,7 @@ export default async function MaterialDocumentPage({ params, searchParams }: { p
                     </span>
                     <span className="min-w-0">
                       <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
-                        {[ext, sizeLabel(x.size)].filter(Boolean).join(" · ")}
+                        {[ext, formatBytes(x.size)].filter(Boolean).join(" · ")}
                       </span>
                       <span className="block truncate font-bold" title={x.name ?? ""}>
                         {x.name ?? `File ${i + 1}`}

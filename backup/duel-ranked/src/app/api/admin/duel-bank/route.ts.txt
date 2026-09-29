@@ -1,0 +1,18 @@
+import { NextResponse } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { adminFromSession, logAdmin } from "@/lib/admin";
+import { fillBank } from "@/lib/duel-bank";
+
+export const maxDuration = 300;
+
+/** Isi bank soal Duel Ranked (±40 soal: dua batch sekaligus). Hanya admin. */
+export const POST = withAuth(async (_req, session) => {
+  const admin = await adminFromSession(session.userId);
+  if (!admin) return jsonError("Tidak ditemukan", 404); // selain admin: seolah rute tidak ada
+  const results = await Promise.allSettled([fillBank(20), fillBank(20)]);
+  const added = results.reduce((n, r) => n + (r.status === "fulfilled" ? r.value : 0), 0);
+  const failed = results.filter((r) => r.status === "rejected").length;
+  if (!added && failed) return jsonError("AI gagal menyusun soal. Coba lagi.", 502);
+  logAdmin(admin._id, "bank-soal", null, `${added} soal baru`);
+  return NextResponse.json({ added });
+});

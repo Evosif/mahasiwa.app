@@ -1,0 +1,71 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Swords } from "lucide-react";
+import { Button, ErrorText } from "@/components/ui";
+import { TierBadge } from "@/components/TierBadge";
+import { api } from "@/lib/fetcher";
+import { tierOf } from "@/lib/duel-rules";
+
+/** Mulai (atau lanjutkan) satu ronde Duel Ranked lalu buka ruangnya. */
+export function useStartRanked() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function start() {
+    setBusy(true);
+    setError("");
+    try {
+      const { id } = await api<{ id: string }>("/api/duels/ranked", { method: "POST" });
+      router.push(`/duel/${id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+  return { start, busy, error };
+}
+
+/** Kartu rank musim ini: lambang tier, bilah RP ke divisi berikutnya, dan tombol "Main Ranked". */
+export function RankCard(p: { rp: number; wins: number; losses: number; draws: number; season: string; daysLeft: number; running: boolean }) {
+  const { start, busy, error } = useStartRanked();
+  const t = tierOf(p.rp);
+  const played = p.wins + p.losses + p.draws;
+  return (
+    <section className="fade-up mb-7 rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <TierBadge rp={p.rp} className="size-16 sm:size-[72px]" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+              Musim {p.season} · {p.daysLeft} hari lagi
+            </p>
+            <p className="mt-0.5 text-[22px] font-bold leading-tight">{t.label}</p>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-raised">
+              <div className="bar-grow h-full rounded-full bg-primary" style={{ width: `${Math.max(t.progress * 100, 3)}%` }} />
+            </div>
+            <p className="mt-1.5 text-[13px] text-muted">
+              <b className="tabular-nums text-ink">{p.rp} RP</b>
+              {t.nextLabel ? ` · ${t.toNext} RP lagi ke ${t.nextLabel}` : " · Tier tertinggi"}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-2 sm:w-[210px]">
+          <Button size="lg" onClick={start} loading={busy} className="w-full">
+            {!busy && <Swords className="size-4" />}
+            {p.running ? "Lanjutkan ronde" : "Main Ranked"}
+          </Button>
+          <p className="text-center text-xs text-muted">
+            {played ? `${p.wins} menang · ${p.losses} kalah${p.draws ? ` · ${p.draws} seri` : ""}` : "5 soal · ±2 menit · lawan setara"}
+          </p>
+        </div>
+      </div>
+      {error && (
+        <div className="mt-4">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
+    </section>
+  );
+}

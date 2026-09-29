@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2, LogOut, Trash2 } from "lucide-react";
+import { Camera, KeyRound, Loader2, LogOut, Trash2 } from "lucide-react";
 import { Button, ErrorText, Input } from "@/components/ui";
 import { api } from "@/lib/fetcher";
 import { Avatar } from "@/components/Avatar";
 import { CampusField } from "@/components/CampusField";
+import { Modal, ModalActions } from "@/components/Modal";
 
 function Field({ id, title, desc, children }: { id: string; title: string; desc: string; children: React.ReactNode }) {
   return (
@@ -20,7 +21,7 @@ function Field({ id, title, desc, children }: { id: string; title: string; desc:
   );
 }
 
-export function ProfileForm({ name, university, universityCode, children }: { name: string; university: string; universityCode: string; children?: React.ReactNode }) {
+export function ProfileForm({ name, university, universityCode, campus, children }: { name: string; university: string; universityCode: string; campus?: { code: string; name: string; province: string; domain?: string }; children?: React.ReactNode }) {
   const router = useRouter();
   const [form, setForm] = useState({ name, university, universityCode });
   const [saving, setSaving] = useState(false);
@@ -51,8 +52,8 @@ export function ProfileForm({ name, university, universityCode, children }: { na
         <Field id="name" title="Nama Panggilan" desc="Nama yang dipakai AI saat menyapamu">
           <Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={40} />
         </Field>
-        <Field id="uni" title="Kampus" desc="Cari nama atau singkatan, lalu pilih dari daftar">
-          <CampusField id="uni" name={form.university} code={form.universityCode} onChange={(university, universityCode) => setForm((current) => ({ ...current, university, universityCode }))} />
+        <Field id="uni" title="Kampus" desc="XP-mu ikut membawa nama kampus di Leaderboard">
+          <CampusField id="uni" name={form.university} code={form.universityCode} campus={campus} onChange={(university, universityCode) => setForm((current) => ({ ...current, university, universityCode }))} />
         </Field>
         {children}
       </div>
@@ -68,6 +69,98 @@ export function ProfileForm({ name, university, universityCode, children }: { na
         </div>
       )}
     </form>
+  );
+}
+
+type PasswordForm = { current: string; next: string; confirm: string };
+
+function PasswordDialog({ email, onClose, onDone }: { email: string; onClose: () => void; onDone: () => void }) {
+  const [form, setForm] = useState<PasswordForm>({ current: "", next: "", confirm: "" });
+  const [show, setShow] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (form.next.length < 8) return setError("Kata sandi baru minimal 8 karakter.");
+    if (form.next !== form.confirm) return setError("Ulangi kata sandi baru dengan sama persis.");
+    setSaving(true);
+    setError("");
+    try {
+      await api("/api/profile/password", { method: "PUT", json: { current: form.current, next: form.next } });
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
+  }
+
+  const field = (key: keyof PasswordForm, label: string, autoComplete: string) => (
+    <div>
+      <label htmlFor={`pw-${key}`} className="mb-1.5 block text-sm font-semibold">{label}</label>
+      <input
+        id={`pw-${key}`}
+        type={show ? "text" : "password"}
+        value={form[key]}
+        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        autoComplete={autoComplete}
+        autoFocus={key === "current"}
+        required
+        maxLength={200}
+        className="h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-primary sm:text-sm"
+      />
+    </div>
+  );
+
+  return (
+    <Modal title="Ubah kata sandi" description="Masukkan kata sandi saat ini, lalu kata sandi baru (minimal 8 karakter)." onClose={onClose} onSubmit={submit} locked={saving}>
+      {/* Untuk pengelola kata sandi browser: akun mana yang kata sandinya diganti */}
+      <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+      <div className="mt-5 space-y-4">
+        {field("current", "Kata sandi saat ini", "current-password")}
+        {field("next", "Kata sandi baru", "new-password")}
+        {field("confirm", "Ulangi kata sandi baru", "new-password")}
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-4 accent-primary" />
+          Tampilkan kata sandi
+        </label>
+      </div>
+      {error && <div className="mt-4"><ErrorText>{error}</ErrorText></div>}
+      <ModalActions onCancel={onClose} disabled={saving}>
+        <Button type="submit" size="lg" loading={saving}>Simpan</Button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+/** Tombol "Ubah kata sandi" di bagian Akun Profil + popupnya. */
+export function PasswordChange({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setDone(false);
+          setOpen(true);
+        }}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-sm font-semibold transition hover:border-primary hover:text-primary"
+      >
+        <KeyRound className="size-4" /> Ubah kata sandi
+      </button>
+      {done && <p role="status" className="mt-2 text-center text-sm text-success sm:text-right">Kata sandi berhasil diganti.</p>}
+      {open && (
+        <PasswordDialog
+          email={email}
+          onClose={() => setOpen(false)}
+          onDone={() => {
+            setOpen(false);
+            setDone(true);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -167,6 +260,108 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
         )}
       </div>
       {error && <p className="max-w-40 text-center text-xs text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** Hapus akun permanen (semua materi, catatan, kartu, kuis, riwayat). Konfirmasi dengan kata sandi + ketik HAPUS. */
+export function DeleteAccount({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api("/api/profile", { method: "DELETE", json: { password } });
+      window.location.replace("/");
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const input =
+    "h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-danger sm:text-sm";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-sm font-semibold text-muted transition hover:border-danger hover:text-danger"
+      >
+        <Trash2 className="size-4" strokeWidth={1.8} /> Hapus akun
+      </button>
+      {open && (
+        <Modal
+          title="Hapus akun permanen?"
+          description="Semua materi, catatan bab, flashcard, kuis, riwayat chat, XP, dan file yang kamu unggah akan dihapus dan tidak bisa dikembalikan."
+          onClose={() => !busy && setOpen(false)}
+          onSubmit={submit}
+          locked={busy}
+          role="alertdialog"
+        >
+          <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+          <div className="mt-5 space-y-4">
+            <div>
+              <label htmlFor="del-pw" className="mb-1.5 block text-sm font-semibold">Kata sandi</label>
+              <input id="del-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={200} autoFocus className={input} />
+            </div>
+            <div>
+              <label htmlFor="del-word" className="mb-1.5 block text-sm font-semibold">
+                Ketik <b className="text-danger">HAPUS</b> untuk konfirmasi
+              </label>
+              <input id="del-word" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" className={input} />
+            </div>
+          </div>
+          <div className="mt-3 empty:hidden">
+            <ErrorText>{error}</ErrorText>
+          </div>
+          <ModalActions onCancel={() => setOpen(false)} disabled={busy}>
+            <Button variant="danger" size="lg" loading={busy} disabled={!password || word.trim().toUpperCase() !== "HAPUS"}>
+              Hapus akun
+            </Button>
+          </ModalActions>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** Saklar "Tampil di Leaderboard" (pilihan privasi pengguna). */
+export function BoardVisibility({ initial }: { initial: boolean }) {
+  const [shown, setShown] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  async function toggle() {
+    const next = !shown;
+    setShown(next);
+    setBusy(true);
+    try {
+      await api("/api/profile/privacy", { method: "PUT", json: { boardOptOut: !next } });
+    } catch {
+      setShown(!next);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex items-center justify-end gap-3">
+      <span className="text-sm text-muted">{shown ? "Tampil" : "Disembunyikan"}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={shown}
+        aria-label="Tampil di Leaderboard"
+        disabled={busy}
+        onClick={toggle}
+        className={`relative flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${shown ? "bg-primary" : "bg-line"}`}
+      >
+        <span className={`size-5 rounded-full bg-card shadow transition-transform ${shown ? "translate-x-5" : ""}`} />
+      </button>
     </div>
   );
 }

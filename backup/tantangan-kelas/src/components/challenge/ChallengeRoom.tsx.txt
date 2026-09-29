@@ -1,0 +1,654 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Clock, Hourglass, Plus, Sparkles, Swords, Target, XCircle } from "lucide-react";
+import { Button, ErrorText, IconChip, Input, Label } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Mascot, type MascotPose } from "@/components/Mascot";
+import { MathText } from "@/components/MathText";
+import { api } from "@/lib/fetcher";
+import { GUEST_NAME_MAX } from "@/lib/duel-rules";
+import { cn, formatNumber } from "@/lib/utils";
+import type { DuelView } from "@/lib/duel";
+import { Board, PlayerAvatar, Review, ShareBox, firstName, letter, soft } from "./ChallengeParts";
+
+type Served = { i: number; question: string; options: string[]; remainingMs: number; rivalMs?: number } | { done: true };
+type Question = Extract<Served, { i: number }>;
+type Feedback = {
+  correct: boolean;
+  timedOut: boolean;
+  points: number;
+  score: number;
+  answerIndex: number;
+  explanation: string;
+  finished: boolean;
+  rival?: { correct: boolean; points: number; score: number }; // hasil rival di soal ini (dibuka setelah aku menjawab)
+};
+
+const primaryLink =
+  "btn-3d inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-on-primary hover:brightness-105 pointer-coarse:h-[46px]";
+
+/**
+ * Ruang tantangan (dipakai di aplikasi `/duel/[id]` dan halaman publik `/tantang/[code]` untuk tamu):
+ * lobi (penantang, bab, skor yang dikejar, nama tamu, bagikan) → hitung mundur → soal satu per satu dengan batas
+ * waktu dari server + pembahasan langsung, sambil berlomba dengan rekaman rival → hasil (peringkat, papan skor,
+ * pembahasan, bagikan, ajakan daftar untuk tamu). Papan skor diperbarui tiap 5 detik selama tantangan berjalan.
+ */
+export function ChallengeRoom({ initial, mode }: { initial: DuelView; mode: "app" | "public" }) {
+  const router = useRouter();
+  const [view, setView] = useState(initial);
+  const [q, setQ] = useState<Question | null>(null);
+  const [left, setLeft] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [fb, setFb] = useState<Feedback | null>(null);
+  const [race, setRace] = useState({ me: 0, rival: 0 });
+  const [marks, setMarks] = useState<Record<number, boolean>>({});
+  const [countdown, setCountdown] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [name, setName] = useState("");
+  const [cancel, setCancel] = useState(false);
+  const deadline = useRef(0);
+  const sent = useRef(-1); // soal yang jawabannya sudah dikirim (cegah kirim ganda saat waktu habis)
+
+  const guest = mode === "public";
+  // HP: layar main menutupi semuanya; di halaman tamu harus di atas header lengket (z-30), di aplikasi di bawah tombol ☰
+  const layer = guest ? "max-sm:z-40" : "max-sm:z-20";
+  const { mine, rival } = view;
+  const rivalName = rival ? firstName(rival.name) : "";
+  const playing = !!q || countdown > 0;
+
+  async function refresh() {
+    try {
+      const fresh = await api<DuelView>(`/api/duels/${view.id}`);
+      setView(fresh);
+      return fresh;
+    } catch {
+      return null;
+    }
+  }
+
+  const poll = useEffectEvent(() => {
+    if (document.visibilityState === "visible") refresh();
+  });
+  useEffect(() => {
+    if (view.status !== "active" || playing) return;
+    const t = setInterval(() => poll(), 5000);
+    return () => clearInterval(t);
+  }, [view.status, playing]);
+
+  async function loadNext() {
+    setError("");
+    try {
+      const r = await api<Served>(`/api/duels/${view.id}/next`, { method: "POST" });
+      setFb(null);
+      setPicked(null);
+      if ("done" in r) {
+        setQ(null);
+        await refresh();
+        return;
+      }
+      sent.current = -1;
+      deadline.current = Date.now() + r.remainingMs;
+      setLeft(r.remainingMs);
+      setQ(r);
+      if (r.i === 0) refresh(); // rival resmi ditetapkan server saat soal pertama
+    } catch (err) {
+      setError((err as Error).message);
+      setQ(null);
+      await refresh();
+    }
+  }
+
+  async function answer(choice: number) {
+    if (!q || picked !== null || sent.current === q.i) return;
+    sent.current = q.i;
+    setPicked(choice);
+    try {
+      const r = await api<Feedback>(`/api/duels/${view.id}/answer`, { json: { i: q.i, choice } });
+      setFb(r);
+      setMarks((m) => ({ ...m, [q.i]: r.correct }));
+      setRace((s) => ({ me: r.score, rival: r.rival?.score ?? s.rival }));
+    } catch {
+      // Sudah terjawab (mis. dua tab): lanjut ke soal yang benar
+      await loadNext();
+    }
+  }
+
+  const onTick = useEffectEvent(() => {
+    const l = Math.max(0, deadline.current - Date.now());
+    setLeft(l);
+    if (l <= 0) answer(-1);
+  });
+  useEffect(() => {
+    if (!q || picked !== null) return;
+    const t = setInterval(() => onTick(), 100);
+    return () => clearInterval(t);
+  }, [q, picked]);
+
+  const onCount = useEffectEvent(() => {
+    if (countdown <= 1) {
+      setCountdown(0);
+      loadNext();
+    } else setCountdown(countdown - 1);
+  });
+  useEffect(() => {
+    if (!countdown) return;
+    const t = setTimeout(() => onCount(), 750);
+    return () => clearTimeout(t);
+  }, [countdown]);
+
+  async function start(e?: React.FormEvent) {
+    e?.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      if (view.role !== "player") await api(`/api/duels/${view.id}/join`, { json: guest ? { name } : {} });
+      const fresh = (await refresh()) ?? view;
+      const resume = !!fresh.mine && fresh.mine.pos > 0;
+      setRace({ me: fresh.mine?.score ?? 0, rival: resume ? (fresh.rival?.score ?? 0) : 0 });
+      if (resume) await loadNext();
+      else setCountdown(3);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rematch() {
+    setBusy(true);
+    setError("");
+    try {
+      const { id } = await api<{ id: string }>("/api/duels", { json: { rematch: view.id } });
+      router.push(`/duel/${id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  function next() {
+    if (fb?.finished) {
+      setQ(null);
+      setFb(null);
+      refresh().then(() => window.scrollTo({ top: 0 }));
+    } else loadNext();
+  }
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (!q || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (fb && e.key === "Enter") {
+      e.preventDefault();
+      next();
+      return;
+    }
+    if (picked !== null) return;
+    const k = e.key.toLowerCase();
+    const n = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+    if (n >= 0 && n < q.options.length) answer(n);
+  });
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
+  /* ---------------- Hitung mundur ---------------- */
+  if (countdown > 0) {
+    return (
+      <div className={cn("grid min-h-[60dvh] place-items-center max-sm:fixed max-sm:inset-0 max-sm:bg-paper", layer)}>
+        <div className="text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted">Siap-siap</p>
+          <p key={countdown} className="pop-in mt-2 text-[88px] font-black leading-none text-primary tabular-nums">
+            {countdown}
+          </p>
+          <p className="mt-3 text-sm text-muted">
+            {view.seconds} detik per soal.{rival ? ` Kejar skor ${rivalName}!` : " Cepat & tepat = poin besar."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- Mengerjakan ---------------- */
+  if (q) {
+    const total = view.seconds * 1000;
+    const pct = Math.max(0, Math.min(100, (left / total) * 100));
+    const urgent = left <= 5000 && !fb;
+    // Rival "sudah jawab" saat waktuku melewati waktu jawabnya (benar/salahnya baru dibuka setelah aku menjawab)
+    const rivalDone = !fb && q.rivalMs !== undefined && total - left >= q.rivalMs;
+    return (
+      // HP: layar penuh tanpa gulir halaman seperti kuis; hanya isi soal yang bisa digeser
+      <div className={cn("mx-auto max-w-2xl max-sm:fixed max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-w-none max-sm:flex-col max-sm:bg-paper", layer)}>
+        <div
+          className={cn(
+            "flex shrink-0 items-center gap-3 rounded-3xl border-2 border-line bg-card p-3 max-sm:m-3 max-sm:rounded-2xl max-sm:p-2.5 sm:mb-4",
+            mode === "app" && "max-sm:ml-[68px]",
+          )}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {mine && <PlayerAvatar person={mine.person} name={mine.name} className="size-9 text-sm max-[380px]:hidden" />}
+            <div className="min-w-0 leading-tight">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Kamu</p>
+              <p className="text-[17px] font-bold tabular-nums text-primary">{formatNumber(race.me)}</p>
+            </div>
+          </div>
+          <div className="w-[34%] max-w-[180px] shrink-0 text-center">
+            <p className="text-[13px] font-bold tabular-nums text-muted">
+              Soal {q.i + 1}/{view.count}
+            </p>
+            <div className="mt-1.5 flex gap-1" aria-hidden>
+              {Array.from({ length: view.count }, (_, j) => (
+                <span
+                  key={j}
+                  className={cn(
+                    "h-1.5 flex-1 rounded-full",
+                    j < q.i || (j === q.i && fb) ? (marks[j] === false ? "bg-danger" : marks[j] ? "bg-success" : "bg-primary") : j === q.i ? "bg-primary/40" : "bg-raised",
+                  )}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
+            {rival && (
+              <>
+                <div className="min-w-0 leading-tight">
+                  <p className={cn("truncate text-[11px] font-semibold uppercase tracking-wider", rivalDone ? "text-primary" : "text-muted")}>
+                    {rivalDone ? "Sudah jawab" : rivalName}
+                  </p>
+                  <p className="text-[17px] font-bold tabular-nums">{formatNumber(race.rival)}</p>
+                </div>
+                <PlayerAvatar person={rival.person} name={rival.name} className="size-9 text-sm max-[380px]:hidden" />
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:px-4 max-sm:pb-4">
+          <div className="mb-4 flex items-center gap-3" role="timer" aria-label={`Sisa waktu ${Math.ceil(left / 1000)} detik`}>
+            <Clock className={cn("size-4 shrink-0", urgent ? "text-danger" : "text-muted")} />
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-raised">
+              <div className={cn("h-full rounded-full transition-[width] duration-100 ease-linear", urgent ? "bg-danger" : "bg-primary")} style={{ width: `${pct}%` }} />
+            </div>
+            <span className={cn("w-7 text-right text-sm font-bold tabular-nums", urgent ? "text-danger" : "text-muted")}>{Math.ceil(left / 1000)}</span>
+          </div>
+
+          <section key={q.i} className="fade-up sm:rounded-3xl sm:border-2 sm:border-line sm:bg-card sm:p-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-primary">Soal {q.i + 1}</p>
+            <p className="mt-2 text-[17px] font-semibold leading-relaxed">
+              <MathText text={q.question} />
+            </p>
+            <div className="mt-4 space-y-2 sm:mt-5">
+              {q.options.map((o, j) => {
+                const state = fb ? (j === fb.answerIndex ? "right" : j === picked ? "wrong" : "idle") : j === picked ? "picked" : "idle";
+                return (
+                  <button
+                    key={j}
+                    type="button"
+                    onClick={() => answer(j)}
+                    disabled={picked !== null}
+                    className={cn(
+                      "flex min-h-[52px] w-full items-center gap-3 rounded-2xl border-2 bg-card px-4 py-3 text-left text-[15px] leading-snug transition-colors disabled:cursor-default",
+                      state === "right" && "border-success bg-success-soft",
+                      state === "wrong" && "border-danger bg-danger-soft",
+                      state === "picked" && "border-primary bg-primary-soft",
+                      state === "idle" && cn("border-line", picked === null ? "hover:border-primary/50" : "opacity-70"),
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "grid size-7 shrink-0 place-items-center rounded-full border-2 border-line text-xs font-bold text-muted",
+                        state === "picked" && "border-primary bg-primary text-on-primary",
+                        state === "right" && "border-success bg-success text-white",
+                        state === "wrong" && "border-danger bg-danger text-white",
+                      )}
+                    >
+                      {letter(j)}
+                    </span>
+                    <span>
+                      <MathText text={o} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {fb && (
+              <div role="status" className={cn("pop-in mt-4 rounded-2xl border-2 p-4", fb.correct ? "border-success/40 bg-success-soft" : "border-danger/30 bg-danger-soft")}>
+                <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 font-bold", fb.correct ? "text-success" : "text-danger")}>
+                  {fb.correct ? <CheckCircle2 className="size-5 shrink-0" /> : <XCircle className="size-5 shrink-0" />}
+                  {fb.correct ? `Tepat! +${formatNumber(fb.points)} poin` : fb.timedOut ? "Waktu habis." : "Belum tepat."}
+                  {!fb.correct && <span className="font-semibold">Jawabannya {letter(fb.answerIndex)}.</span>}
+                </p>
+                {fb.explanation && (
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink">
+                    <MathText text={fb.explanation} />
+                  </p>
+                )}
+                {fb.rival && rival && (
+                  <p className="mt-2 text-[13px] font-semibold text-muted">
+                    {rivalName}: {fb.rival.correct ? `benar, +${formatNumber(fb.rival.points)} poin` : "belum tepat"}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="shrink-0 max-sm:border-t-2 max-sm:border-line max-sm:bg-paper max-sm:p-3 sm:mt-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted max-sm:hidden">{fb ? "Enter = lanjut" : "Tombol 1–4 atau A–D untuk menjawab"}</p>
+            <Button size="lg" onClick={next} disabled={!fb} className="max-sm:flex-1">
+              {!fb ? (
+                "Pilih jawaban"
+              ) : fb.finished ? (
+                "Lihat hasil"
+              ) : (
+                <>
+                  Soal berikutnya <ChevronRight className="size-4" />
+                </>
+              )}
+            </Button>
+          </div>
+          <div className="mt-2 empty:hidden">
+            <ErrorText>{error}</ErrorText>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- Lobi / hasil / sudah berakhir ---------------- */
+  const active = view.status === "active";
+  const finished = !!mine?.finished;
+  const resume = active && !!mine && !finished && mine.pos > 0;
+  const signupHref = `/register?next=${encodeURIComponent(`/duel/${view.id}`)}`;
+  const loginHref = `/login?next=${encodeURIComponent(`/duel/${view.id}`)}`;
+  const inviteText = `Aku bikin tantangan ${view.count} soal "${view.title}" (${view.chapterLabel}) di mahasiswa.app. Siapa paling paham? Main langsung, tanpa daftar:`;
+
+  const heading = (
+    <>
+      <div className="flex items-center gap-3">
+        <PlayerAvatar person={view.creator} name={view.creator.name} className="size-11 text-base" />
+        <div className="min-w-0">
+          <p className="truncate text-[13px] text-muted">
+            {view.isCreator ? (
+              "Tantanganmu"
+            ) : (
+              <>
+                Tantangan dari <b className="font-semibold text-ink">{view.creator.name}</b>
+              </>
+            )}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1 text-[12px] font-semibold text-muted">
+            <Hourglass className="size-3.5" strokeWidth={2} /> {active ? `Berakhir ${view.endsIn}` : "Sudah berakhir"}
+          </p>
+        </div>
+      </div>
+      <h1 className="mt-4 text-[22px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[26px]">{view.title}</h1>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <span className="max-w-full truncate rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary">{view.chapterLabel}</span>
+        <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-muted">{view.count} soal</span>
+        <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-muted">{view.seconds} detik/soal</span>
+      </div>
+    </>
+  );
+
+  const guestCta = guest && (finished || !active || view.role === "full") && (
+    <section className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+      <div className="flex items-start gap-3.5">
+        <IconChip>
+          <Sparkles className="size-5" />
+        </IconChip>
+        <div className="min-w-0">
+          <p className="font-bold leading-snug">{finished ? "Simpan skormu, lalu belajar dari materimu sendiri" : "Belajar dari materimu sendiri"}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            {finished && "Daftar gratis: skor tantangan ini pindah ke akunmu dan dapat XP. "}
+            Unggah PDF, slide, atau foto kuliahmu; AI menyusun catatan per bab, kuis, dan prediksi soal ujian, lalu kamu bisa menantang teman sekelas.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 sm:pl-[58px]">
+        <Link href={signupHref} className={primaryLink}>
+          Daftar gratis
+        </Link>
+        <Link href={loginHref} className={cn(soft, "h-11 rounded-2xl pointer-coarse:h-[46px]")}>
+          Sudah punya akun? Masuk
+        </Link>
+      </div>
+    </section>
+  );
+
+  let hero: React.ReactNode;
+  if (finished && mine) {
+    const r = view.result;
+    const others = (r?.of ?? 1) > 1;
+    const creatorName = firstName(view.creator.name);
+    let pose: MascotPose | null = null;
+    let headline: string;
+    let sub: string;
+    if (r?.vsCreator === "menang") {
+      pose = "champion";
+      headline = `Kamu mengalahkan ${creatorName}!`;
+      sub = `Unggul ${formatNumber(r.gap)} poin dari penantang. Peringkat #${r.rank} dari ${r.of}.`;
+    } else if (r?.vsCreator === "seri") {
+      pose = "shrug";
+      headline = `Seri dengan ${creatorName}!`;
+      sub = `Skor kalian sama persis. Peringkat #${r.rank} dari ${r.of}.`;
+    } else if (r?.vsCreator === "kalah") {
+      pose = "duel-lose";
+      headline = r.gap <= 500 ? "Tipis banget!" : `${creatorName} masih unggul`;
+      sub =
+        r.gap <= 500
+          ? `Cuma kurang ${formatNumber(r.gap)} poin dari ${creatorName}; satu jawaban benar lagi bisa membalikkan hasil.`
+          : `Selisih ${formatNumber(r.gap)} poin. Pahami pembahasannya dulu, skor berikutnya pasti naik.`;
+    } else if (!others) {
+      headline = "Skormu sudah terpasang!";
+      sub = "Sekarang kirim tantangan ini ke grup kelas. Tiap teman yang main akan masuk papan skor.";
+    } else if (r?.rank === 1) {
+      pose = "champion";
+      headline = "Kamu di puncak!";
+      sub = `Unggul ${formatNumber(r.gap)} poin dari peringkat 2.`;
+    } else {
+      headline = `Peringkat #${r?.rank ?? "–"} dari ${r?.of ?? "–"}`;
+      sub = `${view.board[0]?.name ?? "Peringkat 1"} memimpin, selisih ${formatNumber(r?.gap ?? 0)} poin darimu.`;
+    }
+    const good = r?.vsCreator === "menang" || (others && r?.rank === 1);
+    const stats = [
+      { label: "Poin", value: formatNumber(mine.score), tone: "text-primary" },
+      { label: "Benar", value: `${mine.correct}/${view.count}`, tone: "text-ink" },
+      { label: "Peringkat", value: r ? `#${r.rank}` : "–", tone: "text-ink" },
+    ];
+    const resultText = `Aku dapat ${formatNumber(mine.score)} poin (${mine.correct}/${view.count} benar) di tantangan "${view.title}" di mahasiswa.app. Bisa kalahkan?`;
+    hero = (
+      <>
+        <section className="pop-in rounded-3xl border-2 border-line bg-card p-5 text-center sm:p-7">
+          {pose && <Mascot pose={pose} size="lg" className="mx-auto mb-1" />}
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted">{active ? "Hasil tantanganmu" : "Tantangan selesai"}</p>
+          <h1 className={cn("mt-1 text-[24px] font-bold leading-tight sm:text-[28px]", good && "text-primary")}>{headline}</h1>
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">
+            {sub}
+            {r && r.xp > 0 && <b className="font-semibold text-primary"> +{r.xp} XP</b>}
+          </p>
+          <dl className="mx-auto mt-5 grid max-w-md grid-cols-3 rounded-2xl bg-paper py-3">
+            {stats.map((s, k) => (
+              <div key={s.label} className={cn("flex flex-col-reverse items-center gap-0.5", k > 0 && "border-l-2 border-line")}>
+                <dt className="text-[12px] font-semibold text-muted">{s.label}</dt>
+                <dd className={cn("text-xl font-bold tabular-nums", s.tone)}>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 truncate text-[13px] text-muted">
+            {view.title} · {view.chapterLabel}
+          </p>
+          {(view.notesHref || mode === "app") && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {view.notesHref && (
+                <Link href={view.notesHref} className={soft}>
+                  <BookOpen className="size-4" /> Baca catatan babnya
+                </Link>
+              )}
+              {mode === "app" && (
+                <button type="button" onClick={rematch} disabled={busy} className={soft}>
+                  <Plus className="size-4" /> {busy ? "Menyiapkan soal…" : "Buat tantangan baru"}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="mt-3 empty:hidden">
+            <ErrorText>{error}</ErrorText>
+          </div>
+        </section>
+        {active && (
+          <ShareBox
+            code={view.code}
+            text={others ? resultText : inviteText}
+            title={others ? "Pamerkan skormu" : "Kirim ke grup kelas"}
+            hint={others ? "Ajak teman lain ikut; semua masuk papan skor yang sama." : "Satu tautan untuk semua. Teman bisa langsung main tanpa daftar."}
+            className="bg-card"
+          />
+        )}
+      </>
+    );
+  } else if (active && view.role !== "full") {
+    const canJoin = view.role === "join";
+    const label = view.isCreator && !resume ? "Mainkan dulu" : resume ? `Lanjutkan (soal ${mine!.pos + 1}/${view.count})` : "Mulai tantangan";
+    hero = (
+      <>
+        <section className="fade-up rounded-3xl border-2 border-line bg-card p-5 sm:p-7">
+          {heading}
+          {rival?.finished && (
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-paper p-3.5">
+              <PlayerAvatar person={rival.person} name={rival.name} className="size-10 text-sm" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-semibold text-muted">{view.isCreator ? "Skor tertinggi sejauh ini" : "Skor yang harus kamu kalahkan"}</p>
+                <p className="truncate font-bold">
+                  {rival.name} · <span className="tabular-nums text-primary">{formatNumber(rival.score)}</span> <span className="font-semibold text-muted">poin</span>
+                </p>
+              </div>
+              <Target className="size-5 shrink-0 text-primary" />
+            </div>
+          )}
+          <form onSubmit={start} className="mt-5">
+            {guest && canJoin && (
+              <div className="mb-4">
+                <Label htmlFor="nama-tamu">Namamu</Label>
+                <Input
+                  id="nama-tamu"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={GUEST_NAME_MAX}
+                  required
+                  minLength={2}
+                  placeholder="Nama panggilan, misal Rina"
+                  autoComplete="nickname"
+                  className="h-12 rounded-2xl border-2 bg-paper/60"
+                />
+                <p className="mt-1.5 text-xs text-muted">Tanpa daftar. Namamu tampil di papan skor tantangan ini.</p>
+              </div>
+            )}
+            <Button size="lg" loading={busy} className="w-full sm:w-auto sm:min-w-[240px]">
+              {!busy && <Swords className="size-4" />}
+              {label}
+            </Button>
+            <p className="mt-3 text-[13px] leading-relaxed text-muted">
+              {view.isCreator && !resume
+                ? "Pasang skormu dulu supaya teman punya target untuk dikalahkan. Kamu juga boleh mengirim tautannya sekarang."
+                : `Pilihan ganda, ${view.seconds} detik per soal. Benar = 500 poin + bonus cepat hingga 500. Pembahasan muncul tiap soal.`}
+            </p>
+            {guest && canJoin && (
+              <p className="mt-2 text-[13px] text-muted">
+                Sudah punya akun?{" "}
+                <Link href={loginHref} className="font-semibold text-primary hover:underline">
+                  Masuk
+                </Link>{" "}
+                supaya skormu dapat XP.
+              </p>
+            )}
+            <div className="mt-3 empty:hidden">
+              <ErrorText>{error}</ErrorText>
+            </div>
+          </form>
+          {view.canCancel && (
+            <p className="mt-4 border-t-2 border-line pt-3 text-right">
+              <button type="button" onClick={() => setCancel(true)} className="text-[13px] font-semibold text-muted hover:text-danger pointer-coarse:min-h-[44px]">
+                Batalkan tantangan
+              </button>
+            </p>
+          )}
+        </section>
+        {view.isCreator && (
+          <ShareBox code={view.code} text={inviteText} hint="Satu tautan untuk semua. Teman bisa langsung main tanpa daftar." className="bg-card" />
+        )}
+      </>
+    );
+  } else {
+    const leader = view.board.find((b) => b.rank === 1);
+    hero = (
+      <section className="fade-up rounded-3xl border-2 border-line bg-card p-5 sm:p-7">
+        {heading}
+        <p className="mt-5 rounded-2xl bg-paper px-4 py-3 text-sm text-muted">
+          {view.role === "full"
+            ? "Tantangan ini sudah penuh (100 pemain)."
+            : view.status === "expired"
+              ? "Tantangan ini sudah berakhir tanpa lawan."
+              : mine && !finished
+                ? `Tantangan sudah berakhir; kamu berhenti di soal ${mine.pos}/${view.count}.`
+                : "Tantangan ini sudah berakhir."}
+          {leader && view.finished > 1 && (
+            <>
+              {" "}
+              Juaranya <b className="font-semibold text-ink">{leader.name}</b> dengan {formatNumber(leader.score)} poin.
+            </>
+          )}
+        </p>
+        {mode === "app" && (
+          <Link href="/duel" className={cn(primaryLink, "mt-5")}>
+            <Swords className="size-4" /> Buat tantanganmu sendiri
+          </Link>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-[1040px]">
+      {mode === "app" && (
+        <Link href="/duel" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink pointer-coarse:min-h-[44px]">
+          <ChevronLeft className="size-4" /> Tantangan
+        </Link>
+      )}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+        <div className="min-w-0 space-y-4 lg:col-start-1">{hero}</div>
+        <Board
+          rows={view.board}
+          count={view.count}
+          players={view.players}
+          className="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+        />
+        {(guestCta || view.review) && (
+          <div className="min-w-0 space-y-4 lg:col-start-1">
+            {guestCta}
+            {view.review && <Review items={view.review} rivalName={rival ? rivalName : undefined} />}
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={cancel}
+        title="Batalkan tantangan?"
+        message="Tautannya tidak bisa dipakai lagi dan soalnya dihapus dari daftarmu."
+        confirmLabel="Batalkan"
+        onClose={() => setCancel(false)}
+        onConfirm={async () => {
+          await api(`/api/duels/${view.id}`, { method: "DELETE" });
+          router.push("/duel");
+          router.refresh();
+        }}
+      />
+    </div>
+  );
+}

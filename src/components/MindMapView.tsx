@@ -42,7 +42,7 @@ function useCoarsePointer() {
 }
 
 /** Tinggi bingkai peta (juga dipakai tampilan "sedang dibuat"); tidak melebihi layar HP yang dimiringkan. */
-export const MAP_HEIGHT = "h-[62dvh] min-h-[min(360px,80dvh)] sm:h-[min(70dvh,720px)] sm:min-h-[min(460px,80dvh)]";
+const MAP_HEIGHT = "h-[62dvh] min-h-[min(360px,80dvh)] sm:h-[min(70dvh,720px)] sm:min-h-[min(460px,80dvh)]";
 
 /** Ciutkan tingkat terdalam sampai jumlah ujung cabang yang tampil muat di layar (HP lebih sedikit). */
 function initialCollapsed(tree: MindNode, narrow: boolean) {

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AlertCircle, Loader2, Plus, Search, Target, X } from "lucide-react";
 import { Mascot } from "@/components/Mascot";
 import { cn, timeAgo } from "@/lib/utils";
-import { NewPredictionButton, type MaterialOption } from "./NewPrediction";
+import { NewPredictionButton } from "./NewPrediction";
 
 export type PredictionCard = {
   id: string;
@@ -22,7 +22,7 @@ const newPredictionClass =
   "btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6";
 
 /** Kolom cari + daftar koleksi prediksi (atau kotak kosong berisi ajakan membuat prediksi pertama). */
-export function PredictionList({ items, materials }: { items: PredictionCard[]; materials: MaterialOption[] }) {
+export function PredictionList({ items }: { items: PredictionCard[] }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -59,7 +59,7 @@ export function PredictionList({ items, materials }: { items: PredictionCard[]; 
           <p className="mt-1.5 max-w-md text-sm text-muted">
             Unggah soal ujian lama, lalu AI akan memprediksi soal yang mungkin keluar lengkap dengan kunci jawabannya.
           </p>
-          <NewPredictionButton materials={materials} className={cn(newPredictionClass, "mt-6")}>
+          <NewPredictionButton className={cn(newPredictionClass, "mt-6")}>
             <Plus className="size-5" /> Buat Prediksi Pertama
           </NewPredictionButton>
         </div>

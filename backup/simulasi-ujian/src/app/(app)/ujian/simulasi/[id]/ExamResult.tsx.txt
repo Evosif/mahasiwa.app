@@ -1,0 +1,600 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BadgeCheck, BookOpen, CalendarClock, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, Crosshair, Flag, Hourglass, KeyRound, Layers, Lightbulb,
+  MessageCircleQuestion, Plus, RotateCw, TrendingDown, TrendingUp, X,
+} from "lucide-react";
+import { Button, ErrorText, IconChip } from "@/components/ui";
+import { Markdown } from "@/components/Markdown";
+import { MathText } from "@/components/MathText";
+import { ScoreRing } from "@/components/ScoreRing";
+import { api } from "@/lib/fetcher";
+import { ESSAY_OK, LEVEL_LABEL, isAnswered, minutesText, simGrade, type EssayGrade, type SimQuestion, type SimView } from "@/lib/simulation-shared";
+import { cn } from "@/lib/utils";
+import { SimHeader, kicker, useDeleteSimulation } from "./parts";
+
+const letter = (i: number) => String.fromCharCode(65 + i);
+const soft =
+  "inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-line bg-card px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-primary/50 hover:text-primary pointer-coarse:h-11";
+const reading = "[--reading-size:15px] prose-p:my-0 prose-p:leading-relaxed";
+
+type Tone = "primary" | "success" | "info" | "sun" | "danger";
+
+function List({ items, icon, tone }: { items: string[]; icon: React.ReactNode; tone: string }) {
+  return (
+    <ul className="space-y-2">
+      {items.map((t, i) => (
+        <li key={i} className="flex gap-2.5">
+          <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full [&_svg]:size-3", tone)}>{icon}</span>
+          <Markdown className={cn("min-w-0 flex-1 text-ink", reading)}>{t}</Markdown>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Soal pilihan ganda yang salah → flashcard di materi asalnya (pengulangan berjarak), sekali klik. */
+function ToCards({ id, indices }: { id: string; indices: number[] }) {
+  const [state, setState] = useState<"idle" | "busy" | { added: number; skipped: number }>("idle");
+  const [error, setError] = useState("");
+  async function add() {
+    setState("busy");
+    setError("");
+    try {
+      setState(await api<{ added: number; skipped: number }>(`/api/simulations/${id}/cards`, { json: { indices } }));
+    } catch (err) {
+      setError((err as Error).message);
+      setState("idle");
+    }
+  }
+  if (typeof state === "object")
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-success">
+          <CircleCheck className="size-4" />
+          {state.added ? `${state.added} kartu ditambahkan` : "Semua soal ini sudah ada di Flashcards"}
+        </span>
+        <Link href="/flashcard" className="font-semibold text-primary hover:underline">
+          Buka Flashcards
+        </Link>
+      </p>
+    );
+  return (
+    <>
+      <Button variant="secondary" onClick={add} loading={state === "busy"} className="rounded-xl border-2 max-sm:w-full">
+        {state !== "busy" && <Layers className="size-4" />} Masukkan {indices.length} soal ke Flashcards
+      </Button>
+      {error && (
+        <div className="mt-2">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Susun simulasi baru dengan pengaturan yang sama (materi yang masih ada). */
+function Retake({ sim, className }: { sim: SimView; className?: string }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const ids = sim.materials.filter((m) => m.exists).map((m) => m.id);
+  if (!ids.length) return null;
+  async function start() {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await api<{ id: string }>("/api/simulations", { json: { courseId: sim.courseId, materialIds: ids, format: sim.format, minutes: sim.minutes } });
+      router.push(`/ujian/simulasi/${res.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
+    }
+  }
+  return (
+    <div className={className}>
+      <Button onClick={start} loading={loading}>
+        {!loading && <RotateCw className="size-4" />} Susun simulasi baru
+      </Button>
+      {error && (
+        <div className="mt-2">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function askText(q: SimQuestion, a: number | string | null) {
+  if (q.kind === "esai")
+    return `Saya ingin memahami cara menjawab soal esai ini:\n"${q.question}"\n\nJelaskan konsep yang ditanyakan dengan sederhana, lalu cara menyusun jawaban yang bernilai A.`;
+  const key = q.answerIndex ?? 0;
+  const mine = typeof a === "number" ? `${letter(a)}. ${q.options[a] ?? ""}` : "(tidak dijawab)";
+  return `Saya masih bingung dengan soal ini:\n"${q.question}"\nJawaban saya: ${mine}\nJawaban benar: ${letter(key)}. ${q.options[key] ?? ""}\n\nJelaskan dengan sederhana kenapa jawaban yang benar itu tepat dan di mana letak kekeliruan saya.`;
+}
+
+type Spot = { key: string; materialId: string; material: string; chapter: number; title: string; total: number; wrong: number; pgWrong: number; lowEssays: number[] };
+
+/**
+ * Hasil Simulasi Ujian: perkiraan nilai huruf (+ naik/turun dari simulasi sebelumnya), analisis keyakinan (tanda
+ * Ragu-ragu vs benar/salah) & waktu, cara memperbaiki (bab lemah → flashcard → ulangi setelah jeda), lalu pembahasan:
+ * pilihan ganda dengan kunci & alasan, esai dengan nilai rubrik, saran dosen, dan contoh jawaban bernilai A.
+ */
+export function ExamResult({ sim }: { sim: SimView }) {
+  const del = useDeleteSimulation(sim.id);
+  const qs = sim.questions;
+  const ans = sim.answers;
+  const all = qs.map((_, i) => i);
+  const flagged = new Set(sim.flags);
+  const exists = new Set(sim.materials.filter((m) => m.exists).map((m) => m.id));
+  const pgRight = (i: number) => ans[i] === qs[i].answerIndex;
+  const essayScore = (i: number) => sim.grades[i]?.score ?? 0;
+  const needsReview = (i: number) => (qs[i].kind === "pg" ? !pgRight(i) : essayScore(i) < ESSAY_OK);
+  const review = all.filter(needsReview);
+  const [showAll, setShowAll] = useState(review.length === 0);
+  const r = sim.result;
+
+  if (!r) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <SimHeader sim={sim} onDelete={del.ask} />
+        <p className="rounded-3xl border-2 border-line bg-card p-6 text-muted">Hasil simulasi ini belum tersedia.</p>
+        {del.dialog}
+      </div>
+    );
+  }
+
+  const g = simGrade(r.score);
+  const pg = all.filter((i) => qs[i].kind === "pg");
+  const wrongPg = pg.filter((i) => !pgRight(i));
+  const unanswered = all.filter((i) => !isAnswered(qs[i], ans[i]));
+  const usedFlags = sim.flags.length > 0;
+  const sureWrong = wrongPg.filter((i) => !flagged.has(i) && isAnswered(qs[i], ans[i]));
+  const doubtRight = pg.filter((i) => flagged.has(i) && pgRight(i));
+  const multi = new Set(qs.map((q) => q.materialId)).size > 1;
+
+  // Bab yang lemah: pilihan ganda salah atau esai di bawah setara B
+  const spots = new Map<string, Spot>();
+  for (const i of all) {
+    const q = qs[i];
+    if (typeof q.chapter !== "number") continue;
+    const key = `${q.materialId}:${q.chapter}`;
+    const s = spots.get(key) ?? { key, materialId: q.materialId, material: q.material, chapter: q.chapter, title: q.chapterTitle || `Bab ${q.chapter + 1}`, total: 0, wrong: 0, pgWrong: 0, lowEssays: [] };
+    s.total++;
+    if (q.kind === "pg" && !pgRight(i)) {
+      s.wrong++;
+      s.pgWrong++;
+    }
+    if (q.kind === "esai" && essayScore(i) < ESSAY_OK) {
+      s.wrong++;
+      s.lowEssays.push(essayScore(i));
+    }
+    spots.set(key, s);
+  }
+  const weak = [...spots.values()].filter((s) => s.wrong).sort((a, b) => b.wrong / b.total - a.wrong / a.total || b.wrong - a.wrong);
+  const strong = [...spots.values()].filter((s) => !s.wrong);
+
+  // Waktu
+  const limit = sim.minutes * 60;
+  const timeUp = r.usedSec >= limit - 5;
+  const slow = sim.times.reduce((best, t, i) => (t > (sim.times[best] ?? 0) ? i : best), 0);
+  const slowSec = sim.times[slow] ?? 0;
+
+  const insights: { icon: typeof Flag; tone: Tone; title: string; body: string }[] = [];
+  if (usedFlags) {
+    if (sureWrong.length)
+      insights.push({
+        icon: Crosshair,
+        tone: "danger",
+        title: `${sureWrong.length} soal kamu jawab dengan yakin, tapi keliru`,
+        body: "Tanda ada konsep yang tertukar. Bahas ini duluan: kekeliruan yang diyakini justru paling melekat setelah dibetulkan.",
+      });
+    if (doubtRight.length)
+      insights.push({
+        icon: BadgeCheck,
+        tone: "success",
+        title: `${doubtRight.length} soal yang kamu ragukan ternyata benar`,
+        body: "Kamu lebih paham dari yang kamu kira. Percayai penalaranmu saat ujian.",
+      });
+    if (!sureWrong.length && !doubtRight.length)
+      insights.push({ icon: BadgeCheck, tone: "success", title: "Keyakinanmu tepat", body: "Yang kamu yakini memang benar; yang kamu ragukan memang perlu dipelajari lagi." });
+  } else if (pg.length) {
+    insights.push({
+      icon: Flag,
+      tone: "info",
+      title: "Kamu tidak menandai Ragu-ragu",
+      body: "Lain kali tandai soal yang tidak kamu yakini, supaya kelihatan mana yang benar-benar paham dan mana yang kebetulan benar.",
+    });
+  }
+  if (timeUp && unanswered.length) {
+    insights.push({
+      icon: Hourglass,
+      tone: "sun",
+      title: `Waktu habis, ${unanswered.length} soal belum dijawab`,
+      body: "Latih kecepatan: kerjakan yang kamu yakini dulu, lalu bagi sisa waktu untuk esai.",
+    });
+  } else {
+    insights.push({
+      icon: Hourglass,
+      tone: "info",
+      title: `Waktu terpakai ${minutesText(r.usedSec)} dari ${sim.minutes} menit`,
+      body:
+        slowSec >= 180
+          ? `Paling lama di Soal ${slow + 1} (${qs[slow]?.kind === "esai" ? "esai" : "pilihan ganda"}), ${minutesText(slowSec)}.`
+          : r.usedSec < limit * 0.5 && r.score < 70
+            ? "Kamu selesai jauh sebelum waktu habis. Lain kali pakai sisa waktu untuk memeriksa soal yang ragu-ragu."
+            : "Ritmemu sudah pas.",
+    });
+    if (unanswered.length)
+      insights.push({
+        icon: CircleDashed,
+        tone: "danger",
+        title: `${unanswered.length} soal tidak dijawab`,
+        body: "Jawaban kosong pasti bernilai 0. Saat ujian, tulis apa yang kamu tahu; nilai sebagian tetap berharga.",
+      });
+  }
+
+  const trend = sim.prevScore === null ? null : r.score - sim.prevScore;
+  const stats = [
+    ...(r.pgTotal ? [{ label: "Pilihan ganda", value: `${r.pgCorrect}/${r.pgTotal}` }] : []),
+    ...(r.essayCount ? [{ label: r.essayCount > 1 ? "Rata-rata esai" : "Nilai esai", value: String(r.essayAvg ?? 0) }] : []),
+    { label: "Waktu", value: minutesText(r.usedSec) },
+  ];
+  const cardable = wrongPg.filter((i) => exists.has(qs[i].materialId));
+
+  const steps: { title: string; body?: string; action?: React.ReactNode }[] = [];
+  if (review.length)
+    steps.push({
+      title: "Bahas yang keliru",
+      body: usedFlags && sureWrong.length ? `Mulai dari ${sureWrong.length} soal yang kamu yakini tapi keliru.` : "Cari tahu kenapa jawabanmu keliru, bukan hanya apa jawaban yang benar.",
+      action: (
+        <a href="#pembahasan" className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline pointer-coarse:min-h-[44px]">
+          Lihat pembahasan {review.length} soal <ChevronDown className="size-4" />
+        </a>
+      ),
+    });
+  if (weak.length)
+    steps.push({
+      title: "Perkuat bab yang lemah",
+      body: "Baca ulang, lalu jelaskan dengan kata-katamu sendiri di akhir bab.",
+      action: (
+        <>
+          <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
+            {weak.slice(0, 6).map((s) => {
+              const detail = [s.pgWrong ? `${s.pgWrong} salah` : "", ...s.lowEssays.map((e) => `esai ${e}`)].filter(Boolean).join(" · ");
+              const body = (
+                <>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-raised text-xs font-bold text-muted group-hover:bg-card">{s.chapter + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold group-hover:text-primary">{s.title}</span>
+                    {multi && <span className="block truncate text-[12px] text-muted">{s.material}</span>}
+                  </span>
+                  <span className="shrink-0 text-[12px] font-semibold text-danger">{detail}</span>
+                </>
+              );
+              return (
+                <li key={s.key}>
+                  {exists.has(s.materialId) ? (
+                    <Link href={`/materi/${s.materialId}/bab/${s.chapter + 1}`} className="group flex min-h-[52px] items-center gap-3 px-3 py-2 transition-colors hover:bg-raised">
+                      {body}
+                      <ChevronRight className="size-4 shrink-0 text-muted" />
+                    </Link>
+                  ) : (
+                    <div className="flex min-h-[52px] items-center gap-3 px-3 py-2">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {weak.length > 6 && <p className="mt-2 text-[13px] text-muted">+{weak.length - 6} bab lain ada di pembahasan.</p>}
+          {strong.length > 0 && (
+            <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted">
+              <CircleCheck className="size-4 shrink-0 text-success" /> {strong.length} bab lain sudah kuat
+            </p>
+          )}
+        </>
+      ),
+    });
+  if (cardable.length)
+    steps.push({
+      title: "Jadwalkan pengulangan",
+      body: "Soal pilihan ganda yang salah dijadikan flashcard di materinya, lalu muncul lagi tepat sebelum kamu lupa.",
+      action: <ToCards id={sim.id} indices={cardable} />,
+    });
+
+  const shown = showAll ? all : review;
+  const date = new Date(sim.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <SimHeader sim={sim} onDelete={del.ask} />
+      <div className="space-y-4">
+        {/* Nilai */}
+        <section className="pop-in rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+          <p className={kicker}>Hasil simulasi · {date}</p>
+          <div className="mt-3 flex items-center gap-4 sm:gap-5">
+            <ScoreRing score={r.score} size={92} label={g.letter} labelClassName="text-[32px] leading-none" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-muted">Perkiraan nilai</p>
+              <p className="mt-0.5 text-[28px] font-bold leading-none tabular-nums">
+                {r.score}
+                <span className="text-base font-semibold text-muted">/100</span>
+              </p>
+              <h2 className={cn("mt-1.5 text-lg font-bold leading-tight", g.tone)}>{g.label}</h2>
+            </div>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{g.note}</p>
+          {(trend !== null || sim.xp > 0) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {trend !== null && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold",
+                    trend > 0 ? "bg-success-soft text-success" : trend < 0 ? "bg-danger-soft text-danger" : "bg-raised text-muted",
+                  )}
+                >
+                  {trend > 0 ? <TrendingUp className="size-4" /> : trend < 0 ? <TrendingDown className="size-4" /> : null}
+                  {trend > 0 ? `Naik ${trend} poin` : trend < 0 ? `Turun ${-trend} poin` : "Sama"} dari simulasi sebelumnya
+                </span>
+              )}
+              {sim.xp > 0 && <span className="rounded-full bg-sun-soft px-3 py-1 text-[12.5px] font-bold text-sun">+{sim.xp} XP</span>}
+            </div>
+          )}
+          <dl className={cn("mt-5 grid rounded-2xl bg-paper py-3", stats.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+            {stats.map((s, k) => (
+              <div key={s.label} className={cn("flex flex-col-reverse items-center gap-0.5 px-1 text-center", k > 0 && "border-l-2 border-line")}>
+                <dt className="text-[12px] font-semibold text-muted">{s.label}</dt>
+                <dd className="text-xl font-bold tabular-nums">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Analisis */}
+        <section aria-labelledby="analisis" className="rounded-3xl border-2 border-line bg-card px-5 py-2 sm:px-6">
+          <h2 id="analisis" className={`${kicker} pt-3`}>
+            Analisis
+          </h2>
+          <ul className="divide-y-2 divide-line">
+            {insights.map((x) => (
+              <li key={x.title} className="flex gap-3.5 py-3.5">
+                <IconChip tone={x.tone} className="size-10">
+                  <x.icon className="size-5" strokeWidth={1.8} />
+                </IconChip>
+                <div className="min-w-0 pt-0.5">
+                  <p className="font-semibold leading-snug">{x.title}</p>
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{x.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Cara memperbaikinya */}
+        <section aria-labelledby="perbaiki" className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+          <h2 id="perbaiki" className="font-bold">
+            {steps.length ? "Cara memperbaikinya" : "Semua jawabanmu kuat"}
+          </h2>
+          {steps.length > 0 && (
+            <ol className="mt-4">
+              {steps.map((s, k) => (
+                <li key={s.title} className="relative flex gap-3.5 pb-6 last:pb-0">
+                  {k < steps.length - 1 && <span aria-hidden className="absolute bottom-1.5 left-[13px] top-9 w-0.5 rounded-full bg-line" />}
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-bold text-primary">{k + 1}</span>
+                  <div className="min-w-0 flex-1 pt-[3px]">
+                    <p className="font-semibold leading-snug">{s.title}</p>
+                    {s.body && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{s.body}</p>}
+                    {s.action && <div className="mt-2.5">{s.action}</div>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className={cn("flex gap-3 rounded-2xl bg-paper p-3.5", steps.length ? "mt-6" : "mt-3")}>
+            <CalendarClock className="mt-0.5 size-5 shrink-0 text-info" />
+            <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-muted">
+              <p>
+                <span className="font-semibold text-ink">Ulangi simulasi 2–3 hari lagi.</span> Soalnya baru, jadi kelihatan apakah kamu benar-benar paham,
+                bukan ingat soal yang sama.
+              </p>
+              <Retake sim={sim} className="mt-3" />
+            </div>
+          </div>
+        </section>
+
+        {/* Pembahasan */}
+        <div id="pembahasan" className="flex scroll-mt-20 flex-wrap items-center justify-between gap-3 pt-3">
+          <h2 className="font-bold">Pembahasan</h2>
+          {review.length > 0 && review.length < all.length && (
+            <div role="radiogroup" aria-label="Tampilkan pembahasan" className="flex rounded-full border-2 border-line bg-card p-1 dark:bg-raised">
+              {[
+                { v: false, label: `Perlu dibahas (${review.length})` },
+                { v: true, label: `Semua (${all.length})` },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={showAll === o.v}
+                  onClick={() => setShowAll(o.v)}
+                  className={cn(
+                    "h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors pointer-coarse:h-10",
+                    showAll === o.v ? "bg-raised text-ink dark:bg-paper" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {shown.map((i) => (
+          <Review
+            key={i}
+            n={i + 1}
+            q={qs[i]}
+            a={ans[i]}
+            grade={sim.grades[i] ?? null}
+            doubt={flagged.has(i)}
+            sureWrong={usedFlags && sureWrong.includes(i)}
+            exists={exists.has(qs[i].materialId)}
+          />
+        ))}
+      </div>
+      {del.dialog}
+    </div>
+  );
+}
+
+function Review({
+  n,
+  q,
+  a,
+  grade,
+  doubt,
+  sureWrong,
+  exists,
+}: {
+  n: number;
+  q: SimQuestion;
+  a: number | string | null;
+  grade: EssayGrade | null;
+  doubt: boolean;
+  sureWrong: boolean;
+  exists: boolean;
+}) {
+  const key = q.answerIndex ?? -1;
+  const ok = q.kind === "pg" ? a === key : (grade?.score ?? 0) >= ESSAY_OK;
+  const hasChapter = typeof q.chapter === "number";
+  const source = [q.material, q.chapterTitle].filter(Boolean).join(" · ");
+  const links = exists && (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {hasChapter && (
+        <Link href={`/materi/${q.materialId}/bab/${q.chapter! + 1}`} className={soft}>
+          <BookOpen className="size-4" /> Baca Bab {q.chapter! + 1}
+        </Link>
+      )}
+      <Link href={`/materi/${q.materialId}/tutor?tanya=${encodeURIComponent(askText(q, a))}`} className={soft}>
+        <MessageCircleQuestion className="size-4" /> {ok ? "Tanya AI" : "Masih bingung? Tanya AI"}
+      </Link>
+    </div>
+  );
+
+  return (
+    <article className="rounded-3xl border-2 border-line bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          aria-hidden
+          className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold", ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}
+        >
+          {ok ? <Check className="size-4" strokeWidth={3} /> : <X className="size-4" strokeWidth={3} />}
+        </span>
+        <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-muted">
+          Soal {n} · {q.kind === "pg" ? "Pilihan ganda" : "Esai"}
+          {q.kind === "esai" && q.level && LEVEL_LABEL[q.level] && <> · {LEVEL_LABEL[q.level]}</>}
+          <span className="sr-only">, {ok ? "benar" : "perlu dibahas"}</span>
+        </p>
+        {sureWrong && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-[11.5px] font-bold text-danger">Yakin tapi keliru</span>}
+        {doubt && <span className="rounded-full bg-sun-soft px-2.5 py-0.5 text-[11.5px] font-bold text-sun">Ragu-ragu</span>}
+      </div>
+      {source && <p className="mt-1.5 truncate text-[12.5px] text-muted">{source}</p>}
+      <div className="mt-2.5 font-semibold leading-relaxed">
+        <MathText text={q.question} />
+      </div>
+
+      {q.kind === "pg" ? (
+        <>
+          <div className="mt-3 space-y-2 text-sm">
+            <div className={cn("rounded-xl border-2 px-3 py-2", ok ? "border-success/40 bg-success-soft" : "border-danger/30 bg-danger-soft")}>
+              <span className="block text-[11.5px] font-semibold text-muted">Jawabanmu</span>
+              <span className={cn("font-semibold", ok ? "text-success" : "text-danger")}>
+                {typeof a === "number" ? (
+                  <>
+                    {letter(a)}. <MathText text={q.options[a] ?? ""} />
+                  </>
+                ) : (
+                  "(tidak dijawab)"
+                )}
+              </span>
+            </div>
+            {!ok && key >= 0 && (
+              <div className="rounded-xl border-2 border-success/40 bg-success-soft px-3 py-2">
+                <span className="block text-[11.5px] font-semibold text-muted">Jawaban benar</span>
+                <span className="font-semibold text-success">
+                  {letter(key)}. <MathText text={q.options[key] ?? ""} />
+                </span>
+              </div>
+            )}
+          </div>
+          {q.explanation && (
+            <div className="mt-3 text-sm leading-relaxed">
+              <MathText text={q.explanation} />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="mt-3 rounded-xl bg-raised/60 px-3 py-2.5 text-sm">
+            <span className="block text-[11.5px] font-semibold text-muted">Jawabanmu</span>
+            {typeof a === "string" && a.trim() ? <p className="mt-0.5 whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">{a}</p> : <p className="text-muted">(tidak dijawab)</p>}
+          </div>
+          {grade ? (
+            <div className="mt-4 space-y-4">
+              <div className="flex items-center gap-4 rounded-2xl bg-raised/60 p-4">
+                <ScoreRing score={grade.score} size={60} />
+                <div className="min-w-0">
+                  <p className="font-bold">{grade.score >= 55 ? `Setara nilai ${simGrade(grade.score).letter}` : "Belum lulus, yuk perbaiki"}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-muted">{grade.summary}</p>
+                </div>
+              </div>
+              {grade.covered.length > 0 && (
+                <div>
+                  <p className="mb-2 text-sm font-bold">Sudah kamu bahas</p>
+                  <List items={grade.covered} icon={<Check strokeWidth={3} />} tone="bg-success-soft text-success" />
+                </div>
+              )}
+              {grade.missing.length > 0 && (
+                <div>
+                  <p className="mb-2 text-sm font-bold">Belum dibahas / perlu diperbaiki</p>
+                  <List items={grade.missing} icon={<Plus strokeWidth={3} />} tone="bg-sun-soft text-sun" />
+                </div>
+              )}
+              {grade.tip && (
+                <div className="flex gap-3 rounded-2xl bg-info-soft p-4">
+                  <Lightbulb className="mt-0.5 size-5 shrink-0 text-info" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-info">Saran dosen supaya nilaimu naik</p>
+                    <Markdown className={cn("mt-0.5 text-ink", reading)}>{grade.tip}</Markdown>
+                  </div>
+                </div>
+              )}
+              {(grade.ideal || (q.points?.length ?? 0) > 0) && (
+                <details className="group rounded-2xl border-2 border-line">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold pointer-coarse:min-h-[48px] [&::-webkit-details-marker]:hidden">
+                    <KeyRound className="size-4 text-primary" /> Contoh jawaban bernilai A
+                    <ChevronDown className="ml-auto size-4 text-muted transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="space-y-4 border-t-2 border-line px-4 py-3.5">
+                    {grade.ideal && <Markdown className={reading}>{grade.ideal}</Markdown>}
+                    {q.points && q.points.length > 0 && (
+                      <div>
+                        <p className="mb-2 text-xs font-bold uppercase tracking-[0.05em] text-muted">Poin yang dicari dosen</p>
+                        <List items={q.points} icon={<Check strokeWidth={3} />} tone="bg-raised text-muted" />
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-muted">Esai ini belum dinilai.</p>
+          )}
+        </>
+      )}
+      {(!ok || q.kind === "esai") && links}
+    </article>
+  );
+}

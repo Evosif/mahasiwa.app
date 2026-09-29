@@ -1,7 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { Event } from "@/models/Event";
-import { todayWIB } from "./xp";
+import { todayWIB } from "./date";
 
 /**
  * Catat satu kejadian pemakaian (dijumlah per pengguna per hari). Tidak ditunggu dan tidak pernah menggagalkan

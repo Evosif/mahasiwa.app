@@ -1,0 +1,444 @@
+import "server-only";
+import { Types } from "mongoose";
+import { connectDB } from "./db";
+import { isReadable, splitChapters, type Chapter } from "./chapters";
+import { examEssays, generateQuiz, gradeExamEssay, mapLimit, userProfilePrompt } from "./study";
+import { startOfDayWIB } from "./date";
+import { track } from "./track";
+import { shuffle } from "./utils";
+import { awardXp, XP } from "./xp";
+import { simPlan, type EssayGrade, type SimAnswer, type SimFormat, type SimQuestion, type SimResult, type SimStatus, type SimView } from "./simulation-shared";
+import { Material } from "@/models/Material";
+import { Simulation } from "@/models/Simulation";
+
+/**
+ * Simulasi Ujian per mata kuliah: ujian latihan bertimer dari catatan bab beberapa materi sekaligus (interleaving),
+ * bentuk soal mengikuti ujian kampusnya (pilihan ganda + esai), tanpa umpan balik selama ujian seperti ujian sungguhan,
+ * lalu dinilai: pilihan ganda otomatis, esai oleh "dosen AI" dengan rubrik. Hasilnya perkiraan nilai huruf, bab yang
+ * lemah, kalibrasi keyakinan (tanda Ragu-ragu), dan pemakaian waktu.
+ */
+
+export type SimDoc = {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  courseId: Types.ObjectId;
+  label?: string;
+  format?: SimFormat;
+  minutes?: number;
+  materials?: { id: Types.ObjectId; title: string }[];
+  status: SimStatus;
+  progress?: { done?: number; total?: number };
+  error?: string | null;
+  questions?: SimQuestion[];
+  answers?: SimAnswer[];
+  flags?: number[];
+  times?: number[];
+  startedAt?: Date | null;
+  submittedAt?: Date | null;
+  grades?: (EssayGrade | null)[];
+  result?: SimResult | null;
+  xp?: number;
+  xpAwardedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export const MAX_SIM_MATERIALS = 10;
+/** Jawaban yang tiba sedikit setelah waktu habis (jaringan lambat) tetap diterima. */
+export const GRACE_MS = 2 * 60_000;
+export const MAX_ESSAY_CHARS = 8000;
+/** Proses AI yang tidak memberi kabar selama ini dianggap macet (server dimulai ulang, dll.) dan boleh diulang. */
+const STALE_MS = 10 * 60_000;
+/** Soal pilihan ganda per panggilan AI; lebih dari ini dibagi ke kelompok bab berbeda supaya tidak kembar. */
+const PG_PER_CALL = 12;
+/** Simulasi per hari yang memberi XP. */
+const DAILY_SIM_XP = 3;
+
+export const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
+
+export async function findSimulation(id: string, userId: string | Types.ObjectId) {
+  return (await Simulation.collection.findOne({ _id: oid(id), userId: oid(userId) })) as SimDoc | null;
+}
+
+export const deadlineOf = (sim: Pick<SimDoc, "startedAt" | "minutes">) => (sim.startedAt ? sim.startedAt.getTime() + (sim.minutes ?? 60) * 60_000 : null);
+
+export const isStale = (sim: Pick<SimDoc, "status" | "updatedAt">) =>
+  (sim.status === "generating" || sim.status === "grading") && Date.now() - (sim.updatedAt?.getTime() ?? 0) > STALE_MS;
+
+/** Bagi `total` sebanding `weights` (sisa pembulatan ke pecahan terbesar). */
+function distribute(total: number, weights: number[]) {
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  const raw = weights.map((w) => (total * w) / sum);
+  const out = raw.map(Math.floor);
+  let left = total - out.reduce((a, b) => a + b, 0);
+  for (const i of raw.map((_, i) => i).sort((a, b) => raw[b] - Math.floor(raw[b]) - (raw[a] - Math.floor(raw[a])))) {
+    if (left-- <= 0) break;
+    out[i]++;
+  }
+  return out;
+}
+
+/** Seperti `distribute`, tapi tiap materi kebagian minimal satu soal bila jumlahnya cukup (semua materi teruji). */
+function spread(total: number, weights: number[]) {
+  const out = distribute(total, weights);
+  if (total < weights.length) return out;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] > 0) continue;
+    const donor = out.indexOf(Math.max(...out));
+    out[donor]--;
+    out[i]++;
+  }
+  return out;
+}
+
+/** Potong daftar bab jadi `parts` kelompok berurutan yang tidak kosong (daftar kosong = satu kelompok kosong = semua bab). */
+function chunk<T>(list: T[], parts: number) {
+  if (!list.length) return [list];
+  const n = Math.max(1, Math.min(parts, list.length));
+  return Array.from({ length: n }, (_, i) => list.slice(Math.floor((i * list.length) / n), Math.floor(((i + 1) * list.length) / n)));
+}
+
+type Mat = { id: string; title: string; chapters: Chapter[]; readable: number[] };
+type Task = { kind: "pg" | "esai"; m: Mat; count: number; chapters: number[] };
+
+async function pgQuestions(t: Task, userId: string): Promise<SimQuestion[]> {
+  const qs = await generateQuiz(t.m.id, { count: t.count, difficulty: "sedang", type: "pg", chapters: t.chapters }, userId);
+  return qs
+    .filter((q) => q.options.length === 4)
+    .map((q) => ({
+      kind: "pg",
+      question: q.question,
+      options: q.options,
+      answerIndex: q.answerIndex,
+      explanation: q.explanation,
+      materialId: t.m.id,
+      material: t.m.title,
+      ...(typeof q.chapter === "number" && t.m.chapters[q.chapter] ? { chapter: q.chapter, chapterTitle: t.m.chapters[q.chapter].title } : {}),
+    }));
+}
+
+async function essayQuestions(t: Task, userId: string): Promise<SimQuestion[]> {
+  const items = await examEssays(t.m.id, userId, t.count, t.chapters);
+  return items.map((e) => ({
+    kind: "esai",
+    question: e.question,
+    options: [],
+    level: e.level,
+    points: e.points,
+    outline: e.outline,
+    materialId: t.m.id,
+    material: t.m.title,
+    ...(typeof e.chapter === "number" && e.chapter >= 0 && e.chapterTitle ? { chapter: e.chapter, chapterTitle: e.chapterTitle } : {}),
+  }));
+}
+
+/**
+ * Susun soal (dijalankan di latar lewat `after`). Jumlah soal dibagi ke materi sebanding banyak babnya, pilihan ganda
+ * diacak lintas materi (interleaving), esai di bagian akhir seperti lembar ujian. Sebagian gagal tetap lanjut asal
+ * minimal separuh soal jadi.
+ */
+export async function buildSimulation(simId: string) {
+  await connectDB();
+  const sim = (await Simulation.collection.findOne({ _id: oid(simId) })) as SimDoc | null;
+  if (!sim || sim.status !== "generating") return;
+  const userId = String(sim.userId);
+  try {
+    const ids = (sim.materials ?? []).map((m) => String(m.id));
+    const docs = await Material.find({ _id: { $in: ids }, userId: sim.userId, status: "ready" }).select("title summary").lean();
+    const mats: Mat[] = ids.flatMap((id) => {
+      const m = docs.find((d) => String(d._id) === id);
+      if (!m) return [];
+      const chapters = splitChapters(m.summary ?? "").chapters;
+      return [{ id, title: m.title, chapters, readable: chapters.flatMap((c, i) => (isReadable(c) ? [i] : [])) }];
+    });
+    if (!mats.length) throw new Error("Materi simulasi tidak ditemukan atau belum siap.");
+
+    const plan = simPlan(sim.format ?? "campuran", sim.minutes ?? 60);
+    const weights = mats.map((m) => Math.max(1, m.readable.length));
+    const pgPer = spread(plan.pg, weights);
+    const essayPer = distribute(plan.essay, weights);
+    const tasks: Task[] = [];
+    mats.forEach((m, i) => {
+      if (pgPer[i] > 0) {
+        const groups = chunk(m.readable, Math.ceil(pgPer[i] / PG_PER_CALL));
+        const counts = distribute(pgPer[i], groups.map((g) => Math.max(1, g.length)));
+        groups.forEach((g, k) => counts[k] > 0 && tasks.push({ kind: "pg", m, count: counts[k], chapters: g }));
+      }
+      if (essayPer[i] > 0) tasks.push({ kind: "esai", m, count: essayPer[i], chapters: m.readable });
+    });
+
+    let done = 0;
+    const report = () =>
+      Simulation.collection.updateOne({ _id: sim._id }, { $set: { progress: { done, total: tasks.length }, updatedAt: new Date() } }).catch(() => {});
+    await report();
+    const parts = await mapLimit(tasks, 3, async (t) => {
+      try {
+        return t.kind === "pg" ? await pgQuestions(t, userId) : await essayQuestions(t, userId);
+      } catch (err) {
+        console.error("[simulasi] gagal menyusun soal", t.kind, t.m.title, err instanceof Error ? err.message : err);
+        return [];
+      } finally {
+        done++;
+        await report();
+      }
+    });
+
+    const all = parts.flat();
+    const questions = [...shuffle(all.filter((q) => q.kind === "pg")), ...all.filter((q) => q.kind === "esai")];
+    if (questions.length < Math.ceil((plan.pg + plan.essay) / 2)) throw new Error("AI gagal menyusun cukup soal. Coba lagi sebentar lagi.");
+    await Simulation.collection.updateOne(
+      { _id: sim._id, status: "generating" },
+      {
+        $set: { status: "ready", questions, answers: questions.map(() => null), flags: [], times: questions.map(() => 0), updatedAt: new Date() },
+        $unset: { error: "" },
+      },
+    );
+  } catch (err) {
+    console.error("[simulasi]", err);
+    await Simulation.collection
+      .updateOne({ _id: sim._id }, { $set: { status: "error", error: err instanceof Error ? err.message : String(err), updatedAt: new Date() } })
+      .catch(() => {});
+  }
+}
+
+/** Jawaban, tanda Ragu-ragu, dan waktu per soal dari browser, divalidasi terhadap soal. */
+export function cleanProgress(body: unknown, questions: SimQuestion[]) {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const n = questions.length;
+  const out: { answers?: SimAnswer[]; flags?: number[]; times?: number[] } = {};
+  if (Array.isArray(b.answers) && b.answers.length === n) {
+    const raw = b.answers as unknown[];
+    out.answers = questions.map((q, i) => {
+      const a = raw[i];
+      if (q.kind === "pg") return typeof a === "number" && Number.isInteger(a) && a >= 0 && a < (q.options?.length ?? 0) ? a : null;
+      return typeof a === "string" ? a.slice(0, MAX_ESSAY_CHARS) : null;
+    });
+  }
+  if (Array.isArray(b.flags)) {
+    out.flags = [...new Set((b.flags as unknown[]).filter((i): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < n))];
+  }
+  if (Array.isArray(b.times) && b.times.length === n) {
+    out.times = (b.times as unknown[]).map((t) => Math.min(Math.max(0, Math.round(Number(t) || 0)), 6 * 3600));
+  }
+  return out;
+}
+
+function computeResult(sim: SimDoc, grades: (EssayGrade | null)[]): SimResult {
+  const qs = sim.questions ?? [];
+  const answers = sim.answers ?? [];
+  const pg = qs.flatMap((q, i) => (q.kind === "pg" ? [i] : []));
+  const essays = qs.flatMap((q, i) => (q.kind === "esai" ? [i] : []));
+  const pgCorrect = pg.filter((i) => answers[i] === qs[i].answerIndex).length;
+  const essayAvg = essays.length ? Math.round(essays.reduce((a, i) => a + (grades[i]?.score ?? 0), 0) / essays.length) : null;
+  const pgPct = pg.length ? (pgCorrect / pg.length) * 100 : null;
+  // Campuran: bagian pilihan ganda & esai masing-masing 50%, seperti bobot umum lembar UTS/UAS
+  const score = Math.round(pgPct !== null && essayAvg !== null ? pgPct * 0.5 + essayAvg * 0.5 : (pgPct ?? essayAvg ?? 0));
+  const start = sim.startedAt?.getTime() ?? 0;
+  const end = sim.submittedAt?.getTime() ?? Date.now();
+  const usedSec = Math.min((sim.minutes ?? 60) * 60, Math.max(0, Math.round((end - start) / 1000)));
+  return { score, pgCorrect, pgTotal: pg.length, essayAvg, essayCount: essays.length, usedSec };
+}
+
+/** XP sebanding nilai (maks. XP.simulation), sekali per simulasi, maks. DAILY_SIM_XP simulasi per hari. */
+async function awardSimulationXp(id: Types.ObjectId, userId: string, score: number) {
+  const xp = Math.round((score / 100) * XP.simulation);
+  if (xp <= 0) return;
+  const today = await Simulation.collection.countDocuments({ userId: oid(userId), xpAwardedAt: { $gte: startOfDayWIB() } });
+  if (today >= DAILY_SIM_XP) return;
+  const res = await Simulation.collection.updateOne({ _id: id, xpAwardedAt: { $exists: false } }, { $set: { xpAwardedAt: new Date(), xp } });
+  if (res.modifiedCount === 1) await awardXp(userId, xp);
+}
+
+/**
+ * Nilai simulasi yang sudah dikumpulkan: pilihan ganda langsung, esai oleh dosen AI (DeepSeek; 3 sekaligus, tiap esai
+ * dicoba 2×). Esai yang sudah dinilai tidak dinilai ulang, jadi aman dipanggil lagi bila ada yang gagal.
+ */
+export async function gradeSimulation(simId: string) {
+  await connectDB();
+  const sim = (await Simulation.collection.findOne({ _id: oid(simId) })) as SimDoc | null;
+  if (!sim || sim.status !== "grading") return;
+  const questions = sim.questions ?? [];
+  const answers = sim.answers ?? [];
+  const grades: (EssayGrade | null)[] = questions.map((_, i) => sim.grades?.[i] ?? null);
+  const pending = questions.flatMap((q, i) => (q.kind === "esai" && !grades[i] ? [i] : []));
+  let failed = 0;
+
+  if (pending.length) {
+    const profile = await userProfilePrompt(String(sim.userId));
+    const ids = [...new Set(pending.map((i) => questions[i].materialId))];
+    const mats = await Material.find({ _id: { $in: ids }, userId: sim.userId }).select("summary").lean();
+    const chaptersOf = new Map(mats.map((m) => [String(m._id), splitChapters(m.summary ?? "").chapters]));
+    await mapLimit(pending, 3, async (i) => {
+      const q = questions[i];
+      const chapters = chaptersOf.get(q.materialId) ?? [];
+      // Cari lewat judul dulu (urutan bab bisa sudah diubah), lalu nomor bab
+      const chapter =
+        (q.chapterTitle ? chapters.find((c) => c.title.toLowerCase() === q.chapterTitle!.toLowerCase()) : undefined) ??
+        (typeof q.chapter === "number" ? chapters[q.chapter] : undefined) ??
+        null;
+      const answer = typeof answers[i] === "string" ? (answers[i] as string) : "";
+      for (let attempt = 0; attempt < 2 && !grades[i]; attempt++) {
+        try {
+          grades[i] = await gradeExamEssay({ question: q.question, level: q.level, points: q.points ?? [], outline: q.outline, chapter, answer, profile });
+        } catch (err) {
+          console.error("[simulasi] gagal menilai esai", err instanceof Error ? err.message : err);
+        }
+      }
+      if (grades[i]) await Simulation.collection.updateOne({ _id: sim._id }, { $set: { [`grades.${i}`]: grades[i], updatedAt: new Date() } });
+      else failed++;
+    });
+  }
+
+  if (failed) {
+    await Simulation.collection.updateOne({ _id: sim._id }, { $set: { error: `${failed} jawaban esai belum berhasil dinilai.`, updatedAt: new Date() } });
+    return;
+  }
+  const result = computeResult(sim, grades);
+  const res = await Simulation.collection.updateOne(
+    { _id: sim._id, status: "grading" },
+    { $set: { status: "done", result, updatedAt: new Date() }, $unset: { error: "" } },
+  );
+  if (!res.modifiedCount) return;
+  track(sim.userId, "simulasi-selesai");
+  await awardSimulationXp(sim._id, String(sim.userId), result.score);
+}
+
+/** Kemajuan menyusun soal (bagian selesai) atau menilai (esai yang sudah dinilai). */
+export function progressOf(sim: SimDoc) {
+  if (sim.status === "grading") {
+    const essays = (sim.questions ?? []).flatMap((q, i) => (q.kind === "esai" ? [i] : []));
+    return { done: essays.filter((i) => sim.grades?.[i]).length, total: essays.length };
+  }
+  return { done: sim.progress?.done ?? 0, total: sim.progress?.total ?? 0 };
+}
+
+/** Selama ujian belum dikumpulkan, kunci jawaban, pembahasan, rubrik, dan asal bab tidak dikirim ke browser. */
+function forExam(q: SimQuestion): SimQuestion {
+  return { kind: q.kind, question: q.question, options: q.options ?? [], materialId: q.materialId, material: q.material };
+}
+
+function forReview(q: SimQuestion): SimQuestion {
+  return {
+    kind: q.kind,
+    question: q.question,
+    options: q.options ?? [],
+    materialId: q.materialId,
+    material: q.material,
+    ...(typeof q.chapter === "number" ? { chapter: q.chapter } : {}),
+    ...(q.chapterTitle ? { chapterTitle: q.chapterTitle } : {}),
+    ...(typeof q.answerIndex === "number" ? { answerIndex: q.answerIndex } : {}),
+    ...(q.explanation ? { explanation: q.explanation } : {}),
+    ...(q.level ? { level: q.level } : {}),
+    ...(q.points?.length ? { points: q.points } : {}),
+    ...(q.outline ? { outline: q.outline } : {}),
+  };
+}
+
+export function toView(sim: SimDoc, o: { course: string; existing: Set<string>; prevScore: number | null }): SimView {
+  const submitted = sim.status === "grading" || sim.status === "done";
+  const questions = sim.questions ?? [];
+  return {
+    id: String(sim._id),
+    courseId: String(sim.courseId),
+    course: o.course,
+    label: sim.label || "Ujian",
+    format: sim.format ?? "campuran",
+    minutes: sim.minutes ?? 60,
+    materials: (sim.materials ?? []).map((m) => ({ id: String(m.id), title: m.title, exists: o.existing.has(String(m.id)) })),
+    status: sim.status,
+    error: sim.error || null,
+    stale: isStale(sim),
+    progress: progressOf(sim),
+    plan: simPlan(sim.format ?? "campuran", sim.minutes ?? 60),
+    questions: questions.map(submitted ? forReview : forExam),
+    answers: questions.map((_, i) => {
+      const a = sim.answers?.[i];
+      return typeof a === "number" || typeof a === "string" ? a : null;
+    }),
+    flags: (sim.flags ?? []).filter((i) => Number.isInteger(i)),
+    times: questions.map((_, i) => Number(sim.times?.[i]) || 0),
+    startedAt: sim.startedAt ? sim.startedAt.toISOString() : null,
+    now: new Date().toISOString(),
+    grades: submitted ? questions.map((_, i) => sim.grades?.[i] ?? null) : [],
+    result: sim.status === "done" ? (sim.result ?? null) : null,
+    prevScore: o.prevScore,
+    xp: sim.xp ?? 0,
+    createdAt: sim.createdAt.toISOString(),
+  };
+}
+
+/** Satu baris riwayat simulasi (halaman Ujian & mata kuliah). */
+export type SimRow = {
+  id: string;
+  courseId: string;
+  label: string;
+  minutes: number;
+  status: SimStatus;
+  score: number | null;
+  date: string;
+  /** Sedang dikerjakan: sisa menit; null = tidak sedang berjalan. */
+  left: number | null;
+  /** Sudah dimulai tapi waktunya habis sebelum dikumpulkan (dinilai saat dibuka). */
+  expired: boolean;
+  stale: boolean;
+};
+
+function toRow(s: SimDoc): SimRow {
+  const deadline = deadlineOf(s);
+  const running = s.status === "ready" && deadline !== null;
+  return {
+    id: String(s._id),
+    courseId: String(s.courseId),
+    label: s.label || "Ujian",
+    minutes: s.minutes ?? 60,
+    status: s.status,
+    score: s.status === "done" ? (s.result?.score ?? null) : null,
+    date: s.createdAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }),
+    left: running && deadline > Date.now() ? Math.max(1, Math.ceil((deadline - Date.now()) / 60_000)) : null,
+    expired: running && deadline <= Date.now(),
+    stale: isStale(s),
+  };
+}
+
+const ROW_FIELDS = { courseId: 1, label: 1, minutes: 1, status: 1, "result.score": 1, startedAt: 1, createdAt: 1, updatedAt: 1 } as const;
+
+/** Riwayat simulasi satu mata kuliah, terbaru dulu. */
+export async function courseSimulations(userId: string | Types.ObjectId, courseId: string | Types.ObjectId, limit = 6) {
+  const docs = (await Simulation.collection
+    .find({ userId: oid(userId), courseId: oid(courseId) }, { projection: ROW_FIELDS })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .toArray()) as unknown as SimDoc[];
+  return docs.map(toRow);
+}
+
+/** Simulasi terbaru per mata kuliah + nilai simulasi selesai sebelumnya (untuk tren naik/turun). */
+export async function latestSimulations(userId: string | Types.ObjectId) {
+  const docs = (await Simulation.collection
+    .find({ userId: oid(userId) }, { projection: ROW_FIELDS })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .toArray()) as unknown as SimDoc[];
+  const out = new Map<string, { last: SimRow; best: number | null; count: number }>();
+  for (const d of docs) {
+    const key = String(d.courseId);
+    const score = d.status === "done" ? (d.result?.score ?? null) : null;
+    const hit = out.get(key);
+    if (!hit) out.set(key, { last: toRow(d), best: score, count: 1 });
+    else {
+      hit.count++;
+      if (score !== null && (hit.best === null || score > hit.best)) hit.best = score;
+    }
+  }
+  return out;
+}
+
+/** Nilai simulasi selesai sebelumnya di mata kuliah yang sama (untuk "naik 12 poin"). */
+export async function previousScore(sim: SimDoc) {
+  const prev = (await Simulation.collection
+    .find({ userId: sim.userId, courseId: sim.courseId, status: "done", createdAt: { $lt: sim.createdAt } }, { projection: { "result.score": 1 } })
+    .sort({ createdAt: -1 })
+    .limit(1)
+    .next()) as Pick<SimDoc, "result"> | null;
+  return typeof prev?.result?.score === "number" ? prev.result.score : null;
+}

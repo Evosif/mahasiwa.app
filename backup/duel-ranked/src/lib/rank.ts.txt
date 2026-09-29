@@ -1,0 +1,79 @@
+import "server-only";
+import { Types } from "mongoose";
+import { DuelRating } from "@/models/DuelRating";
+import { User } from "@/models/User";
+import { rankChange, seasonOf, type RankResult } from "./duel-rules";
+import { todayWIB } from "./date";
+
+export type RatingView = { season: string; rp: number; best: number; wins: number; losses: number; draws: number; played: number };
+
+const oid = (v: unknown) => new Types.ObjectId(String(v));
+
+/** RP awal musim baru = separuh RP musim terakhir yang dimainkan. */
+async function carriedRp(userId: Types.ObjectId, season: string) {
+  const prev = await DuelRating.findOne({ userId, season: { $lt: season } }).sort({ season: -1 }).select("rp").lean();
+  return prev ? Math.floor(prev.rp * 0.5) : 0;
+}
+
+/** Rating musim ini (dibuat bila belum ada). */
+export async function getRating(userId: unknown) {
+  const id = oid(userId);
+  const season = seasonOf();
+  const found = await DuelRating.findOne({ userId: id, season }).lean();
+  if (found) return found;
+  const rp = await carriedRp(id, season);
+  await DuelRating.updateOne({ userId: id, season }, { $setOnInsert: { rp, best: rp } }, { upsert: true });
+  return (await DuelRating.findOne({ userId: id, season }).lean())!;
+}
+
+/** Rating musim ini untuk ditampilkan (tanpa membuat dokumen). */
+export async function peekRating(userId: unknown): Promise<RatingView> {
+  const id = oid(userId);
+  const season = seasonOf();
+  const r = await DuelRating.findOne({ userId: id, season }).lean();
+  if (r) return { season, rp: r.rp, best: r.best, wins: r.wins, losses: r.losses, draws: r.draws, played: r.wins + r.losses + r.draws };
+  const rp = await carriedRp(id, season);
+  return { season, rp, best: rp, wins: 0, losses: 0, draws: 0, played: 0 };
+}
+
+/**
+ * Terapkan hasil satu ronde ranked ke RP pemain (musim berjalan). Pemilik rekaman hanya mencatat menang/kalah
+ * rekamannya, RP-nya tidak berubah (ia sedang tidak bermain).
+ */
+export async function applyRank(o: { userId: unknown; oppRp: number; bot: boolean; result: RankResult; ghostOwner?: unknown }) {
+  const r = await getRating(o.userId);
+  const today = todayWIB();
+  const streak = o.result === "menang" ? (r.winStreak ?? 0) + 1 : 0;
+  const { after, delta, bonus } = rankChange({
+    rp: r.rp,
+    opp: o.oppRp,
+    result: o.result,
+    bot: o.bot,
+    firstWinToday: r.lastWinDay !== today,
+    winStreak: streak,
+  });
+  const field = o.result === "menang" ? "wins" : o.result === "kalah" ? "losses" : "draws";
+  await DuelRating.updateOne(
+    { _id: r._id },
+    { $set: { rp: after, winStreak: streak, ...(o.result === "menang" ? { lastWinDay: today } : {}) }, $max: { best: after }, $inc: { [field]: 1 } },
+  );
+  if (o.ghostOwner && o.result !== "seri") {
+    const g = await getRating(o.ghostOwner);
+    await DuelRating.updateOne({ _id: g._id }, { $inc: { [o.result === "menang" ? "ghostLosses" : "ghostWins"]: 1 } });
+  }
+  return { before: r.rp, after, delta, bonus };
+}
+
+/** Peringkat musim ini (hanya yang sudah main musim ini) + posisiku. */
+export async function seasonStandings(meId: unknown, limit = 10) {
+  const season = seasonOf();
+  const played = { season, $or: [{ wins: { $gt: 0 } }, { losses: { $gt: 0 } }, { draws: { $gt: 0 } }] };
+  // Akun yang diblokir / disembunyikan admin tidak tampil di papan peringkat
+  const hidden = (await User.distinct("_id", { $or: [{ bannedAt: { $ne: null } }, { hideFromBoard: true }] })) as Types.ObjectId[];
+  const [top, mine] = await Promise.all([
+    DuelRating.find({ ...played, userId: { $nin: hidden } }).sort({ rp: -1, updatedAt: 1 }).limit(limit).select("userId rp").lean(),
+    DuelRating.findOne({ ...played, userId: oid(meId) }).select("rp").lean(),
+  ]);
+  const myRank = mine ? (await DuelRating.countDocuments({ ...played, rp: { $gt: mine.rp } })) + 1 : null;
+  return { top: top.map((r, i) => ({ userId: String(r.userId), rp: r.rp, rank: i + 1 })), myRank, myRp: mine?.rp ?? null };
+}

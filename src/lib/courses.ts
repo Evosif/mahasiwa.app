@@ -3,29 +3,29 @@ import { Types } from "mongoose";
 import { Course } from "@/models/Course";
 import { Material } from "@/models/Material";
 import { ExamPrediction } from "@/models/ExamPrediction";
+import { dayWIB, startOfDayWIB, todayWIB } from "./date";
 
-export const MAX_COURSE_NAME = 80;
+const MAX_COURSE_NAME = 80;
 
 export const EXAM_LABELS = ["UTS", "UAS", "Kuis", "Ujian"] as const;
 
-/** Tanggal (WIB, YYYY-MM-DD) dari Date. */
-const dayWIB = (d: Date) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
-
 /** Sisa hari dari hari ini (WIB) sampai tanggal ujian; 0 = hari ini. */
 export function daysUntil(date: Date) {
-  return Math.round((Date.parse(dayWIB(date)) - Date.parse(dayWIB(new Date()))) / 86_400_000);
+  return Math.round((Date.parse(dayWIB(date)) - Date.parse(todayWIB())) / 86_400_000);
 }
 
 /** "hari ini" / "besok" / "5 hari lagi". */
 export const countdown = (days: number) => (days <= 0 ? "hari ini" : days === 1 ? "besok" : `${days} hari lagi`);
 
+type UserId = string | Types.ObjectId;
+const oid = (id: UserId) => new Types.ObjectId(String(id));
+
 export type UpcomingExam = { id: string; name: string; label: string; date: string; days: number };
 
 /** Ujian mata kuliah yang belum lewat, terdekat dulu. */
 export async function upcomingExams(userId: UserId): Promise<UpcomingExam[]> {
-  const today = new Date(`${dayWIB(new Date())}T00:00:00+07:00`);
   const rows = await Course.collection
-    .find({ userId: new Types.ObjectId(String(userId)), examDate: { $gte: today } }, { projection: { name: 1, examDate: 1, examLabel: 1 } })
+    .find({ userId: oid(userId), examDate: { $gte: startOfDayWIB() } }, { projection: { name: 1, examDate: 1, examLabel: 1 } })
     .sort({ examDate: 1 })
     .limit(10)
     .toArray();
@@ -42,9 +42,6 @@ export async function upcomingExams(userId: UserId): Promise<UpcomingExam[]> {
 export const SAME_NAME = { locale: "en", strength: 2 } as const;
 
 export const cleanCourseName = (name: unknown) => (typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, MAX_COURSE_NAME) : "");
-
-type UserId = string | Types.ObjectId;
-const oid = (id: UserId) => new Types.ObjectId(String(id));
 
 /**
  * Semua mata kuliah pengguna. Nama mata kuliah dari materi/prediksi lama (sebelum ada model Course)

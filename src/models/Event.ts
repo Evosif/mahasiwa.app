@@ -14,5 +14,6 @@ const EventSchema = new Schema({
 EventSchema.index({ userId: 1, name: 1, day: 1 }, { unique: true });
 EventSchema.index({ name: 1, day: 1 });
 EventSchema.index({ day: 1 });
+EventSchema.index({ lastAt: -1 }); // umpan "Aktivitas" di /admin
 
 export const Event: Model<InferSchemaType<typeof EventSchema>> = models.Event || model("Event", EventSchema);

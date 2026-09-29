@@ -1,0 +1,6 @@
+import { redirect } from "next/navigation";
+
+/** Daftar simulasi ada di halaman Ujian (per mata kuliah). */
+export default function SimulationsPage() {
+  redirect("/ujian");
+}

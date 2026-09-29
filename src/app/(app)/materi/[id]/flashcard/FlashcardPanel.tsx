@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
 import { Modal, ModalActions } from "@/components/Modal";
 import { FlashcardReview, FlipCard } from "@/components/FlashcardReview";
+import { MathText } from "@/components/MathText";
 import type { Deck, DeckCard } from "@/lib/flashcards";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
@@ -265,8 +266,12 @@ export function FlashcardPanel({ id, chapters, deck }: { id: string; chapters: s
                     {g.cards.map((c) => (
                       <li key={c.id} className="lift-quiet flex items-start gap-1 rounded-2xl border-2 border-line bg-card py-3 pl-4 pr-2">
                         <div className="min-w-0 flex-1 py-0.5">
-                          <p className="text-[15px] font-semibold [overflow-wrap:anywhere]">{c.front}</p>
-                          <p className="mt-0.5 line-clamp-2 text-sm text-muted [overflow-wrap:anywhere]">{c.back}</p>
+                          <p className="text-[15px] font-semibold [overflow-wrap:anywhere]">
+                            <MathText text={c.front} />
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-sm text-muted [overflow-wrap:anywhere]">
+                            <MathText text={c.back} />
+                          </p>
                         </div>
                         <button type="button" onClick={() => setEditing(c)} aria-label={`Ubah kartu ${c.front}`} className={cn(iconBtn, "hover:text-ink")}>
                           <Pencil className="size-[18px]" strokeWidth={1.6} />

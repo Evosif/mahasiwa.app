@@ -1,0 +1,143 @@
+import Link from "next/link";
+import { CATEGORIES, categoryName } from "@/lib/duel-bank";
+import { seasonName, seasonOf, tierOf } from "@/lib/duel-rules";
+import { campusByCode, campusShortName } from "@/lib/campuses";
+import { requireAdmin } from "@/lib/admin";
+import { parseRange, pct } from "@/lib/admin-stats";
+import { cn, formatNumber } from "@/lib/utils";
+import { startOfDayWIB, todayWIB } from "@/lib/date";
+import { Avatar, avatarTone } from "@/components/Avatar";
+import { User } from "@/models/User";
+import { Duel } from "@/models/Duel";
+import { DuelRating } from "@/models/DuelRating";
+import { DuelQuestion } from "@/models/DuelQuestion";
+import { DuelBankButton } from "../DuelBankButton";
+import { AdminHeader, Empty, HBars, Kpi, KpiRow, RangePicker, Section, Table, withRange } from "../ui";
+
+export const metadata = { title: "Admin · Duel" };
+export const dynamic = "force-dynamic";
+
+/** Duel teman & Duel Ranked: berapa yang dimainkan, peringkat musim ini, kampus pemenang, dan bank soal. */
+export default async function DuelsPage({ searchParams }: { searchParams: Promise<{ rentang?: string }> }) {
+  await requireAdmin();
+  const range = parseRange((await searchParams).rentang);
+  const startDate = startOfDayWIB(todayWIB(range - 1));
+  const season = seasonOf();
+
+  const [statusAgg, players, topRatings, seasonPlayers, campusWins, bank] = await Promise.all([
+    Duel.aggregate<{ _id: { mode: string; status: string }; n: number }>([
+      { $match: { createdAt: { $gte: startDate } } },
+      { $group: { _id: { mode: "$mode", status: "$status" }, n: { $sum: 1 } } },
+    ]),
+    Duel.distinct("players.userId", { createdAt: { $gte: startDate } }),
+    DuelRating.find({ season }).sort({ rp: -1 }).limit(10).lean(),
+    DuelRating.countDocuments({ season }),
+    Duel.aggregate<{ _id: string; n: number }>([
+      { $match: { status: "done", winnerCampus: { $nin: ["", null] }, finishedAt: { $gte: startDate } } },
+      { $group: { _id: "$winnerCampus", n: { $sum: 1 } } },
+      { $sort: { n: -1 } },
+      { $limit: 8 },
+    ]),
+    DuelQuestion.aggregate<{ _id: string; active: number; off: number; reports: number }>([
+      {
+        $group: {
+          _id: "$category",
+          active: { $sum: { $cond: ["$active", 1, 0] } },
+          off: { $sum: { $cond: ["$active", 0, 1] } },
+          reports: { $sum: "$reports" },
+        },
+      },
+    ]),
+  ]);
+
+  const count = (mode: string, status?: string) =>
+    statusAgg.filter((s) => (s._id.mode ?? "teman") === mode && (!status || s._id.status === status)).reduce((sum, s) => sum + s.n, 0);
+  const friendly = count("teman");
+  const friendlyDone = count("teman", "done");
+  const users = new Map(
+    (await User.find({ _id: { $in: topRatings.map((r) => r.userId) } }).select("name avatarAt").lean()).map((u) => [String(u._id), u]),
+  );
+  const bankBy = new Map(bank.map((b) => [b._id, b]));
+  const bankActive = bank.reduce((n, b) => n + b.active, 0);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5">
+      <AdminHeader title="Duel" desc="Duel Teman & Duel Ranked: seberapa sering dimainkan, peringkat musim ini, dan bank soal.">
+        <RangePicker range={range} href={withRange("/admin/duel")} />
+      </AdminHeader>
+
+      <KpiRow>
+        <Kpi label="Duel teman dibuat" value={friendly} sub={`${range} hari terakhir`} />
+        <Kpi label="Duel teman selesai" value={`${pct(friendlyDone, friendly)}%`} sub={`${formatNumber(friendlyDone)} selesai · ${formatNumber(count("teman", "expired"))} kedaluwarsa`} />
+        <Kpi label="Ronde ranked" value={count("ranked")} sub={`${formatNumber(count("ranked", "done"))} selesai`} />
+        <Kpi label="Pemain unik" value={players.length} sub={`${formatNumber(seasonPlayers)} pemain ranked musim ${seasonName(season)}`} />
+      </KpiRow>
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Section id="rp" className="lg:col-span-3" title={`Peringkat ranked · ${seasonName(season)}`} desc="10 besar Poin Rank musim ini.">
+          {topRatings.length === 0 ? (
+            <Empty>Belum ada yang bermain ranked musim ini.</Empty>
+          ) : (
+            <Table head={["#", "Pemain", "RP", "Tier", "M / K / S"]} minWidth={460}>
+              {topRatings.map((r, i) => {
+                const id = String(r.userId);
+                const u = users.get(id);
+                return (
+                  <tr key={id}>
+                    <td className="w-8 font-semibold tabular-nums text-muted">{i + 1}</td>
+                    <td>
+                      <Link href={`/admin/pengguna/${id}`} className="flex items-center gap-2.5 font-semibold hover:text-primary">
+                        <Avatar id={id} name={u?.name ?? "?"} v={u?.avatarAt} className={cn("size-8 text-xs", avatarTone(id))} />
+                        <span className="truncate">{u?.name ?? "(akun dihapus)"}</span>
+                      </Link>
+                    </td>
+                    <td className="font-semibold tabular-nums">{formatNumber(r.rp)}</td>
+                    <td className="whitespace-nowrap text-muted">{tierOf(r.rp).label}</td>
+                    <td className="tabular-nums text-muted">
+                      {r.wins} / {r.losses} / {r.draws}
+                    </td>
+                  </tr>
+                );
+              })}
+            </Table>
+          )}
+        </Section>
+        <Section id="kampus-duel" className="lg:col-span-2" title="Kampus paling sering menang" desc={`Duel teman melawan kampus lain, ${range} hari terakhir.`}>
+          <HBars
+            rows={campusWins.map((c) => {
+              const campus = campusByCode(c._id);
+              return { label: campus ? campusShortName(campus) : c._id, value: c.n, key: c._id };
+            })}
+            empty="Belum ada kemenangan antarkampus."
+          />
+        </Section>
+      </div>
+
+      <Section
+        id="bank"
+        title="Bank soal Duel Ranked"
+        desc={
+          <>
+            <b className="text-ink">{formatNumber(bankActive)}</b> soal aktif. Soal dibuat AI dari kategori acak, dicek ulang AI kedua, dan dimatikan otomatis bila
+            dilaporkan 2 pemain. Stok di bawah 150 diisi otomatis saat orang bermain.
+          </>
+        }
+      >
+        <Table head={["Kategori", "Aktif", "Dimatikan", "Laporan"]} minWidth={420}>
+          {CATEGORIES.map((c) => {
+            const b = bankBy.get(c.key);
+            return (
+              <tr key={c.key}>
+                <td className="font-semibold">{categoryName(c.key)}</td>
+                <td className="tabular-nums">{b?.active ?? 0}</td>
+                <td className="tabular-nums text-muted">{b?.off ?? 0}</td>
+                <td className="tabular-nums text-muted">{b?.reports ?? 0}</td>
+              </tr>
+            );
+          })}
+        </Table>
+        <DuelBankButton />
+      </Section>
+    </div>
+  );
+}

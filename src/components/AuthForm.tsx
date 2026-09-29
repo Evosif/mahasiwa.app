@@ -23,7 +23,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setLoading(true);
     try {
       await api(`/api/auth/${mode}`, { json: Object.fromEntries(new FormData(e.currentTarget)) });
-      // Tujuan awal (mis. tautan tantangan duel) tetap dibawa lewat daftar → onboarding
+      // Tujuan awal (mis. tautan yang dibagikan) tetap dibawa lewat daftar → onboarding
       if (isRegister) router.replace(next ? `/onboarding?next=${encodeURIComponent(next)}` : "/onboarding");
       else router.replace(next ?? "/dashboard");
       router.refresh();
@@ -46,7 +46,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               <Input id="email" name="email" type="email" required placeholder="kamu@kampus.ac.id" autoComplete="email" className="py-3" />
             </div>
             <div>
-              <Label htmlFor="password">Kata sandi</Label>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <Label htmlFor="password" className="mb-0">Kata sandi</Label>
+                {!isRegister && (
+                  <Link href="/lupa-sandi" className="text-sm font-semibold text-primary hover:underline">
+                    Lupa kata sandi?
+                  </Link>
+                )}
+              </div>
               <Input
                 id="password"
                 name="password"
@@ -62,6 +69,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             <Button type="submit" className="w-full py-3.5 text-base" loading={loading}>
               {isRegister ? "Daftar Gratis" : "Masuk"}
             </Button>
+            {isRegister && (
+              <p className="text-center text-xs leading-relaxed text-muted">
+                Dengan mendaftar, kamu menyetujui{" "}
+                <Link href="/ketentuan" className="font-semibold text-ink hover:underline">Ketentuan Layanan</Link> dan{" "}
+                <Link href="/privasi" className="font-semibold text-ink hover:underline">Kebijakan Privasi</Link>.
+              </p>
+            )}
           </form>
           <p className="mt-8 text-center text-sm text-muted">
             {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}

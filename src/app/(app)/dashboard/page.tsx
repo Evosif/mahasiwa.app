@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { BookOpen, CalendarClock, Flame, Layers, Plus, Swords, Trophy, Zap } from "lucide-react";
+import { BookOpen, CalendarClock, Flame, Layers, Plus, Trophy, Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { levelFromXp, liveStreak, todayWIB } from "@/lib/xp";
+import { levelFromXp, liveStreak } from "@/lib/xp";
 import { dailyXpGoal } from "@/lib/onboarding";
 import { CountUp, IconChip } from "@/components/ui";
 import { NewMaterialButton } from "@/components/NewMaterial";
@@ -9,10 +9,10 @@ import { Material } from "@/models/Material";
 import { Flashcard } from "@/models/Flashcard";
 import { User } from "@/models/User";
 import { MaterialGrid, type MaterialCard } from "./MaterialGrid";
-import { TodayPlan } from "./TodayPlan";
-import { todayPlan } from "@/lib/plan";
 import { countdown, upcomingExams } from "@/lib/courses";
-import { incomingCount } from "@/lib/duel";
+import { todayWIB } from "@/lib/date";
+import { STUDY_CARDS } from "@/lib/flashcards";
+import { summarySnippet } from "@/lib/chapters";
 
 export const metadata = { title: "Dashboard" };
 
@@ -21,27 +21,17 @@ function greeting() {
   return h < 11 ? "Selamat Pagi" : h < 15 ? "Selamat Siang" : h < 18 ? "Selamat Sore" : "Selamat Malam";
 }
 
-function snippet(md: string) {
-  return md
-    .replace(/^#+\s.*$/gm, "")
-    .replace(/[*_`>#|-]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 150);
-}
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const exams = await upcomingExams(user._id);
-  const nextExam = exams[0] ?? null;
-  const [materials, dueCards, higher, totalUsers, plan, duels] = await Promise.all([
+  const [exams, materials, dueCards, higher, totalUsers] = await Promise.all([
+    upcomingExams(user._id),
     Material.find({ userId: user._id }).sort({ createdAt: -1 }).select("title subject status createdAt fileName mimeType youtube.videoId summary").lean(),
-    Flashcard.countDocuments({ userId: user._id, kind: { $ne: "vocab" }, dueAt: { $lte: new Date() } }),
+    Flashcard.countDocuments({ userId: user._id, ...STUDY_CARDS, dueAt: { $lte: new Date() } }),
     User.countDocuments({ xp: { $gt: user.xp } }),
     User.countDocuments(),
-    todayPlan(user._id, user.preferences?.dailyMinutes, nextExam),
-    incomingCount(user._id),
   ]);
+  const nextExam = exams[0] ?? null;
 
   const rank = higher + 1;
   const topPct = Math.max(1, Math.round((rank / Math.max(totalUsers, 1)) * 100));
@@ -64,7 +54,7 @@ export default async function Dashboard() {
     subject: m.subject || "",
     type: m.youtube?.videoId ? "YouTube" : !m.fileName ? "Teks" : m.mimeType?.startsWith("image/") ? "Foto" : "Dokumen",
     status: m.status,
-    snippet: snippet(m.summary ?? ""),
+    snippet: summarySnippet(m.summary ?? ""),
     chapters: (m.summary?.match(/^##\s/gm) ?? []).length,
     createdAt: new Date(m.createdAt).toISOString(),
   }));
@@ -77,24 +67,14 @@ export default async function Dashboard() {
             {greeting()}, {user.name.split(" ")[0]}!
           </h1>
           <p className="mt-1 text-sm text-muted">Siap belajar hari ini?</p>
-          {((nextExam && nextExam.days <= 30) || duels > 0) && (
+          {nextExam && nextExam.days <= 30 && (
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {nextExam && nextExam.days <= 30 && (
-                <Link
-                  href={`/mata-kuliah/${nextExam.id}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sun-soft px-3.5 text-[13px] font-bold text-sun transition hover:brightness-95 pointer-coarse:h-11"
-                >
-                  <CalendarClock className="size-4" /> {nextExam.label} {nextExam.name} · {countdown(nextExam.days)}
-                </Link>
-              )}
-              {duels > 0 && (
-                <Link
-                  href="/duel"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] font-bold text-primary transition hover:brightness-95 pointer-coarse:h-11"
-                >
-                  <Swords className="size-4" /> {duels} tantangan duel menunggumu
-                </Link>
-              )}
+              <Link
+                href={`/mata-kuliah/${nextExam.id}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sun-soft px-3.5 text-[13px] font-bold text-sun transition hover:brightness-95 pointer-coarse:h-11"
+              >
+                <CalendarClock className="size-4" /> {nextExam.label} {nextExam.name} · {countdown(nextExam.days)}
+              </Link>
             </div>
           )}
         </div>
@@ -126,8 +106,6 @@ export default async function Dashboard() {
           </Link>
         ))}
       </div>
-
-      <TodayPlan tasks={plan.tasks} />
 
       {/* Level */}
       <Link href="/streak" className="lift-quiet fade-up group mt-6 block rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>

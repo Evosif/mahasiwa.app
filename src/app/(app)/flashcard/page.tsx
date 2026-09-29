@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { STUDY_CARDS } from "@/lib/flashcards";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { FlashcardReview } from "@/components/FlashcardReview";
 import { Flashcard } from "@/models/Flashcard";
@@ -10,8 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FlashcardPage() {
   const user = await requireUser();
-  // Kartu kosakata (English Lab lama) tidak ikut direview.
-  const mine = { userId: user._id, kind: { $ne: "vocab" as const } };
+  const mine = { userId: user._id, ...STUDY_CARDS };
   const [due, total] = await Promise.all([
     Flashcard.find({ ...mine, dueAt: { $lte: new Date() } }).sort({ dueAt: 1 }).limit(100).lean(),
     Flashcard.countDocuments(mine),
@@ -44,6 +44,7 @@ export default async function FlashcardPage() {
               front: c.front ?? "",
               back: c.back ?? "",
               source: title.get(String(c.materialId)),
+              srs: { ease: c.ease ?? 2.5, interval: c.interval ?? 0, repetitions: c.repetitions ?? 0 },
             }))}
           />
         </div>

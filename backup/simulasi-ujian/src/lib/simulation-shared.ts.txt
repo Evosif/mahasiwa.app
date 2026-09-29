@@ -1,0 +1,140 @@
+/** Simulasi Ujian: tipe & aturan yang dipakai server dan klien (logika server di src/lib/simulation.ts). */
+
+export type SimFormat = "campuran" | "pg" | "esai";
+export type SimStatus = "generating" | "ready" | "grading" | "done" | "error";
+export type SimAnswer = number | string | null;
+
+export const SIM_FORMATS: { key: SimFormat; label: string }[] = [
+  { key: "campuran", label: "Campuran" },
+  { key: "pg", label: "Pilihan ganda" },
+  { key: "esai", label: "Esai" },
+];
+export const SIM_MINUTES = [30, 60, 90] as const;
+
+/** Jumlah soal per bentuk & durasi: ±1–1,5 menit per pilihan ganda, ±8–10 menit per esai (seperti UTS/UAS). */
+const PLAN: Record<number, Record<SimFormat, [number, number]>> = {
+  30: { campuran: [10, 2], pg: [20, 0], esai: [0, 3] },
+  60: { campuran: [15, 3], pg: [30, 0], esai: [0, 5] },
+  90: { campuran: [20, 4], pg: [40, 0], esai: [0, 7] },
+};
+
+export function simPlan(format: SimFormat, minutes: number) {
+  const [pg, essay] = (PLAN[minutes] ?? PLAN[60])[format] ?? PLAN[60].campuran;
+  return { pg, essay };
+}
+
+/** Bentuk soal awal dari jawaban onboarding "bentuk soal ujian di kampusmu". */
+export function defaultSimFormat(examTypes?: readonly string[] | null): SimFormat {
+  const t = new Set(examTypes ?? []);
+  const essay = ["esai", "hitung", "kasus", "open"].some((k) => t.has(k));
+  if (t.has("pg") && !essay) return "pg";
+  if (!t.has("pg") && essay) return "esai";
+  return "campuran";
+}
+
+/** "15 pilihan ganda + 3 esai". */
+export const planText = ({ pg, essay }: { pg: number; essay: number }) =>
+  [pg ? `${pg} pilihan ganda` : "", essay ? `${essay} esai` : ""].filter(Boolean).join(" + ");
+
+export type SimQuestion = {
+  kind: "pg" | "esai";
+  question: string;
+  options: string[]; // pilihan ganda: 4 opsi; esai: []
+  materialId: string;
+  material: string; // judul materi saat simulasi dibuat
+  chapter?: number; // bab asal (mulai 0)
+  chapterTitle?: string;
+  // Kunci & rubrik: baru dikirim ke browser setelah jawaban dikumpulkan
+  answerIndex?: number;
+  explanation?: string;
+  level?: string; // esai: tingkat berpikir (memahami, menerapkan, menganalisis, mengevaluasi, menghitung)
+  points?: string[]; // esai: poin yang dicari dosen
+  outline?: string; // esai: kerangka jawaban
+};
+
+export type EssayGrade = { score: number; summary: string; covered: string[]; missing: string[]; tip: string; ideal: string };
+
+export type SimResult = {
+  score: number; // 0–100
+  pgCorrect: number;
+  pgTotal: number;
+  essayAvg: number | null;
+  essayCount: number;
+  usedSec: number;
+};
+
+/** Data simulasi untuk halaman (kunci jawaban dikosongkan selama ujian berjalan). */
+export type SimView = {
+  id: string;
+  courseId: string;
+  course: string;
+  label: string;
+  format: SimFormat;
+  minutes: number;
+  materials: { id: string; title: string; exists: boolean }[];
+  status: SimStatus;
+  error: string | null;
+  stale: boolean;
+  progress: { done: number; total: number };
+  plan: { pg: number; essay: number };
+  questions: SimQuestion[];
+  answers: SimAnswer[];
+  flags: number[];
+  times: number[];
+  startedAt: string | null;
+  now: string;
+  grades: (EssayGrade | null)[];
+  result: SimResult | null;
+  prevScore: number | null;
+  xp: number;
+  createdAt: string;
+};
+
+export const isAnswered = (q: SimQuestion, a: SimAnswer) => (q.kind === "pg" ? typeof a === "number" : typeof a === "string" && a.trim().length > 0);
+export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+
+/** Esai dianggap "perlu dibahas" di bawah nilai ini (setara di bawah B). */
+export const ESSAY_OK = 70;
+
+/** Judul bab yang lemah di satu simulasi (pilihan ganda salah / esai di bawah ESSAY_OK), paling sering keliru dulu. */
+export function weakChapterTitles(qs: SimQuestion[], answers: SimAnswer[], grades: (EssayGrade | null)[], limit = 3) {
+  const miss = new Map<string, number>();
+  qs.forEach((q, i) => {
+    if (!q.chapterTitle) return;
+    const bad = q.kind === "pg" ? answers[i] !== q.answerIndex : (grades[i]?.score ?? 0) < ESSAY_OK;
+    if (bad) miss.set(q.chapterTitle, (miss.get(q.chapterTitle) ?? 0) + 1);
+  });
+  return [...miss.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([t]) => t.slice(0, 80));
+}
+
+/**
+ * Perkiraan nilai huruf (skala umum kampus Indonesia, sama dengan penilaian Soal Ujian: 85+ A, 70+ B, 55+ C).
+ * Kalimatnya menyemangati, tidak menghakimi.
+ */
+export function simGrade(score: number) {
+  const tone = score >= 80 ? "text-success" : score >= 60 ? "text-sun" : "text-danger";
+  if (score >= 85) return { letter: "A", label: "Siap ujian", tone, note: "Pertahankan: ulangi sekali lagi menjelang hari ujian supaya tetap segar." };
+  if (score >= 70) return { letter: "B", label: "Hampir siap", tone, note: "Tinggal memperkuat beberapa bab, lalu coba simulasi lagi." };
+  if (score >= 55) return { letter: "C", label: "Perlu diperkuat", tone, note: "Fokus dulu ke bab yang lemah; nilaimu bisa naik cepat dari sini." };
+  if (score >= 40) return { letter: "D", label: "Belum siap", tone, note: "Pelajari lagi bab yang lemah satu per satu, lalu ulangi simulasi." };
+  return { letter: "E", label: "Belum siap", tone, note: "Tidak apa-apa, justru ketahuan dari sekarang. Mulai dari bab yang paling lemah." };
+}
+
+/** "48 mnt" / "1 jam 5 mnt" / "40 dtk". */
+export function minutesText(sec: number) {
+  if (sec < 60) return `${Math.max(0, Math.round(sec))} dtk`;
+  const m = Math.round(sec / 60);
+  return m >= 60 ? `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} mnt` : ""}` : `${m} mnt`;
+}
+
+/** Tingkat berpikir soal esai (taksonomi Bloom), sama dengan halaman Soal Ujian. */
+export const LEVEL_LABEL: Record<string, string> = {
+  memahami: "Memahami",
+  menerapkan: "Menerapkan",
+  menganalisis: "Menganalisis",
+  mengevaluasi: "Mengevaluasi",
+  menghitung: "Menghitung",
+};

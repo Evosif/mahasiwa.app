@@ -11,7 +11,7 @@ export type Tone = "primary" | "info" | "success" | "sun";
 /** Warna cabang utama bergiliran (token di globals.css; teksnya ≥4,5:1 di atas warna -soft). */
 export const BRANCH_TONES: Tone[] = ["info", "success", "sun", "primary"];
 
-export type Spec = { size: number; weight: number; lh: number; padX: number; padY: number; max: number; radius: number; lines: number };
+type Spec = { size: number; weight: number; lh: number; padX: number; padY: number; max: number; radius: number; lines: number };
 /** Gaya per tingkat: akar, cabang utama, ranting, daun. */
 const SPECS: Spec[] = [
   { size: 15, weight: 700, lh: 20, padX: 18, padY: 12, max: 240, radius: 18, lines: 4 },
@@ -30,7 +30,7 @@ const specOf = (depth: number, compact: boolean) => {
   const list = compact ? COMPACT_SPECS : SPECS;
   return list[Math.min(depth, list.length - 1)];
 };
-export const fontOf = (s: Spec, family: string) => `${s.weight} ${s.size}px ${family}`;
+const fontOf = (s: Spec, family: string) => `${s.weight} ${s.size}px ${family}`;
 /** Tebal alas "3D" di bawah simpul (seperti tombol & kartu aplikasi). */
 export const baseOffset = (depth: number) => (depth === 0 ? 4 : depth === 1 ? 3 : depth === 2 ? 2 : 0);
 /** Tebal & kepekatan garis ke simpul di tingkat `depth`. */
@@ -59,7 +59,7 @@ export type Box = {
   hidden: number;
 };
 
-export type Side = 1 | -1;
+type Side = 1 | -1;
 
 export type Measure = (text: string, font: string) => number;
 

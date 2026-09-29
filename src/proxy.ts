@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
-import { authSecret } from "@/lib/secret";
+import { authSecret, SESSION_COOKIE } from "@/lib/secret";
 
-const PUBLIC = ["/", "/login", "/register", "/manifest.webmanifest", "/apple-icon"];
+const PUBLIC = ["/", "/login", "/register", "/lupa-sandi", "/reset-sandi", "/privasi", "/ketentuan", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/manifest.webmanifest", "/apple-icon"];
 // Catatan yang dibagikan lewat tautan (/b/[token]) bisa dibaca tanpa akun
 const isPublic = (path: string) => PUBLIC.includes(path) || path.startsWith("/b/");
 
 // Pengecekan optimis: arahkan ke /login bila belum punya sesi valid.
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const token = req.cookies.get("mhs_session")?.value;
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
   const secret = authSecret(); // di luar try: AUTH_SECRET kosong di produksi harus gagal jelas
   let valid = false;
   if (token) {

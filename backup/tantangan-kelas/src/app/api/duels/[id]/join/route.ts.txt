@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { withActor, jsonError } from "@/lib/api";
+import { rateLimit } from "@/lib/rate-limit";
+import { GUEST_COOKIE, cleanGuestName } from "@/lib/duel-rules";
+import { joinDuel, playerIndex, type Actor } from "@/lib/duel";
+import { Duel } from "@/models/Duel";
+
+/**
+ * Ikut bermain. Pengguna berakun langsung; tamu wajib `{ name }` dan mendapat cookie penanda (30 hari) yang
+ * dipindahkan ke akunnya saat ia mendaftar/masuk.
+ */
+export const POST = withActor<{ id: string }>(async (req, actor, { id }, ip) => {
+  let me: Actor | null = actor;
+  let name = "";
+  if (!me?.userId) {
+    const d = await Duel.findById(id).select("players.guestId").lean();
+    if (d && me && playerIndex(d, me) >= 0) return NextResponse.json({ ok: true }); // sudah ikut
+    name = cleanGuestName((await req.json().catch(() => ({}))).name);
+    if (!name) return jsonError("Tulis namamu dulu (2–24 huruf) supaya teman tahu siapa kamu.");
+    if (!rateLimit(`guest-join:${ip}`, 120, 3600_000)) return jsonError("Terlalu banyak pemain baru dari jaringan ini. Coba lagi nanti.", 429);
+    if (!me) {
+      me = { guestId: randomBytes(16).toString("hex") };
+      (await cookies()).set(GUEST_COOKIE, me.guestId!, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+  }
+  const res = await joinDuel(id, me, name);
+  if ("error" in res) return jsonError(res.error, res.status);
+  return NextResponse.json({ ok: true });
+});

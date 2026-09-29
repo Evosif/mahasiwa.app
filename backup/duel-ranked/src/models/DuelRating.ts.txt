@@ -1,0 +1,26 @@
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+/**
+ * Poin Rank (RP) Duel Ranked per pengguna per musim (bulan WIB, "2026-10"). Musim baru dimulai dari separuh RP musim
+ * sebelumnya. `ghostWins/ghostLosses` = hasil rekamanku saat dilawan pemain lain (tidak mengubah RP).
+ */
+const DuelRatingSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    season: { type: String, required: true },
+    rp: { type: Number, default: 0 },
+    best: { type: Number, default: 0 },
+    wins: { type: Number, default: 0 },
+    losses: { type: Number, default: 0 },
+    draws: { type: Number, default: 0 },
+    winStreak: { type: Number, default: 0 },
+    lastWinDay: { type: String, default: "" }, // YYYY-MM-DD (WIB) menang terakhir, untuk bonus menang pertama hari ini
+    ghostWins: { type: Number, default: 0 },
+    ghostLosses: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+DuelRatingSchema.index({ userId: 1, season: 1 }, { unique: true });
+DuelRatingSchema.index({ season: 1, rp: -1 });
+
+export const DuelRating: Model<InferSchemaType<typeof DuelRatingSchema>> = models.DuelRating || model("DuelRating", DuelRatingSchema);

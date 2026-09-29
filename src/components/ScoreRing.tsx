@@ -1,5 +1,8 @@
-/** Cincin nilai 0–100: hijau ≥ 80, kuning ≥ 60, merah di bawahnya (dipakai penilaian AI: Jelaskan Balik, Prediksi Soal). */
-export function ScoreRing({ score, size = 68 }: { score: number; size?: number }) {
+import { cn } from "@/lib/utils";
+
+/** Cincin nilai 0–100: hijau ≥ 80, kuning ≥ 60, merah di bawahnya (penilaian AI: Jelaskan Balik, Prediksi Soal; hasil kuis).
+ *  `label` mengganti angka di tengah (mis. "3/5" di hasil kuis). */
+export function ScoreRing({ score, size = 68, label }: { score: number; size?: number; label?: string }) {
   const tone = score >= 80 ? "var(--success)" : score >= 60 ? "var(--sun)" : "var(--danger)";
   const r = 26;
   const c = 2 * Math.PI * r;
@@ -20,7 +23,7 @@ export function ScoreRing({ score, size = 68 }: { score: number; size?: number }
           className="transition-[stroke-dashoffset] duration-700"
         />
       </svg>
-      <span className="text-lg font-bold tabular-nums">{score}</span>
+      <span className={cn("font-bold tabular-nums", label ? "text-[15px]" : "text-lg")}>{label ?? score}</span>
     </div>
   );
 }

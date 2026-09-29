@@ -4,11 +4,12 @@ import path from "node:path";
 import { AUDIO_EXT } from "./limits";
 import { transcribe } from "./ai";
 
-export { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, MAX_AUDIO_BYTES, MAX_AUDIO_MB, AUDIO_EXT } from "./limits";
+export { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, MAX_AUDIO_BYTES, MAX_AUDIO_MB } from "./limits";
 
-export const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".avif", ".webp"] as const;
+const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".avif", ".webp"] as const;
 export const ALLOWED_EXT = [".pdf", ".docx", ".pptx", ".txt", ".md", ...IMAGE_EXT, ...AUDIO_EXT] as const;
 export const isAudio = (ext: string) => (AUDIO_EXT as readonly string[]).includes(ext);
+const isImage = (ext: string) => (IMAGE_EXT as readonly string[]).includes(ext);
 
 const MIME: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -39,10 +40,10 @@ export async function extractText(buffer: Buffer, fileName: string): Promise<str
       return normalize(await mistralOCR(buffer, fileName, ext));
     } catch (err) {
       // Gambar hanya bisa dibaca lewat OCR; dokumen masih bisa pakai parser lokal.
-      if ((IMAGE_EXT as readonly string[]).includes(ext)) throw err;
+      if (isImage(ext)) throw err;
       console.error("Mistral OCR gagal, pakai parser lokal:", err);
     }
-  } else if ((IMAGE_EXT as readonly string[]).includes(ext)) {
+  } else if (isImage(ext)) {
     throw new Error("Membaca gambar butuh MISTRAL_API_KEY");
   }
   return normalize(await localExtract(buffer, ext));

@@ -1,0 +1,17 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { GUEST_COOKIE } from "./duel-rules";
+import { claimGuestPlays } from "./duel";
+
+/** Setelah daftar/masuk: pindahkan permainan tantangan sebagai tamu (cookie) ke akun, lalu hapus cookie-nya. */
+export async function claimGuest(userId: string) {
+  const jar = await cookies();
+  const guestId = jar.get(GUEST_COOKIE)?.value;
+  if (!guestId) return;
+  try {
+    await claimGuestPlays(guestId, userId);
+  } catch (err) {
+    console.error(err); // gagal memindahkan skor tidak boleh menggagalkan login
+  }
+  jar.delete(GUEST_COOKIE);
+}

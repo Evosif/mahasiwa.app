@@ -1,0 +1,73 @@
+import mongoose, { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+/**
+ * Pemain tantangan. `pos` = nomor soal berikutnya; soal yang sedang tampil dicatat di `qFor` + `qAt` (waktu server)
+ * sehingga waktu jawab dihitung server dan tidak ulang dari awal saat halaman dimuat ulang. `times` = lama menjawab
+ * tiap soal (ms), dipakai untuk memutar ulang permainan pemain lain sebagai "rival" (`vs` = indeks rivalnya).
+ * Tamu (tanpa akun): `guestId` dari cookie + `name`; saat mendaftar/masuk, `userId` diisi dan `guestId` dihapus
+ * (`guest` tetap true supaya konversi tamu → akun bisa diukur).
+ */
+const PlayerSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    guestId: { type: String, default: null },
+    guest: { type: Boolean, default: false },
+    name: { type: String, default: "" }, // nama tamu (pengguna memakai nama akunnya)
+    vs: { type: Number, default: -1 },
+    pos: { type: Number, default: 0 },
+    qFor: { type: Number, default: -1 },
+    qAt: Date,
+    answers: [Number], // nomor opsi; -1 = habis waktu
+    points: [Number],
+    times: [Number],
+    score: { type: Number, default: 0 },
+    xp: { type: Number, default: 0 }, // XP yang didapat dari tantangan ini
+    joinedAt: { type: Date, default: Date.now },
+    finishedAt: Date,
+  },
+  { _id: false },
+);
+
+/**
+ * Tantangan kelas: satu set soal pilihan ganda dari catatan bab materi penantang, satu tautan (`/tantang/<code>`)
+ * yang bisa dimainkan banyak orang (termasuk tamu tanpa akun) selama DUEL_EXPIRE_HOURS, dengan papan skor.
+ * `players[0]` = penantang. `notes` = teman boleh membaca catatan bab sumber soal lewat tautan Bagikan materi.
+ * Dokumen lama `mode: "ranked"` (Duel Ranked, sudah dihapus; lihat backup/duel-ranked/) dibiarkan dan disaring.
+ */
+const DuelSchema = new Schema(
+  {
+    mode: { type: String, enum: ["teman", "ranked"], default: "teman", index: true },
+    code: { type: String, unique: true, sparse: true }, // tautan pendek
+    creatorId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    materialId: { type: Schema.Types.ObjectId, ref: "Material", default: null },
+    title: String, // judul materi
+    chapters: [Number], // bab sumber soal (mulai 0); kosong = semua bab
+    chapterLabel: String,
+    count: Number, // jumlah soal
+    questions: [
+      {
+        question: String,
+        options: [String],
+        answerIndex: Number,
+        explanation: String,
+        chapter: Number,
+        _id: false,
+      },
+    ],
+    players: [PlayerSchema],
+    notes: { type: Boolean, default: false },
+    views: { type: Number, default: 0 }, // tautan dibuka oleh yang belum ikut bermain
+    status: { type: String, enum: ["active", "done", "expired", "cancelled"], default: "active", index: true },
+    winnerId: { type: Schema.Types.ObjectId, default: null }, // juara (pemain berakun) saat tantangan ditutup
+    finishedAt: Date,
+  },
+  { timestamps: true },
+);
+DuelSchema.index({ "players.userId": 1, status: 1 });
+DuelSchema.index({ "players.guestId": 1 }, { sparse: true });
+DuelSchema.index({ status: 1, createdAt: 1 });
+
+// Pengembangan: model lama di cache Mongoose memakai schema sebelum diubah; ganti supaya tidak perlu restart server
+if (process.env.NODE_ENV !== "production" && models.Duel) mongoose.deleteModel("Duel");
+export const Duel: Model<InferSchemaType<typeof DuelSchema>> = models.Duel || model("Duel", DuelSchema);
+export type DuelDoc = InferSchemaType<typeof DuelSchema> & { _id: unknown; createdAt?: Date; updatedAt?: Date };

@@ -9,6 +9,7 @@ import { Button, ErrorText, Input, Label } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
+import { MIN_READ_WORDS } from "@/lib/chapters";
 import { cn } from "@/lib/utils";
 
 type Item = { key: string; title: string };
@@ -21,8 +22,9 @@ const iconBtn = "grid size-10 shrink-0 place-items-center rounded-full text-mute
  * Daftar bab halaman materi. Tombol "Ubah" (seperti pelajarin.ai): seret ⋯ untuk mengurutkan (sentuh juga bisa,
  * atau ↑/↓ di keyboard), ganti judul langsung di barisnya, hapus, dan tambah bab kosong. Tiap perubahan langsung
  * tersimpan (`PUT /api/materials/[id]/chapters`), berurutan satu per satu.
+ * Progres "x/n selesai" hanya menghitung bab yang berisi (`words` ≥ MIN_READ_WORDS); bab kosong/pendek tidak dicentang.
  */
-export function ChapterList({ id, titles, read }: { id: string; titles: string[]; read: number[] }) {
+export function ChapterList({ id, titles, words, read }: { id: string; titles: string[]; words: number[]; read: number[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
@@ -46,8 +48,9 @@ export function ChapterList({ id, titles, read }: { id: string; titles: string[]
   const nonce = useRef(0);
 
   const readSet = new Set(read);
-  const done = titles.filter((_, i) => readSet.has(i)).length;
-  const next = titles.findIndex((_, i) => !readSet.has(i));
+  const counted = titles.map((_, i) => i).filter((i) => (words[i] ?? 0) >= MIN_READ_WORDS);
+  const done = counted.filter((i) => readSet.has(i)).length;
+  const next = counted.find((i) => !readSet.has(i)) ?? -1;
 
   function start() {
     const list = titles.map((title, i) => ({ key: `c${nonce.current}-${i}`, title }));
@@ -171,12 +174,16 @@ export function ChapterList({ id, titles, read }: { id: string; titles: string[]
         ) : (
           titles.length > 0 && (
             <div className="flex items-center gap-2.5 text-sm text-muted">
-              <span>
-                <b className="text-ink">{done}</b>/{titles.length} selesai
-              </span>
-              <span className="h-2 w-16 overflow-hidden rounded-full bg-raised sm:w-28" aria-hidden>
-                <span className="bar-grow block h-full rounded-full bg-success" style={{ width: `${(done / titles.length) * 100}%` }} />
-              </span>
+              {counted.length > 0 &&
+                (done === counted.length ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-success">
+                    <CircleCheck className="size-4" strokeWidth={2.2} /> Semua selesai
+                  </span>
+                ) : (
+                  <span title={counted.length < titles.length ? "Bab kosong atau sangat pendek tidak dihitung" : undefined}>
+                    <b className="text-ink">{done}</b>/{counted.length} selesai
+                  </span>
+                ))}
               <button
                 type="button"
                 onClick={start}
@@ -248,7 +255,8 @@ export function ChapterList({ id, titles, read }: { id: string; titles: string[]
       ) : (
         <ol className="stagger space-y-3">
           {titles.map((title, i) => {
-            const isDone = readSet.has(i);
+            const empty = !words[i];
+            const isDone = readSet.has(i) && counted.includes(i);
             return (
               <li key={`${i}:${title}`}>
                 <Link href={`/materi/${id}/bab/${i + 1}`} className={cn(row, "lift group")}>
@@ -265,6 +273,8 @@ export function ChapterList({ id, titles, read }: { id: string; titles: string[]
                     <CircleCheck className="size-6 shrink-0 fill-success text-card" aria-label="Sudah dibaca" />
                   ) : i === next ? (
                     <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">{done ? "Lanjut" : "Mulai"}</span>
+                  ) : empty ? (
+                    <span className="shrink-0 rounded-full bg-raised px-2.5 py-1 text-xs font-semibold text-muted">Kosong</span>
                   ) : (
                     <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
                   )}

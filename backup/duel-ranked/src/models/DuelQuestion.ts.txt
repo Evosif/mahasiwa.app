@@ -1,0 +1,26 @@
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+/**
+ * Bank soal Duel Ranked: soal pilihan ganda pengetahuan umum buatan AI yang sudah lolos verifikasi (dijawab ulang AI
+ * tanpa kunci; beda jawaban/ambigu = dibuang). `hash` = teks soal yang dinormalkan (cegah soal ganda).
+ * Soal dengan ≥2 laporan pemain otomatis `active: false`.
+ */
+const DuelQuestionSchema = new Schema(
+  {
+    category: { type: String, required: true },
+    question: { type: String, required: true },
+    options: [String],
+    answerIndex: Number,
+    explanation: String,
+    difficulty: { type: Number, default: 2 }, // 1 mudah, 2 sedang, 3 sulit
+    hash: { type: String, required: true, unique: true },
+    active: { type: Boolean, default: true },
+    reports: { type: Number, default: 0 },
+    uses: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+DuelQuestionSchema.index({ active: 1, uses: 1 });
+
+export const DuelQuestion: Model<InferSchemaType<typeof DuelQuestionSchema>> =
+  models.DuelQuestion || model("DuelQuestion", DuelQuestionSchema);

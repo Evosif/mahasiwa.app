@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { loadMaterial } from "@/lib/material";
 import { track } from "@/lib/track";
-import { splitChapters } from "@/lib/chapters";
+import { isReadable, splitChapters } from "@/lib/chapters";
 import { ExportIcon, KuisIcon } from "@/components/NoteIcons";
 import { BackToMaterial } from "../../SectionHeader";
 import { ChapterEditor } from "./ChapterEditor";
@@ -60,7 +60,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
         id={id}
         index={index}
         title={chapter.title}
-        done={(m.readChapters ?? []).includes(index)}
+        done={(m.readChapters ?? []).includes(index) || !isReadable(chapter)}
         prevHref={prev?.href ?? null}
         nextHref={next?.href ?? null}
       />

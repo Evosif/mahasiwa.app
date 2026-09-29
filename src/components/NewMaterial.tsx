@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpToLine, FileText, Image as ImageIcon, Sparkles, Type, X } from "lucide-react";
 import { api, upload } from "@/lib/fetcher";
-import { cn } from "@/lib/utils";
+import { cn, formatBytes, formatNumber } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_MB } from "@/lib/limits";
 import { youtubeId, youtubeThumb } from "@/lib/youtube";
 import { NOTE_LANGUAGES, NOTE_MODES, NOTE_TONES, type NoteSettings } from "@/lib/note-settings";
@@ -34,10 +34,6 @@ const DEFAULT_SETTINGS: NoteSettings = { mode: "standar", tone: "santai", langua
 // Mengikuti pelajarin.ai: kolom bertepi tebal di atas panel kaca, label kecil kapital.
 const fieldLabel = "mb-2 block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted";
 const field = "h-12 rounded-2xl border-2 border-line bg-paper/60 px-4 text-sm";
-
-function sizeLabel(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
-}
 
 const extOf = (name: string) => name.slice(name.lastIndexOf(".")).toLowerCase();
 
@@ -202,7 +198,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
                   <>
                     <Textarea rows={7} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Tempel catatan kuliah, artikel, atau isi materi di sini…" />
                     <p className="mt-2 text-xs text-muted">
-                      {textLength < MIN_TEXT ? `Minimal ${MIN_TEXT} karakter (sekarang ${textLength}).` : `${textLength.toLocaleString("id-ID")} karakter`}
+                      {textLength < MIN_TEXT ? `Minimal ${MIN_TEXT} karakter (sekarang ${textLength}).` : `${formatNumber(textLength)} karakter`}
                     </p>
                   </>
                 ) : kind === "youtube" ? (
@@ -288,7 +284,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold">{f.name}</p>
-                              <p className="text-xs text-muted">{sizeLabel(f.size)}</p>
+                              <p className="text-xs text-muted">{formatBytes(f.size)}</p>
                             </div>
                             <button
                               type="button"

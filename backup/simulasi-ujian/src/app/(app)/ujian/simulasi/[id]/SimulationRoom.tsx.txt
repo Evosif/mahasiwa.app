@@ -1,0 +1,299 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { BookOpen, Clock, EyeOff, Flag, ListChecks, PenLine, Save } from "lucide-react";
+import { Button, ErrorText, IconChip } from "@/components/ui";
+import { api } from "@/lib/fetcher";
+import type { SimView } from "@/lib/simulation-shared";
+import { ExamPlayer } from "./ExamPlayer";
+import { ExamResult } from "./ExamResult";
+import { SimHeader, kicker, useDeleteSimulation } from "./parts";
+
+/**
+ * Pantau status di server (menyusun soal / menilai) lalu muat ulang halaman saat berubah, atau saat penyusunan soal
+ * macet (halaman lalu menampilkan "Susun ulang"). `error` undefined = belum ada kabar dari server.
+ */
+function usePoll(id: string, status: string) {
+  const router = useRouter();
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    const t = setInterval(async () => {
+      const res = await fetch(`/api/simulations/${id}`).catch(() => null);
+      if (!res?.ok) return;
+      const s = (await res.json()) as { status: string; progress: { done: number; total: number }; error: string | null; stale: boolean };
+      setProgress(s.progress);
+      setError(s.error ?? (s.stale ? "Prosesnya terhenti." : null));
+      if (s.status !== status || (status === "generating" && s.stale)) {
+        clearInterval(t);
+        router.refresh();
+      }
+    }, 2500);
+    return () => clearInterval(t);
+  }, [id, status, router]);
+  return { progress, error };
+}
+
+function Seconds() {
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSec((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="tabular-nums">{sec} dtk</span>;
+}
+
+function Bar({ done, total }: { done: number; total: number }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <div className="h-2.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={done}>
+      <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(pct, 6)}%` }} />
+    </div>
+  );
+}
+
+/** Strategi mengerjakan ujian, dibaca sambil menunggu soal disusun. */
+const TIPS = [
+  { icon: Flag, title: "Kerjakan yang kamu yakini dulu", body: "Tandai soal yang membuatmu ragu dengan Ragu-ragu, lalu kembali setelah semua terjawab." },
+  { icon: Clock, title: "Bagi waktumu", body: "Kira-kira 1 menit per soal pilihan ganda dan 8–10 menit per esai. Sisakan 5 menit untuk memeriksa." },
+  { icon: PenLine, title: "Esai yang disukai dosen", body: "Runtut: pengertian → penjelasan → contoh → kesimpulan. Poin-poin singkat tetap dinilai, jawaban kosong pasti 0." },
+];
+
+function Preparing({ sim }: { sim: SimView }) {
+  const { progress } = usePoll(sim.id, sim.status);
+  const p = progress ?? sim.progress;
+  const materials = sim.materials.length;
+  return (
+    <div className="mx-auto max-w-2xl">
+      <SimHeader sim={sim} />
+      <div className="space-y-4" aria-live="polite">
+        <section className="pop-in rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+          <p className={kicker}>Menyusun soal</p>
+          <h2 className="mt-2 text-xl font-bold leading-snug">Dosen AI sedang menyiapkan ujianmu…</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
+            Membaca catatan bab dari {materials} materi, lalu menyusun{" "}
+            {[sim.plan.pg ? `${sim.plan.pg} pilihan ganda` : "", sim.plan.essay ? `${sim.plan.essay} esai` : ""].filter(Boolean).join(" dan ")} yang tersebar ke bab-bab
+            penting.
+          </p>
+          <div className="mt-5">
+            <Bar done={p.done} total={p.total} />
+            <p className="mt-2 flex justify-between text-[12.5px] font-semibold text-muted">
+              <span>{p.total ? `${p.done} dari ${p.total} bagian selesai` : "Membaca catatan…"}</span>
+              <Seconds />
+            </p>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border-2 border-line bg-card px-5 py-2 sm:px-6">
+          <p className={`${kicker} pt-3`}>Sambil menunggu: strategi ujian</p>
+          <ul className="divide-y-2 divide-line">
+            {TIPS.map((t) => (
+              <li key={t.title} className="flex gap-3.5 py-3.5">
+                <IconChip tone="info" className="size-10">
+                  <t.icon className="size-5" strokeWidth={1.8} />
+                </IconChip>
+                <div className="min-w-0 pt-0.5">
+                  <p className="font-semibold leading-snug">{t.title}</p>
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{t.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Failed({ sim }: { sim: SimView }) {
+  const router = useRouter();
+  const del = useDeleteSimulation(sim.id);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  async function retry() {
+    setLoading(true);
+    setError("");
+    try {
+      await api(`/api/simulations/${sim.id}/retry`, { method: "POST" });
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
+    }
+  }
+  return (
+    <div className="mx-auto max-w-2xl">
+      <SimHeader sim={sim} onDelete={del.ask} />
+      <section className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+        <h2 className="text-xl font-bold">Soal belum berhasil disusun</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">
+          {sim.stale ? "Prosesnya terhenti di tengah jalan." : sim.error || "AI sedang sibuk."} Coba susun ulang; biasanya berhasil dalam satu menit.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button size="lg" onClick={retry} loading={loading}>
+            Susun ulang soal
+          </Button>
+        </div>
+        <div className="mt-3 empty:hidden">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      </section>
+      {del.dialog}
+    </div>
+  );
+}
+
+function Grading({ sim }: { sim: SimView }) {
+  const router = useRouter();
+  const poll = usePoll(sim.id, sim.status);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const p = poll.progress ?? sim.progress;
+  const problem = poll.error !== undefined ? poll.error : sim.error || (sim.stale ? "Penilaian terhenti." : null);
+  async function regrade() {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await api<{ status: string }>(`/api/simulations/${sim.id}/submit`, { json: {} });
+      if (res.status === "done") router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <div className="mx-auto max-w-2xl">
+      <SimHeader sim={sim} />
+      <section className="pop-in rounded-3xl border-2 border-line bg-card p-5 sm:p-6" aria-live="polite">
+        <p className={kicker}>Jawaban terkumpul</p>
+        <h2 className="mt-2 text-xl font-bold leading-snug">Dosen AI sedang menilai esaimu…</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">
+          Pilihan ganda sudah dinilai. Esai dinilai dari gagasan dan penalaranmu terhadap rubrik, bukan kemiripan kata. Biasanya 30–60 detik.
+        </p>
+        <div className="mt-5">
+          <Bar done={p.done} total={p.total} />
+          <p className="mt-2 flex justify-between text-[12.5px] font-semibold text-muted">
+            <span>
+              {p.done} dari {p.total} esai dinilai
+            </span>
+            <Seconds />
+          </p>
+        </div>
+        {problem && (
+          <div className="mt-5 space-y-3">
+            <ErrorText>{problem} Nilai ulang untuk melanjutkan; esai yang sudah dinilai tidak diulang.</ErrorText>
+            <Button onClick={regrade} loading={loading}>
+              Nilai ulang
+            </Button>
+          </div>
+        )}
+        <div className="mt-3 empty:hidden">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Sebelum mulai: ringkasan ujian + aturan main. Waktu baru berjalan setelah "Mulai". */
+function Intro({ sim, onStart }: { sim: SimView; onStart: (startedAt: string, now: string) => void }) {
+  const del = useDeleteSimulation(sim.id);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  async function start() {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await api<{ startedAt: string; now: string }>(`/api/simulations/${sim.id}`, { method: "PATCH", json: { action: "start" } });
+      onStart(res.startedAt, res.now);
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
+    }
+  }
+  const pg = sim.questions.filter((q) => q.kind === "pg").length;
+  const essay = sim.questions.length - pg;
+  const facts = [
+    { icon: Clock, tone: "info" as const, value: `${sim.minutes} menit`, label: "Durasi" },
+    ...(pg ? [{ icon: ListChecks, tone: "primary" as const, value: `${pg} soal`, label: "Pilihan ganda" }] : []),
+    ...(essay ? [{ icon: PenLine, tone: "success" as const, value: `${essay} soal`, label: "Esai" }] : []),
+  ];
+  const rules = [
+    { icon: Clock, text: "Waktu berjalan sejak kamu menekan Mulai dan tetap berjalan walau halaman ditutup. Saat habis, jawaban otomatis dikumpulkan." },
+    { icon: Save, text: "Jawaban tersimpan otomatis. Kamu bisa pindah-pindah soal dan mengubah jawaban sebelum mengumpulkan." },
+    { icon: Flag, text: "Tandai Ragu-ragu pada soal yang tidak kamu yakini. Hasilnya menunjukkan mana yang benar-benar kamu pahami." },
+    { icon: EyeOff, text: "Kerjakan tanpa membuka catatan. Nilai & pembahasan muncul setelah jawaban dikumpulkan." },
+  ];
+  return (
+    <div className="mx-auto max-w-2xl">
+      <SimHeader sim={sim} onDelete={del.ask} />
+      <div className="space-y-4">
+        <section className="pop-in rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+          <p className={kicker}>Soal siap</p>
+          <h2 className="mt-2 text-xl font-bold leading-snug">Siap mengerjakan?</h2>
+          <dl className={`mt-4 grid gap-2.5 ${facts.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {facts.map((f) => (
+              <div key={f.label} className="flex flex-col items-start gap-2 rounded-2xl bg-paper/60 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5">
+                <IconChip tone={f.tone} className="size-9 sm:size-10">
+                  <f.icon className="size-[18px]" strokeWidth={1.9} />
+                </IconChip>
+                <div className="flex min-w-0 flex-col-reverse">
+                  <dt className="truncate text-[12px] font-semibold text-muted">{f.label}</dt>
+                  <dd className="truncate font-bold leading-tight">{f.value}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
+          <p className={`${kicker} mt-5`}>Materi</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {sim.materials.map((m) => (
+              <li key={m.id} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-[13px] font-semibold">
+                <BookOpen className="size-3.5 shrink-0 text-muted" />
+                <span className="truncate">{m.title}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+          <p className={kicker}>Aturan main</p>
+          <ul className="mt-3 space-y-3">
+            {rules.map((r) => (
+              <li key={r.text} className="flex gap-3 text-sm leading-relaxed">
+                <r.icon className="mt-0.5 size-[18px] shrink-0 text-primary" strokeWidth={1.8} />
+                <span>{r.text}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-line pt-5">
+            <Button size="lg" onClick={start} loading={loading} className="max-sm:w-full">
+              Mulai ujian
+            </Button>
+            <p className="text-[13px] text-muted max-sm:w-full max-sm:text-center">Semoga lancar. Kamu pasti bisa.</p>
+          </div>
+          <div className="mt-3 empty:hidden">
+            <ErrorText>{error}</ErrorText>
+          </div>
+        </section>
+      </div>
+      {del.dialog}
+    </div>
+  );
+}
+
+function Ready({ sim }: { sim: SimView }) {
+  const [clock, setClock] = useState<{ startedAt: string; now: string } | null>(() => (sim.startedAt ? { startedAt: sim.startedAt, now: sim.now } : null));
+  if (!clock) return <Intro sim={sim} onStart={(startedAt, now) => setClock({ startedAt, now })} />;
+  return <ExamPlayer sim={sim} startedAt={clock.startedAt} serverNow={clock.now} />;
+}
+
+/** Satu halaman untuk seluruh perjalanan simulasi: menyusun soal → pembuka → ujian → dinilai → hasil. */
+export function SimulationRoom({ sim }: { sim: SimView }) {
+  if (sim.status === "done") return <ExamResult sim={sim} />;
+  if (sim.status === "grading") return <Grading sim={sim} />;
+  if (sim.status === "error" || (sim.status === "generating" && sim.stale)) return <Failed sim={sim} />;
+  if (sim.status === "generating") return <Preparing sim={sim} />;
+  return <Ready sim={sim} />;
+}

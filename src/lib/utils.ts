@@ -16,3 +16,25 @@ export function timeAgo(d: Date | string) {
   if (s < 86400 * 30) return `${Math.floor(s / 86400)} hari lalu`;
   return formatDate(d);
 }
+
+/** Angka dengan pemisah ribuan Indonesia (1.250). */
+export const formatNumber = (n: number) => n.toLocaleString("id-ID");
+
+/** Salinan `list` dengan urutan acak (Fisher–Yates). */
+export function shuffle<T>(list: readonly T[]) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Teks biasa aman dipakai di dalam RegExp. */
+export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Ukuran file: "2.4 MB" / "350 KB". */
+export function formatBytes(bytes?: number | null) {
+  if (!bytes) return "";
+  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}

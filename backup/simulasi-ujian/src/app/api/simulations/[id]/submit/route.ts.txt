@@ -1,0 +1,50 @@
+import { NextResponse, after } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { GRACE_MS, cleanProgress, deadlineOf, findSimulation, gradeSimulation, isStale } from "@/lib/simulation";
+import { Simulation } from "@/models/Simulation";
+
+export const maxDuration = 300;
+
+/**
+ * Kumpulkan jawaban `{ answers, flags, times }` lalu nilai. Pilihan ganda langsung dinilai; bila ada esai, dosen AI
+ * menilai di latar dan halaman memantau (status "grading"). Jawaban yang tiba setelah waktu habis + toleransi
+ * diabaikan (yang tersimpan otomatis yang dipakai). Dipanggil lagi saat penilaian gagal/macet = nilai ulang.
+ */
+export const POST = withAuth<{ id: string }>(async (req, session, { id }) => {
+  const sim = await findSimulation(id, session.userId);
+  if (!sim) return jsonError("Simulasi tidak ditemukan", 404);
+  if (sim.status === "done") return NextResponse.json({ status: "done" });
+  if (sim.status === "grading") {
+    if (sim.error || isStale(sim)) {
+      await Simulation.collection.updateOne({ _id: sim._id }, { $set: { updatedAt: new Date() }, $unset: { error: "" } });
+      after(() => gradeSimulation(id));
+    }
+    return NextResponse.json({ status: "grading" });
+  }
+  const deadline = deadlineOf(sim);
+  if (sim.status !== "ready" || deadline === null) return jsonError("Simulasi belum dimulai", 409);
+
+  const questions = sim.questions ?? [];
+  const body = await req.json().catch(() => ({}));
+  const now = Date.now();
+  const res = await Simulation.collection.updateOne(
+    { _id: sim._id, status: "ready" },
+    {
+      $set: {
+        ...(now <= deadline + GRACE_MS ? cleanProgress(body, questions) : {}),
+        status: "grading",
+        submittedAt: new Date(Math.min(now, deadline)),
+        grades: questions.map(() => null),
+        updatedAt: new Date(),
+      },
+    },
+  );
+  if (!res.modifiedCount) return NextResponse.json({ status: "grading" }); // sudah dikumpulkan dari tab lain
+
+  if (questions.some((q) => q.kind === "esai")) {
+    after(() => gradeSimulation(id));
+    return NextResponse.json({ status: "grading" });
+  }
+  await gradeSimulation(id);
+  return NextResponse.json({ status: "done" });
+});

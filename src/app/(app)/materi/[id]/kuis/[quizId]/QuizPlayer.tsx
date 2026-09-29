@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, List, MessageCircleQuestion, RotateCw, X, XCircle } from "lucide-react";
+import { BookOpen, CalendarClock, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Layers, MessageCircleQuestion, Plus, RotateCw, X, XCircle } from "lucide-react";
 import { Button, ErrorText } from "@/components/ui";
-import { Mascot } from "@/components/Mascot";
+import { MathText } from "@/components/MathText";
 import { ScoreRing } from "@/components/ScoreRing";
 import { api } from "@/lib/fetcher";
 import { blankMatches } from "@/lib/quiz";
@@ -36,7 +36,7 @@ function BlankSentence({ text, fill, right }: { text: string; fill?: string; rig
     <>
       {parts.map((p, i) => (
         <span key={i}>
-          {p}
+          <MathText text={p} />
           {i < parts.length - 1 && (
             <span
               className={cn(
@@ -55,10 +55,28 @@ function BlankSentence({ text, fill, right }: { text: string; fill?: string; rig
 
 const soft = "inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-line bg-card px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-primary/50 hover:text-primary pointer-coarse:h-11";
 
+/** Jawaban (opsi dengan huruf, teks isian) untuk ditampilkan; rumus ikut dirender. */
+function AnswerView({ q, a }: { q: Q; a: Answer }) {
+  if (a === null || a === "") return <>(tidak dijawab)</>;
+  if (typeof a === "string") return <>{a}</>;
+  return (
+    <>
+      {letter(q, a)}
+      <MathText text={q.options[a] ?? ""} />
+    </>
+  );
+}
+const KeyView = ({ q }: { q: Q }) => (isBlank(q) ? <MathText text={q.answer!} /> : <AnswerView q={q} a={q.answerIndex} />);
+
+/** Hasil percobaan terakhir: kuis yang sudah dikerjakan dibuka langsung ke hasilnya, bukan mulai ulang. */
+export type LastAttempt = { answers: Answer[]; score: number; total: number; date: string; best: number; attempts: number };
+type Result = { score: number; total: number; xp: number; past?: boolean };
+
 /**
  * Mengerjakan kuis dengan umpan balik langsung (lebih membantu belajar daripada menunggu akhir): pilih/ketik jawaban →
- * "Periksa" → benar/salah + pembahasan + tautan ke bab asal + "Tanya AI". Di akhir: nilai, hasil per bab, dan
- * "Ulangi yang salah" (latihan ulang tanpa dicatat). Keyboard: 1–4 / A–D pilih, B/S benar-salah, Enter periksa/lanjut.
+ * "Periksa" → benar/salah + pembahasan + tautan ke bab asal + "Tanya AI". Di akhir: nilai + "Langkah berikutnya"
+ * (pahami kesalahan → baca ulang bab yang lemah → uji lagi yang salah → ulangi semua setelah jeda) + pembahasan.
+ * Keyboard: 1–4 / A–D pilih, B/S benar-salah, Enter periksa/lanjut.
  */
 export function QuizPlayer({
   id,
@@ -67,6 +85,8 @@ export function QuizPlayer({
   tutorHref,
   chapterHref,
   chapterTitles = [],
+  last,
+  flashcardHref,
 }: {
   id: string;
   questions: Q[];
@@ -74,13 +94,17 @@ export function QuizPlayer({
   tutorHref?: string;
   chapterHref?: string;
   chapterTitles?: string[];
+  last?: LastAttempt | null;
+  /** Halaman Flashcards materi ini (untuk "Masukkan soal yang salah ke Flashcards"). */
+  flashcardHref?: string;
 }) {
-  const [answers, setAnswers] = useState<Answer[]>(() => questions.map(() => null));
-  const [checked, setChecked] = useState<boolean[]>(() => questions.map(() => false));
+  const [answers, setAnswers] = useState<Answer[]>(() => questions.map((_, i) => last?.answers[i] ?? null));
+  const [checked, setChecked] = useState<boolean[]>(() => questions.map(() => !!last));
   const [pool, setPool] = useState<number[]>(() => questions.map((_, i) => i));
   const [pos, setPos] = useState(0);
   const [practice, setPractice] = useState(false);
-  const [result, setResult] = useState<{ score: number; total: number; xp: number } | null>(null);
+  const [result, setResult] = useState<Result | null>(() => (last ? { score: last.score, total: last.total, xp: 0, past: true } : null));
+  const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -132,6 +156,7 @@ export function QuizPlayer({
     setPos(0);
     setPractice(!!only);
     setResult(null);
+    setShowAll(false);
     window.scrollTo({ top: 0 });
   }
 
@@ -185,130 +210,228 @@ export function QuizPlayer({
   if (result) {
     const pct = Math.round((result.score / Math.max(1, result.total)) * 100);
     const wrong = pool.filter((i) => !isRight(questions[i], answers[i]));
-    const byChapter = new Map<number, { ok: number; all: number }>();
-    for (const i of pool) {
+    // Diagnosis per bab: bab yang punya soal salah perlu dibaca ulang, sisanya sudah kuat
+    const known = (c?: number): c is number => typeof c === "number" && !!chapterTitles[c];
+    const missed = new Map<number, number>();
+    for (const i of wrong) {
       const c = questions[i].chapter;
-      if (typeof c !== "number" || !chapterTitles[c]) continue;
-      const row = byChapter.get(c) ?? { ok: 0, all: 0 };
-      row.all++;
-      if (isRight(questions[i], answers[i])) row.ok++;
-      byChapter.set(c, row);
+      if (known(c)) missed.set(c, (missed.get(c) ?? 0) + 1);
     }
-    const rows = [...byChapter.entries()].sort((a, b) => a[0] - b[0]);
-    const mascot = (className: string) => (
-      <Mascot pose={pct >= 80 ? "proud" : pct >= 60 ? "clap" : "read"} className={className} />
-    );
+    const weak = [...missed.keys()].sort((a, b) => a - b);
+    const strong = [...new Set(pool.map((i) => questions[i].chapter).filter(known))].filter((c) => !missed.has(c)).sort((a, b) => a - b);
+    const shown = showAll || !wrong.length ? pool : wrong;
+    const grade =
+      pct >= 80
+        ? { label: "Sudah kuat", tone: "text-success", note: "Pertahankan dengan mengulangnya beberapa hari lagi." }
+        : pct >= 60
+          ? { label: "Hampir kuat", tone: "text-sun", note: "Tinggal merapikan bagian yang masih keliru." }
+          : { label: "Perlu diperkuat", tone: "text-danger", note: "Perbaiki dulu bagian yang keliru, baru uji lagi." };
+    const kicker = result.past && last ? `Hasil terakhir · ${last.date}` : practice ? "Latihan ulang · tidak dicatat" : "Kuis selesai";
+    const third =
+      result.past && last && last.attempts > 1
+        ? { label: "Terbaik", value: `${last.best}/${last.total}`, tone: "text-ink" }
+        : result.xp > 0
+          ? { label: "XP", value: `+${result.xp}`, tone: "text-primary" }
+          : { label: "Soal", value: String(result.total), tone: "text-ink" };
+    const stats = [
+      { label: "Benar", value: String(result.score), tone: "text-success" },
+      { label: "Salah", value: String(result.total - result.score), tone: result.total > result.score ? "text-danger" : "text-ink" },
+      third,
+    ];
+
+    // Metode perbaikan: pahami kesalahan → baca ulang bagian yang lemah → uji lagi tanpa melihat → ulangi semua setelah jeda
+    const steps: { title: string; body?: string; action?: React.ReactNode }[] = [
+      {
+        title: "Pahami kesalahanmu",
+        body: "Cari tahu kenapa jawabanmu keliru, bukan hanya apa jawaban yang benar.",
+        action: (
+          <a href="#pembahasan" className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline pointer-coarse:min-h-[44px]">
+            Lihat pembahasan {wrong.length} soal <ChevronDown className="size-4" />
+          </a>
+        ),
+      },
+    ];
+    if (weak.length && chapterHref) {
+      steps.push({
+        title: "Baca ulang bab yang lemah",
+        action: (
+          <>
+            <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
+              {weak.map((c) => (
+                <li key={c}>
+                  <Link href={`${chapterHref}/${c + 1}`} className="group flex min-h-[48px] items-center gap-3 px-3 py-2 transition-colors hover:bg-raised">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-raised text-xs font-bold text-muted group-hover:bg-card">{c + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-primary">{chapterTitles[c]}</span>
+                    <span className="shrink-0 text-[12px] font-semibold text-danger">{missed.get(c)} salah</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {strong.length > 0 && (
+              <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted">
+                <CheckCircle2 className="size-4 shrink-0 text-success" /> Bab {strong.map((c) => c + 1).join(", ")} sudah kuat
+              </p>
+            )}
+          </>
+        ),
+      });
+    }
+    steps.push({
+      title: "Uji lagi tanpa melihat catatan",
+      body: "Mengingat sendiri membuat materi lebih melekat daripada membaca ulang.",
+      action: (
+        <Button onClick={() => restart(wrong)} className="max-sm:w-full">
+          <RotateCw className="size-4" /> Ulangi {wrong.length} soal yang salah
+        </Button>
+      ),
+    });
+    if (flashcardHref)
+      steps.push({
+        title: "Jadwalkan pengulangan",
+        body: "Soal yang salah dijadikan flashcard, lalu muncul lagi tepat sebelum kamu lupa.",
+        action: <ToCards quizId={id} indices={wrong} href={flashcardHref} />,
+      });
 
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        {/* Maskot ikut merayakan (≥ 80 berkacak pinggang dengan medali, ≥ 60 bertepuk tangan) atau mengajak
-            membaca lagi (< 60); HP di atas kartu, desktop di kanan kartu */}
-        {mascot("mx-auto -mb-2 sm:hidden")}
+      <div className="space-y-4">
         <section className="pop-in rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-5">
-            <ScoreRing score={pct} size={84} />
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted">{kicker}</p>
+          <div className="mt-3 flex items-center gap-4 sm:gap-5">
+            <ScoreRing score={pct} size={84} label={`${pct}%`} />
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold">
-                {practice ? "Latihan ulang selesai" : "Kuis selesai"}: {result.score}/{result.total} benar
-              </p>
-              <p className="text-sm text-muted">
-                {pct >= 80 ? "Mantap, pemahamanmu sudah kuat." : pct >= 60 ? "Bagus! Pelajari lagi soal yang masih salah." : "Tidak apa-apa. Baca pembahasannya, lalu ulangi soal yang salah."}
-                {result.xp > 0 && <span className="font-semibold text-primary"> +{result.xp} XP</span>}
-              </p>
+              <h2 className={cn("text-xl font-bold leading-tight", grade.tone)}>{grade.label}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{grade.note}</p>
             </div>
-            {mascot("-my-3 max-sm:hidden")}
           </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {wrong.length > 0 && (
-              <Button onClick={() => restart(wrong)}>
-                <RotateCw className="size-4" /> Ulangi yang salah ({wrong.length})
-              </Button>
-            )}
-            <Button variant="secondary" onClick={() => restart()}>
-              <RotateCw className="size-4" /> Ulangi semua
-            </Button>
-            <Link href={listHref} className={cn(soft, "h-auto rounded-xl px-5 py-2.5 text-sm pointer-coarse:min-h-[44px]")}>
-              <List className="size-4" /> Kuis lain
-            </Link>
-          </div>
+          <dl className="mt-5 grid grid-cols-3 rounded-2xl bg-paper py-3">
+            {stats.map((s, k) => (
+              <div key={s.label} className={cn("flex flex-col-reverse items-center gap-0.5", k > 0 && "border-l-2 border-line")}>
+                <dt className="text-[12px] font-semibold text-muted">{s.label}</dt>
+                <dd className={cn("text-xl font-bold tabular-nums", s.tone)}>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
-        {rows.length > 1 && (
-          <section className="rounded-3xl border-2 border-line bg-card p-5">
-            <h2 className="font-bold">Hasil per bab</h2>
-            <ul className="mt-3 space-y-3">
-              {rows.map(([c, r]) => {
-                const p = Math.round((r.ok / r.all) * 100);
-                return (
-                  <li key={c} className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate font-semibold">
-                          Bab {c + 1}: {chapterTitles[c]}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted">
-                          {r.ok}/{r.all}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-raised">
-                        <div className={cn("bar-grow h-full rounded-full", p >= 70 ? "bg-success" : p >= 50 ? "bg-sun" : "bg-danger")} style={{ width: `${Math.max(p, 4)}%` }} />
-                      </div>
+        <section aria-labelledby="langkah" className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
+          <h2 id="langkah" className="font-bold">
+            {wrong.length ? "Cara memperbaikinya" : "Langkah berikutnya"}
+          </h2>
+          {wrong.length ? (
+            <>
+              <ol className="mt-4">
+                {steps.map((s, k) => (
+                  <li key={s.title} className="relative flex gap-3.5 pb-6 last:pb-0">
+                    {k < steps.length - 1 && <span aria-hidden className="absolute bottom-1.5 left-[13px] top-9 w-0.5 rounded-full bg-line" />}
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-bold text-primary">{k + 1}</span>
+                    <div className="min-w-0 flex-1 pt-[3px]">
+                      <p className="font-semibold leading-snug">{s.title}</p>
+                      {s.body && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{s.body}</p>}
+                      {s.action && <div className="mt-2.5">{s.action}</div>}
                     </div>
-                    {p < 70 && chapterHref && (
-                      <Link href={`${chapterHref}/${c + 1}`} className="shrink-0 text-[13px] font-semibold text-primary hover:underline">
-                        Baca ulang
-                      </Link>
-                    )}
                   </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+                ))}
+              </ol>
+              <div className="mt-6 flex gap-3 rounded-2xl bg-paper p-3.5">
+                <CalendarClock className="mt-0.5 size-5 shrink-0 text-info" />
+                <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-muted">
+                  <p>
+                    <span className="font-semibold text-ink">Kerjakan ulang semua soal 1–2 hari lagi.</span> Jeda membuat ingatan lebih awet daripada mengulang sekarang juga.
+                  </p>
+                  <button type="button" onClick={() => restart()} className="mt-1 font-semibold text-primary hover:underline pointer-coarse:min-h-[44px]">
+                    Kerjakan ulang sekarang
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {practice
+                  ? "Soal yang tadi salah sekarang sudah benar. Kerjakan ulang semua soal 1–2 hari lagi untuk memastikan kamu masih ingat."
+                  : "Untuk memastikan kamu benar-benar paham, bukan kebetulan ingat, kerjakan ulang kuis ini 2–3 hari lagi atau buat kuis dengan tingkat lebih sulit."}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href={listHref} className="btn-3d inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:brightness-105 pointer-coarse:min-h-[44px]">
+                  <Plus className="size-4" /> Buat kuis baru
+                </Link>
+                <Button variant="secondary" onClick={() => restart()}>
+                  <RotateCw className="size-4" /> Kerjakan ulang semua
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
 
-        <h2 className="pt-2 font-bold">Pembahasan</h2>
-        {pool.map((i, n) => {
+        <div id="pembahasan" className="flex scroll-mt-20 flex-wrap items-center justify-between gap-3 pt-3">
+          <h2 className="font-bold">Pembahasan</h2>
+          {wrong.length > 0 && wrong.length < pool.length && (
+            <div role="radiogroup" aria-label="Tampilkan pembahasan" className="flex rounded-full border-2 border-line bg-card p-1 dark:bg-raised">
+              {[
+                { v: false, label: `Yang salah (${wrong.length})` },
+                { v: true, label: `Semua (${pool.length})` },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={showAll === o.v}
+                  onClick={() => setShowAll(o.v)}
+                  className={cn(
+                    "h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors pointer-coarse:h-10",
+                    showAll === o.v ? "bg-raised text-ink dark:bg-paper" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {shown.map((i) => {
+          const n = pool.indexOf(i);
           const item = questions[i];
           const ok = isRight(item, answers[i]);
           return (
             <article key={i} className="rounded-3xl border-2 border-line bg-card p-4 sm:p-5">
-              <p className="flex gap-2 font-semibold">
-                {ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-5 shrink-0 text-danger" />}
-                <span>
-                  {n + 1}. {isBlank(item) ? <BlankSentence text={item.question} /> : item.question}
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold", ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}
+                  aria-hidden
+                >
+                  {ok ? <Check className="size-4" strokeWidth={3} /> : <X className="size-4" strokeWidth={3} />}
                 </span>
-              </p>
-              {isBlank(item) ? (
-                <p className="mt-3 text-sm">
-                  Jawabanmu: <span className={cn("font-semibold", ok ? "text-success" : "text-danger")}>{answerText(item, answers[i])}</span>
-                  {!ok && (
-                    <>
-                      {" "}· Kunci: <span className="font-semibold text-success">{item.answer}</span>
-                    </>
-                  )}
+                <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-muted">
+                  Soal {n + 1}
+                  {known(item.chapter) && <> · Bab {item.chapter + 1}</>}
+                  <span className="sr-only">, {ok ? "benar" : "salah"}</span>
                 </p>
-              ) : (
-                <ul className="mt-3 space-y-1.5">
-                  {item.options.map((o, j) => (
-                    <li
-                      key={j}
-                      className={cn(
-                        "rounded-xl border px-3 py-2 text-sm",
-                        j === item.answerIndex ? "border-success/50 bg-success-soft" : j === answers[i] ? "border-danger/40 bg-danger-soft" : "border-line",
-                      )}
-                    >
-                      {letter(item, j)}
-                      {o}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-3 rounded-xl bg-paper p-3 text-sm leading-relaxed">
-                <span className="font-semibold">Pembahasan: </span>
-                {item.explanation}
+              </div>
+              <p className="mt-2.5 font-semibold leading-relaxed">
+                {isBlank(item) ? <BlankSentence text={item.question} /> : <MathText text={item.question} />}
+              </p>
+              <div className="mt-3 space-y-2 text-sm">
+                <div className={cn("rounded-xl border-2 px-3 py-2", ok ? "border-success/40 bg-success-soft" : "border-danger/30 bg-danger-soft")}>
+                  <span className="block text-[11.5px] font-semibold text-muted">Jawabanmu</span>
+                  <span className={cn("font-semibold", ok ? "text-success" : "text-danger")}>
+                    <AnswerView q={item} a={answers[i]} />
+                  </span>
+                </div>
+                {!ok && (
+                  <div className="rounded-xl border-2 border-success/40 bg-success-soft px-3 py-2">
+                    <span className="block text-[11.5px] font-semibold text-muted">Jawaban benar</span>
+                    <span className="font-semibold text-success">
+                      <KeyView q={item} />
+                    </span>
+                  </div>
+                )}
+              </div>
+              <p className="mt-3 text-sm leading-relaxed">
+                <MathText text={item.explanation} />
               </p>
               {!ok && (
-                <div className="mt-2.5 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {chapterLink(item.chapter)}
                   {tutorHref && (
                     <Link href={`${tutorHref}?tanya=${encodeURIComponent(askAbout(item, answers[i]))}`} className={soft}>
@@ -334,7 +457,7 @@ export function QuizPlayer({
 
   return (
     // HP (<640px): layar penuh tanpa gulir halaman seperti Mind Map; hanya isi soal yang bisa digeser bila panjang,
-    // tombol aksi menempel di bawah (ruang kanan untuk pil timer).
+    // tombol aksi menempel di bawah.
     <div className="quiz-play mx-auto max-w-2xl max-sm:fixed max-sm:inset-0 max-sm:z-20 max-sm:flex max-sm:h-dvh max-sm:max-w-none max-sm:flex-col max-sm:bg-paper">
       <div className="flex shrink-0 items-center gap-2 pb-2 pl-[68px] pr-3 pt-3 sm:hidden">
         <div className="min-w-0 flex-1 leading-tight">
@@ -407,7 +530,7 @@ export function QuizPlayer({
             {typeof q.chapter === "number" && chapterTitles[q.chapter] && <span className="text-muted"> · Bab {q.chapter + 1}</span>}
           </p>
           <p className="mt-2 text-[17px] font-semibold leading-relaxed">
-            {isBlank(q) ? <BlankSentence text={q.question} fill={isChecked ? String(a ?? "") : undefined} right={ok} /> : q.question}
+            {isBlank(q) ? <BlankSentence text={q.question} fill={isChecked ? String(a ?? "") : undefined} right={ok} /> : <MathText text={q.question} />}
           </p>
 
           {isBlank(q) ? (
@@ -470,7 +593,9 @@ export function QuizPlayer({
                         {String.fromCharCode(65 + j)}
                       </span>
                     )}
-                    <span>{o}</span>
+                    <span>
+                      <MathText text={o} />
+                    </span>
                   </button>
                 );
               })}
@@ -481,9 +606,11 @@ export function QuizPlayer({
             <div ref={feedback} role="status" className={cn("pop-in mt-4 scroll-mt-4 rounded-2xl border-2 p-4", ok ? "border-success/40 bg-success-soft" : "border-danger/30 bg-danger-soft")}>
               <p className={cn("flex items-center gap-2 font-bold", ok ? "text-success" : "text-danger")}>
                 {ok ? <CheckCircle2 className="size-5 shrink-0" /> : <XCircle className="size-5 shrink-0" />}
-                {ok ? "Tepat!" : isBlank(q) ? `Belum tepat. Jawabannya: ${q.answer}` : bs ? `Belum tepat. Pernyataan ini ${q.answerIndex === 0 ? "benar" : "salah"}.` : "Belum tepat."}
+                {ok ? "Tepat!" : isBlank(q) ? <span>Belum tepat. Jawabannya: <MathText text={q.answer ?? ""} /></span> : bs ? `Belum tepat. Pernyataan ini ${q.answerIndex === 0 ? "benar" : "salah"}.` : "Belum tepat."}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink">{q.explanation}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink">
+                <MathText text={q.explanation} />
+              </p>
               {!ok && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {chapterLink(q.chapter)}
@@ -499,7 +626,7 @@ export function QuizPlayer({
         </section>
       </div>
 
-      <div className="shrink-0 max-sm:border-t-2 max-sm:border-line max-sm:bg-paper max-sm:pb-4 max-sm:pl-3 max-sm:pr-[124px] max-sm:pt-3 sm:mt-4">
+      <div className="shrink-0 max-sm:border-t-2 max-sm:border-line max-sm:bg-paper max-sm:px-3 max-sm:pb-4 max-sm:pt-3 sm:mt-4">
         <div className="flex items-center justify-between gap-2">
           <Button variant="secondary" size="lg" disabled={pos === 0} onClick={() => go(pos - 1)} aria-label="Soal sebelumnya" className="shrink-0 px-4 sm:px-6">
             <ChevronLeft className="size-4" />
@@ -529,5 +656,45 @@ export function QuizPlayer({
         </p>
       </div>
     </div>
+  );
+}
+
+/** Soal yang salah → flashcard (pengulangan berjarak), sekali klik; setelahnya tautan ke Flashcards. */
+function ToCards({ quizId, indices, href }: { quizId: string; indices: number[]; href: string }) {
+  const [state, setState] = useState<"idle" | "busy" | { added: number; skipped: number }>("idle");
+  const [error, setError] = useState("");
+  async function add() {
+    setState("busy");
+    setError("");
+    try {
+      setState(await api<{ added: number; skipped: number }>(`/api/quiz/${quizId}/cards`, { json: { indices } }));
+    } catch (err) {
+      setError((err as Error).message);
+      setState("idle");
+    }
+  }
+  if (typeof state === "object")
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-success">
+          <CheckCircle2 className="size-4" />
+          {state.added ? `${state.added} kartu ditambahkan` : "Semua soal ini sudah ada di Flashcards"}
+        </span>
+        <Link href={href} className="font-semibold text-primary hover:underline">
+          Buka Flashcards
+        </Link>
+      </p>
+    );
+  return (
+    <>
+      <Button variant="secondary" onClick={add} loading={state === "busy"} className="rounded-xl border-2 max-sm:w-full">
+        {state !== "busy" && <Layers className="size-4" />} Masukkan {indices.length} soal ke Flashcards
+      </Button>
+      {error && (
+        <div className="mt-2">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
+    </>
   );
 }

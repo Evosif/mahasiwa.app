@@ -1,0 +1,151 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Clock } from "lucide-react";
+import { Button, ErrorText } from "@/components/ui";
+import { Modal, ModalActions } from "@/components/Modal";
+import { Segmented } from "@/components/Segmented";
+import { api } from "@/lib/fetcher";
+import { SIM_FORMATS, SIM_MINUTES, planText, simPlan, type SimFormat } from "@/lib/simulation-shared";
+import { cn } from "@/lib/utils";
+
+export type SimCourse = { id: string; name: string; label: string; materials: { id: string; title: string; chapters: number }[] };
+
+const label = "mb-2 block text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted";
+const MAX_MATERIALS = 10;
+
+/**
+ * Tombol + popup "Simulasi UTS/UAS": pilih materi (awalnya semua), bentuk soal (awalnya dari jawaban onboarding
+ * "bentuk soal ujian di kampusmu"), dan durasi. Soal disusun di latar; waktu baru berjalan saat menekan Mulai.
+ */
+export function NewSimulationButton({
+  course,
+  defaultFormat,
+  className,
+  children,
+}: {
+  course: SimCourse;
+  defaultFormat: SimFormat;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>(() => course.materials.slice(-MAX_MATERIALS).map((m) => m.id));
+  const [format, setFormat] = useState<SimFormat>(defaultFormat);
+  const [minutes, setMinutes] = useState<number>(60);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const plan = simPlan(format, minutes);
+  const many = course.materials.length > 1;
+
+  function toggle(id: string) {
+    setError("");
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX_MATERIALS ? p : [...p, id]));
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!picked.length) return setError("Pilih minimal satu materi.");
+    setLoading(true);
+    setError("");
+    try {
+      const sim = await api<{ id: string }>("/api/simulations", { json: { courseId: course.id, materialIds: picked, format, minutes } });
+      router.push(`/ujian/simulasi/${sim.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className}>
+        {children}
+      </button>
+      {open && (
+        <Modal
+          title={`Simulasi ${course.label}`}
+          description={`${course.name} · soal disusun dari catatan bab materimu dan dikerjakan bertimer seperti ujian sungguhan.`}
+          onClose={() => setOpen(false)}
+          onSubmit={submit}
+          locked={loading}
+        >
+          <div className="mt-5 space-y-5">
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <span className={label}>Materi</span>
+                {many && (
+                  <span className="mb-2 text-[12px] font-semibold text-muted">
+                    {picked.length} dari {course.materials.length}
+                  </span>
+                )}
+              </div>
+              <div role="group" aria-label="Materi" className="-mx-1 max-h-[min(30dvh,236px)] overflow-y-auto overscroll-contain px-1">
+                {course.materials.map((m) => {
+                  const on = picked.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => toggle(m.id)}
+                      disabled={!many}
+                      className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors enabled:hover:bg-raised disabled:cursor-default"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn("grid size-5 shrink-0 place-items-center rounded-md border-2 transition-colors", on ? "border-primary bg-primary text-on-primary" : "border-line")}
+                      >
+                        {on && <Check className="size-3" strokeWidth={3.5} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn("line-clamp-1 text-sm font-semibold [overflow-wrap:anywhere]", !on && "text-muted")}>{m.title}</span>
+                        <span className="block text-[12px] text-muted">{m.chapters ? `${m.chapters} bab` : "Tanpa bab"}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {course.materials.length > MAX_MATERIALS && <p className="mt-1.5 text-[12px] text-muted">Maksimal {MAX_MATERIALS} materi per simulasi.</p>}
+            </div>
+
+            <div>
+              <span className={label}>Bentuk soal</span>
+              <Segmented name="Bentuk soal" value={format} onChange={setFormat} options={SIM_FORMATS.map((f) => ({ v: f.key, label: f.label }))} />
+            </div>
+
+            <div>
+              <span className={label}>Durasi</span>
+              <Segmented name="Durasi" value={minutes} onChange={setMinutes} options={SIM_MINUTES.map((m) => ({ v: m, label: `${m} menit` }))} />
+            </div>
+
+            <div className="flex gap-3 rounded-2xl bg-paper/60 p-3.5">
+              <Clock className="mt-0.5 size-5 shrink-0 text-info" />
+              <p className="min-w-0 text-[13px] leading-relaxed text-muted">
+                <span className="font-semibold text-ink">
+                  {planText(plan)} · {minutes} menit
+                </span>
+                <br />
+                Soal disusun dulu (±1 menit). Waktu baru berjalan saat kamu menekan Mulai.
+              </p>
+            </div>
+          </div>
+
+          {error && (
+            <div className="mt-4">
+              <ErrorText>{error}</ErrorText>
+            </div>
+          )}
+          <ModalActions onCancel={() => setOpen(false)} disabled={loading}>
+            <Button type="submit" size="lg" loading={loading} disabled={!picked.length}>
+              Susun soal
+            </Button>
+          </ModalActions>
+        </Modal>
+      )}
+    </>
+  );
+}

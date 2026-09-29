@@ -1,0 +1,28 @@
+import { notFound } from "next/navigation";
+import { isValidObjectId } from "mongoose";
+import { requireUser } from "@/lib/auth";
+import { track } from "@/lib/track";
+import { findSimulation, previousScore, toView } from "@/lib/simulation";
+import { Course } from "@/models/Course";
+import { Material } from "@/models/Material";
+import { SimulationRoom } from "./SimulationRoom";
+
+export const metadata = { title: "Simulasi Ujian" };
+
+export default async function SimulationPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  const { id } = await params;
+  if (!isValidObjectId(id)) notFound();
+  const sim = await findSimulation(id, user._id);
+  if (!sim) notFound();
+  track(user._id, "buka:simulasi");
+
+  const [course, existing, prevScore] = await Promise.all([
+    Course.findOne({ _id: sim.courseId, userId: user._id }).select("name").lean(),
+    Material.find({ _id: { $in: (sim.materials ?? []).map((m) => m.id) }, userId: user._id }).select("_id").lean(),
+    sim.status === "done" ? previousScore(sim) : Promise.resolve(null),
+  ]);
+  const view = toView(sim, { course: course?.name ?? "Mata kuliah", existing: new Set(existing.map((m) => String(m._id))), prevScore });
+  // Ganti status = pasang ulang komponen (layar menyusun → pembuka → ujian → dinilai → hasil)
+  return <SimulationRoom key={view.status} sim={view} />;
+}

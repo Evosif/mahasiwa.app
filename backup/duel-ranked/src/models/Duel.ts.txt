@@ -1,0 +1,76 @@
+import mongoose, { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+/**
+ * Pemain duel. `pos` = nomor soal berikutnya; soal yang sedang tampil dicatat di `qFor` + `qAt` (waktu server)
+ * sehingga waktu jawab dihitung server dan tidak ulang dari awal saat halaman dimuat ulang.
+ * Ranked: `players[1]` sudah selesai sejak awal, berupa rekaman pemain lain (`ghostOf` = duel asalnya) atau Bot Maskot
+ * (`bot`, `userId` = BOT_ID di src/lib/duel-rules.ts). `times` = lama menjawab tiap soal (ms), dipakai untuk memutar ulang rekaman.
+ */
+const PlayerSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    bot: { type: Boolean, default: false },
+    ghostOf: { type: Schema.Types.ObjectId, default: null },
+    campusCode: { type: String, default: "" }, // kampus saat bergabung (untuk peringkat kampus)
+    pos: { type: Number, default: 0 },
+    qFor: { type: Number, default: -1 },
+    qAt: Date,
+    answers: [Number], // nomor opsi; -1 = habis waktu
+    points: [Number],
+    times: [Number],
+    score: { type: Number, default: 0 },
+    xp: { type: Number, default: 0 }, // XP yang didapat dari duel ini
+    rp: { type: Number, default: 0 }, // Poin Rank saat duel ranked dimulai
+    rpChange: { type: Number, default: null },
+    finishedAt: Date,
+  },
+  { _id: false },
+);
+
+/**
+ * Duel 1vs1: dua mahasiswa menjawab soal yang sama dengan batas waktu per soal.
+ * - `mode: "teman"`: soal dibuat AI dari materi penantang. `players[0]` = penantang, `players[1]` = lawan (ditambahkan
+ *   saat bergabung). `opponentId` terisi sejak awal bila menantang orang tertentu. `open` = tampil di "Tantangan terbuka".
+ * - `mode: "ranked"`: soal dari bank soal umum (`questionIds`, model DuelQuestion), lawan = rekaman/bot, Poin Rank per `season`.
+ */
+const DuelSchema = new Schema(
+  {
+    mode: { type: String, enum: ["teman", "ranked"], default: "teman", index: true },
+    season: { type: String, default: "" }, // "2026-10" (ranked)
+    creatorId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    opponentId: { type: Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    open: { type: Boolean, default: false },
+    materialId: { type: Schema.Types.ObjectId, ref: "Material", default: null },
+    title: String, // judul materi
+    chapters: [Number], // bab sumber soal (mulai 0); kosong = semua bab
+    chapterLabel: String,
+    count: Number, // jumlah soal
+    questionIds: [{ type: Schema.Types.ObjectId }],
+    questions: [
+      {
+        question: String,
+        options: [String],
+        answerIndex: Number,
+        explanation: String,
+        chapter: Number,
+        category: String,
+        _id: false,
+      },
+    ],
+    players: [PlayerSchema],
+    status: { type: String, enum: ["active", "done", "expired", "cancelled"], default: "active", index: true },
+    winnerId: { type: Schema.Types.ObjectId, default: null }, // null + done = seri
+    winnerCampus: { type: String, default: "" },
+    rankBonus: [String], // ranked: bonus RP yang didapat (mis. "Menang pertama hari ini +10")
+    finishedAt: Date,
+  },
+  { timestamps: true },
+);
+DuelSchema.index({ "players.userId": 1, status: 1 });
+DuelSchema.index({ status: 1, finishedAt: -1 });
+DuelSchema.index({ mode: 1, status: 1, "players.0.rp": 1 });
+
+// Pengembangan: model lama di cache Mongoose memakai schema sebelum diubah; ganti supaya tidak perlu restart server
+if (process.env.NODE_ENV !== "production" && models.Duel) mongoose.deleteModel("Duel");
+export const Duel: Model<InferSchemaType<typeof DuelSchema>> = models.Duel || model("Duel", DuelSchema);
+export type DuelDoc = InferSchemaType<typeof DuelSchema> & { _id: unknown };

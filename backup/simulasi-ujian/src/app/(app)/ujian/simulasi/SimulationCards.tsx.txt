@@ -1,0 +1,134 @@
+import Link from "next/link";
+import { CalendarClock, ChevronRight, Timer } from "lucide-react";
+import { IconChip } from "@/components/ui";
+import { FolderIcon } from "@/components/NoteIcons";
+import type { SimRow } from "@/lib/simulation";
+import { simGrade, type SimFormat } from "@/lib/simulation-shared";
+import { cn } from "@/lib/utils";
+import { NewSimulationButton, type SimCourse } from "./NewSimulation";
+
+const startClass =
+  "btn-3d inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-on-primary transition hover:brightness-105 pointer-coarse:h-[46px]";
+
+const scoreTone = (s: number) => (s >= 80 ? "text-success" : s >= 60 ? "text-sun" : "text-danger");
+
+/** Status satu simulasi dalam kalimat pendek + warnanya. */
+export function simStatus(r: SimRow) {
+  if (r.status === "done") return r.score === null ? { text: "Selesai", tone: "text-muted" } : { text: `${simGrade(r.score).letter} · ${r.score}`, tone: scoreTone(r.score) };
+  if (r.status === "error" || (r.status === "generating" && r.stale)) return { text: "Gagal disusun", tone: "text-danger" };
+  if (r.status === "generating") return { text: "Sedang disusun…", tone: "text-muted" };
+  if (r.status === "grading") return { text: r.stale ? "Penilaian terhenti" : "Sedang dinilai…", tone: "text-muted" };
+  if (r.expired) return { text: "Waktu habis · lihat hasil", tone: "text-sun" };
+  if (r.left !== null) return { text: `Sedang dikerjakan · sisa ${r.left} mnt`, tone: "text-primary" };
+  return { text: "Siap dikerjakan", tone: "text-primary" };
+}
+
+/** Kartu satu mata kuliah di halaman Ujian: jumlah materi, ujian terdekat, simulasi terakhir, tombol mulai. */
+export function SimCourseCard({
+  course,
+  chapters,
+  exam,
+  last,
+  best,
+  defaultFormat,
+}: {
+  course: SimCourse;
+  chapters: number;
+  exam: { label: string; countdown: string } | null;
+  last: SimRow | null;
+  best: number | null;
+  defaultFormat: SimFormat;
+}) {
+  const status = last ? simStatus(last) : null;
+  return (
+    <div className="flex flex-col rounded-3xl border-2 border-line bg-card p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+          <FolderIcon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <Link href={`/mata-kuliah/${course.id}`} className="block truncate font-bold hover:text-primary">
+            {course.name}
+          </Link>
+          <p className="text-[13px] text-muted">
+            {course.materials.length} materi · {chapters} bab
+          </p>
+        </div>
+      </div>
+      {exam && (
+        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-sun-soft px-3 py-1 text-[12.5px] font-bold text-sun">
+          <CalendarClock className="size-4" /> {exam.label} {exam.countdown}
+        </p>
+      )}
+      <div className="mt-auto pt-4">
+        <div className="flex items-center gap-3 border-t-2 border-line pt-3.5">
+          <div className="min-w-0 flex-1 text-[13px] leading-snug">
+            {last && status ? (
+              <Link href={`/ujian/simulasi/${last.id}`} className="group block">
+                <span className="block text-muted">Terakhir · {last.date}</span>
+                <span className={cn("font-bold group-hover:underline", status.tone)}>{status.text}</span>
+                {best !== null && last.score !== best && <span className="text-muted"> · terbaik {best}</span>}
+              </Link>
+            ) : (
+              <span className="text-muted">Belum pernah simulasi</span>
+            )}
+          </div>
+          <NewSimulationButton course={course} defaultFormat={defaultFormat} className={startClass}>
+            <Timer className="size-4" /> Mulai
+          </NewSimulationButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Bagian "Simulasi" di halaman mata kuliah: ajakan + riwayat (nilai naik/turun terlihat dari urutannya). */
+export function SimCourseSection({ course, rows, defaultFormat }: { course: SimCourse; rows: SimRow[]; defaultFormat: SimFormat }) {
+  const can = course.materials.length > 0;
+  return (
+    <section aria-labelledby="simulasi" className="fade-up mt-8 rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "60ms" }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <IconChip tone="primary">
+          <Timer className="size-5" />
+        </IconChip>
+        <div className="min-w-0 flex-1 basis-60">
+          <h2 id="simulasi" className="text-lg font-bold leading-tight">
+            Simulasi {course.label}
+          </h2>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted">
+            Ujian latihan bertimer dari materi mata kuliah ini, dinilai seperti dosen: perkiraan nilai, bab yang lemah, dan cara memperbaikinya.
+          </p>
+        </div>
+        {can ? (
+          <NewSimulationButton course={course} defaultFormat={defaultFormat} className={cn(startClass, "max-sm:w-full")}>
+            <Timer className="size-4" /> Mulai simulasi
+          </NewSimulationButton>
+        ) : (
+          <p className="text-[13px] font-semibold text-muted">Butuh minimal satu materi yang sudah selesai diproses.</p>
+        )}
+      </div>
+      {rows.length > 0 && (
+        <ul className="mt-5 divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
+          {rows.map((r) => {
+            const s = simStatus(r);
+            return (
+              <li key={r.id}>
+                <Link href={`/ujian/simulasi/${r.id}`} className="group flex min-h-[52px] items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-raised">
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    <span className="font-semibold group-hover:text-primary">Simulasi {r.label}</span>
+                    <span className="text-muted">
+                      {" "}
+                      · {r.date} · {r.minutes} mnt
+                    </span>
+                  </span>
+                  <span className={cn("shrink-0 text-[13px] font-bold tabular-nums", s.tone)}>{s.text}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

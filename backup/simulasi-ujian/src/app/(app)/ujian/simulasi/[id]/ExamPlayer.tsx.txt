@@ -1,0 +1,487 @@
+"use client";
+
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
+import { AlarmClock, ChevronLeft, ChevronRight, Clock, Flag, LayoutGrid, Loader2, X } from "lucide-react";
+import { Button, ErrorText } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Modal } from "@/components/Modal";
+import { MathText } from "@/components/MathText";
+import { api } from "@/lib/fetcher";
+import { isAnswered, wordCount, type SimAnswer, type SimQuestion, type SimView } from "@/lib/simulation-shared";
+import { cn } from "@/lib/utils";
+
+const SAVE_DELAY = 1200;
+const WARN_MS = 5 * 60_000;
+const overlays = () => document.getElementById("app-overlays") ?? document.body;
+
+/** Sisa waktu "42:18" / "1:05:09". */
+function clock(ms: number) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}
+
+function TimerPill({ left }: { left: number }) {
+  const low = left <= WARN_MS;
+  return (
+    <span
+      role="timer"
+      suppressHydrationWarning // jam server & browser bisa beda sedetik saat halaman dimuat ulang di tengah ujian
+      aria-label={`Sisa waktu ${clock(left)}`}
+      className={cn(
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold tabular-nums pointer-coarse:h-10",
+        low ? "bg-danger-soft text-danger" : "bg-raised text-ink",
+      )}
+    >
+      <Clock className="size-4" strokeWidth={2} />
+      {clock(left)}
+    </span>
+  );
+}
+
+function FlagButton({ on, onClick, className }: { on: boolean; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={cn(
+        "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl border-2 px-4 text-sm font-bold transition-colors pointer-coarse:h-[46px]",
+        on ? "border-sun/50 bg-sun-soft text-sun" : "border-line bg-card text-ink hover:border-sun/60",
+        className,
+      )}
+    >
+      <Flag className={cn("size-4", on && "fill-current")} />
+      Ragu-ragu
+    </button>
+  );
+}
+
+/** Kisi nomor soal seperti ujian berbasis komputer: terjawab, ragu-ragu, belum; nomor aktif bercincin. */
+function NumberGrid({ qs, answers, flags, pos, onGo }: { qs: SimQuestion[]; answers: SimAnswer[]; flags: number[]; pos: number; onGo: (i: number) => void }) {
+  const groups = [
+    { title: "Pilihan ganda", items: qs.flatMap((q, i) => (q.kind === "pg" ? [i] : [])) },
+    { title: "Esai", items: qs.flatMap((q, i) => (q.kind === "esai" ? [i] : [])) },
+  ].filter((g) => g.items.length);
+  return (
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <div key={g.title}>
+          {groups.length > 1 && <p className="mb-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted">{g.title}</p>}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(2.6rem,1fr))] gap-1.5">
+            {g.items.map((i) => {
+              const done = isAnswered(qs[i], answers[i]);
+              const doubt = flags.includes(i);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => onGo(i)}
+                  aria-current={i === pos ? "step" : undefined}
+                  aria-label={`Soal ${i + 1}${done ? ", terjawab" : ", belum dijawab"}${doubt ? ", ragu-ragu" : ""}`}
+                  className={cn(
+                    "grid h-10 place-items-center rounded-xl text-[13px] font-bold tabular-nums transition-colors pointer-coarse:h-11",
+                    doubt ? "bg-sun-soft text-sun" : done ? "bg-primary-soft text-primary" : "border-2 border-line text-muted hover:border-primary/50",
+                    i === pos && "ring-2 ring-primary ring-offset-2 ring-offset-card",
+                  )}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] font-semibold text-muted">
+        <li className="flex items-center gap-1.5">
+          <span className="size-3 rounded bg-primary-soft ring-1 ring-primary/40" /> Terjawab
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="size-3 rounded bg-sun-soft ring-1 ring-sun/50" /> Ragu-ragu
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="size-3 rounded border-2 border-line" /> Belum
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Mengerjakan Simulasi Ujian seperti ujian sungguhan: hitung mundur dari waktu mulai di server (tetap berjalan walau
+ * halaman ditutup), tanpa umpan balik per soal, pindah soal bebas lewat kisi nomor, tanda "Ragu-ragu", jawaban
+ * tersimpan otomatis (juga saat tab ditutup), lalu dikumpulkan manual atau otomatis saat waktu habis.
+ * HP (<640px): layar penuh tanpa gulir halaman seperti pemutar Kuis; hanya isi soal yang digeser.
+ * Keyboard: 1–4 / A–D pilih jawaban, ←/→ pindah soal.
+ */
+export function ExamPlayer({ sim, startedAt, serverNow }: { sim: SimView; startedAt: string; serverNow: string }) {
+  const router = useRouter();
+  const qs = sim.questions;
+  const n = qs.length;
+  const deadline = Date.parse(startedAt) + sim.minutes * 60_000;
+  const [offset] = useState(() => Date.parse(serverNow) - Date.now()); // jam server − jam perangkat
+  const [now, setNow] = useState(() => Date.now());
+  const [answers, setAnswers] = useState<SimAnswer[]>(sim.answers);
+  const [flags, setFlags] = useState<number[]>(sim.flags);
+  const [pos, setPos] = useState(() => Math.max(0, sim.answers.findIndex((a, i) => !isAnswered(qs[i], a))));
+  const [version, setVersion] = useState(0);
+  const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [grid, setGrid] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState<"" | "manual" | "auto">("");
+  const [warn, setWarn] = useState(false);
+  const [error, setError] = useState("");
+  const times = useRef<number[]>([...sim.times]);
+  const since = useRef(0);
+  const sent = useRef(false);
+  const warned = useRef(false);
+  const autoSent = useRef(false); // kumpul otomatis hanya dicoba sekali; bila gagal, tombol "Coba kumpulkan lagi"
+  const scroller = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+
+  const left = deadline - (now + offset);
+  const q = qs[pos];
+  const a = answers[pos];
+  const answered = qs.filter((x, i) => isAnswered(x, answers[i])).length;
+  const doubt = flags.includes(pos);
+  const mixed = qs.some((x) => x.kind === "pg") && qs.some((x) => x.kind === "esai");
+  const part = q.kind === "pg" ? (mixed ? "Bagian A · Pilihan ganda" : "Pilihan ganda") : mixed ? "Bagian B · Esai" : "Esai";
+
+  /** Tambahkan waktu di soal yang sedang dibuka (untuk analisis waktu di hasil). */
+  function mark() {
+    const t = Date.now();
+    if (since.current) times.current[pos] = (times.current[pos] ?? 0) + (t - since.current) / 1000;
+    since.current = t;
+  }
+  const payload = () => ({ answers, flags, times: times.current.map((t) => Math.round(t)) });
+
+  function go(i: number) {
+    if (i < 0 || i >= n || i === pos) return;
+    mark();
+    setPos(i);
+    setGrid(false);
+  }
+  function answer(value: SimAnswer) {
+    setAnswers((prev) => prev.map((v, k) => (k === pos ? value : v)));
+    setVersion((v) => v + 1);
+  }
+  function toggleDoubt() {
+    setFlags((f) => (f.includes(pos) ? f.filter((x) => x !== pos) : [...f, pos]));
+    setVersion((v) => v + 1);
+  }
+
+  async function submit(kind: "manual" | "auto") {
+    if (sent.current) return;
+    sent.current = true;
+    mark();
+    setAsking(false);
+    setGrid(false);
+    setSending(kind);
+    setError("");
+    try {
+      await api(`/api/simulations/${sim.id}/submit`, { json: payload() });
+      router.refresh();
+    } catch (err) {
+      sent.current = false;
+      setSending("");
+      setError((err as Error).message);
+    }
+  }
+
+  // Simpan otomatis sebentar setelah berhenti mengetik/memilih; gagal = dicoba lagi 5 detik kemudian
+  const persist = useEffectEvent(async () => {
+    if (sent.current || deadline - (Date.now() + offset) <= 0) return; // waktu habis: jawaban ikut dikumpulkan otomatis
+    mark();
+    setSaved("saving");
+    try {
+      await api(`/api/simulations/${sim.id}`, { method: "PATCH", json: payload() });
+      setSaved("saved");
+    } catch {
+      setSaved("error");
+      setTimeout(() => setVersion((v) => v + 1), 5000);
+    }
+  });
+  useEffect(() => {
+    if (!version) return;
+    const t = setTimeout(() => void persist(), SAVE_DELAY);
+    return () => clearTimeout(t);
+  }, [version]);
+
+  // Tab ditutup / disembunyikan / pindah halaman: kirim jawaban terakhir
+  const flush = useEffectEvent(() => {
+    if (sent.current) return;
+    mark();
+    fetch(`/api/simulations/${sim.id}`, {
+      method: "PATCH",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload()),
+    }).catch(() => {});
+  });
+  useEffect(() => {
+    since.current = Date.now();
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    const onLeave = () => flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onLeave);
+      flush();
+    };
+  }, []);
+
+  // Detak jam: peringatan 5 menit terakhir, kumpulkan otomatis saat habis
+  const tick = useEffectEvent(() => {
+    const t = Date.now();
+    setNow(t);
+    const rest = deadline - (t + offset);
+    if (rest <= WARN_MS && rest > 0 && !warned.current) {
+      warned.current = true;
+      setWarn(true);
+    }
+    if (rest <= 0 && !sent.current && !autoSent.current) {
+      autoSent.current = true;
+      void submit("auto");
+    }
+  });
+  useEffect(() => {
+    const t = setInterval(() => tick(), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Soal baru mulai dari atas (HP: isi soal digeser di dalam layar; desktop: kartu soal terlihat)
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+    const top = card.current?.getBoundingClientRect().top ?? 0;
+    if (top < 72 && window.matchMedia("(min-width: 640px)").matches) window.scrollBy({ top: top - 96, behavior: "smooth" });
+  }, [pos]);
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || sending || grid || asking) return;
+    if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable=true]")) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      go(pos + (e.key === "ArrowRight" ? 1 : -1));
+      return;
+    }
+    if (q.kind !== "pg" || e.key.length !== 1) return;
+    const k = e.key.toLowerCase();
+    const i = "1234".includes(k) ? "1234".indexOf(k) : "abcd".indexOf(k);
+    if (i >= 0 && i < q.options.length) answer(i);
+  });
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
+  const unanswered = n - answered;
+  const confirmText = [
+    unanswered ? `${unanswered} soal belum dijawab` : "Semua soal sudah terjawab",
+    flags.length ? `${flags.length} masih ditandai ragu-ragu` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const saveText = saved === "saving" ? "Menyimpan…" : saved === "error" ? "Gagal menyimpan, dicoba lagi" : saved === "saved" ? "Tersimpan" : "";
+  const next =
+    pos < n - 1 ? (
+      <Button size="lg" onClick={() => go(pos + 1)} className="max-sm:flex-1">
+        Berikutnya <ChevronRight className="size-4" />
+      </Button>
+    ) : (
+      <Button size="lg" onClick={() => setAsking(true)} className="max-sm:flex-1">
+        Kumpulkan
+      </Button>
+    );
+
+  return (
+    <div className="exam-room max-sm:fixed max-sm:inset-0 max-sm:z-20 max-sm:flex max-sm:h-dvh max-sm:flex-col max-sm:bg-paper">
+      {/* Kepala: HP ringkas di samping tombol menu; tablet/desktop menempel di atas saat digulir (tablet: beri ruang tombol menu) */}
+      <header className="flex shrink-0 items-center gap-2 max-sm:py-2.5 max-sm:pl-[68px] max-sm:pr-3 sm:sticky sm:top-0 sm:z-10 sm:mb-4 sm:gap-3 sm:border-b-2 sm:border-line sm:bg-paper sm:py-3 sm:max-lg:pl-16">
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-[17px] font-bold sm:text-lg">
+            <span className="sm:hidden">
+              Soal {pos + 1} <span className="font-semibold text-muted">/ {n}</span>
+            </span>
+            <span className="max-sm:hidden">
+              Simulasi {sim.label} · {sim.course}
+            </span>
+          </p>
+          <p className="truncate text-[12px] font-semibold text-muted sm:text-[13px]">
+            {answered}/{n} terjawab
+            {flags.length > 0 && ` · ${flags.length} ragu-ragu`}
+            {saveText && <span className={cn(saved === "error" && "text-danger")}> · {saveText}</span>}
+          </p>
+        </div>
+        <TimerPill left={left} />
+        <button
+          type="button"
+          onClick={() => setGrid(true)}
+          aria-label="Nomor soal"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-2 border-line bg-card px-3 text-[13px] font-semibold text-ink transition-colors hover:border-primary/50 pointer-coarse:h-10 lg:hidden"
+        >
+          <LayoutGrid className="size-4" />
+          <span className="max-sm:hidden">Nomor</span>
+        </button>
+        <Button onClick={() => setAsking(true)} className="max-sm:hidden lg:hidden">
+          Kumpulkan
+        </Button>
+      </header>
+
+      <div className="max-sm:flex max-sm:min-h-0 max-sm:flex-1 max-sm:flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_272px] lg:items-start lg:gap-6">
+        <div ref={scroller} className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:px-4 max-sm:pb-4">
+          {warn && left > 0 && (
+            <div role="status" className="pop-in mb-3 flex items-center gap-3 rounded-2xl bg-danger-soft px-4 py-2.5 text-[13px] font-semibold text-danger sm:text-sm">
+              <AlarmClock className="size-5 shrink-0" />
+              <span className="min-w-0 flex-1">Sisa 5 menit. {unanswered ? `${unanswered} soal belum dijawab.` : "Periksa lagi soal yang ragu-ragu."}</span>
+              <button type="button" onClick={() => setWarn(false)} aria-label="Tutup" className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-card/60">
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
+
+          <section ref={card} key={pos} className="fade-up sm:rounded-3xl sm:border-2 sm:border-line sm:bg-card sm:p-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-primary">
+              {part}
+              <span className="text-muted max-sm:hidden">
+                {" "}
+                · Soal {pos + 1} dari {n}
+              </span>
+            </p>
+            <div className="mt-2 text-[17px] font-semibold leading-relaxed">
+              <MathText text={q.question} />
+            </div>
+
+            {q.kind === "pg" ? (
+              <div className="mt-4 space-y-2 sm:mt-5">
+                {q.options.map((o, j) => {
+                  const picked = a === j;
+                  return (
+                    <button
+                      key={j}
+                      type="button"
+                      onClick={() => answer(j)}
+                      aria-pressed={picked}
+                      className={cn(
+                        "flex min-h-[52px] w-full items-center gap-3 rounded-2xl border-2 bg-card px-4 py-3 text-left text-[15px] leading-snug transition-colors",
+                        picked ? "border-primary bg-primary-soft" : "border-line hover:border-primary/50",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold",
+                          picked ? "border-primary bg-primary text-on-primary" : "border-line text-muted",
+                        )}
+                      >
+                        {String.fromCharCode(65 + j)}
+                      </span>
+                      <span className="min-w-0">
+                        <MathText text={o} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-4 sm:mt-5">
+                <textarea
+                  value={typeof a === "string" ? a : ""}
+                  onChange={(e) => answer(e.target.value)}
+                  maxLength={8000}
+                  placeholder="Tulis jawabanmu di sini…"
+                  aria-label={`Jawaban soal ${pos + 1}`}
+                  className="block min-h-[240px] w-full resize-y rounded-2xl border-2 border-line bg-card px-4 py-3 text-[16px] leading-relaxed outline-none transition-colors [field-sizing:content] placeholder:text-muted focus:border-primary sm:bg-paper/60 sm:text-[15px]"
+                />
+                <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[12.5px] text-muted">
+                  <span className="font-semibold tabular-nums">{wordCount(typeof a === "string" ? a : "")} kata</span>
+                  <span>Runtut: pengertian → penjelasan → contoh → kesimpulan</span>
+                </p>
+              </div>
+            )}
+          </section>
+
+          <div className="mt-4 flex items-center gap-2 max-sm:hidden">
+            <Button variant="secondary" size="lg" disabled={pos === 0} onClick={() => go(pos - 1)} className="px-5">
+              <ChevronLeft className="size-4" /> Sebelumnya
+            </Button>
+            <FlagButton on={doubt} onClick={toggleDoubt} />
+            <span className="flex-1" />
+            {next}
+          </div>
+          {error && (
+            <div className="mt-4 space-y-3">
+              <ErrorText>{error}</ErrorText>
+              <Button onClick={() => submit("manual")}>Coba kumpulkan lagi</Button>
+            </div>
+          )}
+          <p className="mt-4 text-center text-xs text-muted max-lg:hidden">
+            {q.kind === "pg" ? "Tombol 1–4 atau A–D untuk memilih, ← → untuk pindah soal" : "← → untuk pindah soal (saat tidak sedang mengetik)"}
+          </p>
+        </div>
+
+        <aside className="rounded-3xl border-2 border-line bg-card p-5 max-lg:hidden lg:sticky lg:top-24">
+          <p className="mb-3 font-bold">Nomor soal</p>
+          <NumberGrid qs={qs} answers={answers} flags={flags} pos={pos} onGo={go} />
+          <Button size="lg" onClick={() => setAsking(true)} className="mt-5 w-full">
+            Kumpulkan jawaban
+          </Button>
+        </aside>
+      </div>
+
+      {/* HP: tombol menempel di bawah */}
+      <div className="shrink-0 border-t-2 border-line bg-paper px-3 pb-4 pt-3 sm:hidden">
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="lg" disabled={pos === 0} onClick={() => go(pos - 1)} aria-label="Soal sebelumnya" className="shrink-0 px-4">
+            <ChevronLeft className="size-4" />
+          </Button>
+          <FlagButton on={doubt} onClick={toggleDoubt} className="px-3.5" />
+          {next}
+        </div>
+      </div>
+
+      {grid &&
+        createPortal(
+          <Modal title="Nomor soal" description={`${answered}/${n} terjawab${flags.length ? ` · ${flags.length} ragu-ragu` : ""}`} onClose={() => setGrid(false)}>
+            <div className="mt-4 max-h-[min(55dvh,460px)] overflow-y-auto overscroll-contain px-1 py-1">
+              <NumberGrid qs={qs} answers={answers} flags={flags} pos={pos} onGo={go} />
+            </div>
+            <Button size="lg" onClick={() => setAsking(true)} className="mt-5 w-full">
+              Kumpulkan jawaban
+            </Button>
+          </Modal>,
+          overlays(),
+        )}
+
+      {asking &&
+        createPortal(
+          <ConfirmDialog
+            open
+            tone="primary"
+            title="Kumpulkan jawaban?"
+            message={`${confirmText}. Setelah dikumpulkan, jawaban tidak bisa diubah lagi.`}
+            confirmLabel="Kumpulkan"
+            onClose={() => setAsking(false)}
+            onConfirm={() => submit("manual")}
+          />,
+          overlays(),
+        )}
+
+      {sending &&
+        createPortal(
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-sm" role="alertdialog" aria-live="assertive">
+            <div className="glass-panel w-full max-w-sm rounded-3xl p-6 text-center">
+              <Loader2 className="mx-auto size-7 animate-spin text-primary" />
+              <p className="mt-3 font-bold">{sending === "auto" ? "Waktu habis. Mengumpulkan jawabanmu…" : "Mengumpulkan jawabanmu…"}</p>
+              <p className="mt-1 text-sm text-muted">Sebentar lagi nilaimu keluar.</p>
+            </div>
+          </div>,
+          overlays(),
+        )}
+    </div>
+  );
+}

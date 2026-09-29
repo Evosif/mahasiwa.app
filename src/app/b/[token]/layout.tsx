@@ -16,7 +16,7 @@ export default async function SharedLayout({ children }: { children: React.React
         <div className="mx-auto flex max-w-[880px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo href={session ? "/dashboard" : "/"} />
           <div className="flex items-center gap-1.5">
-            <ThemeToggle compact className="rounded-full p-2.5 text-muted hover:bg-raised hover:text-ink" />
+            <ThemeToggle className="rounded-full p-2.5 text-muted hover:bg-raised hover:text-ink" />
             <Link
               href={session ? "/dashboard" : "/register"}
               className="btn-3d rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary sm:px-5"

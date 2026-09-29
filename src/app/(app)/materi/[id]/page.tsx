@@ -5,7 +5,7 @@ import { ArrowLeft, BookA, FileText, Target } from "lucide-react";
 import { ChatIcon, DokumenIcon, ExportIcon, FlashcardsIcon, KuisIcon, MindMapIcon } from "@/components/NoteIcons";
 import { loadMaterial } from "@/lib/material";
 import { cn } from "@/lib/utils";
-import { briefText, isBrief, splitChapters } from "@/lib/chapters";
+import { briefText, isBrief, splitChapters, wordCount } from "@/lib/chapters";
 import { shortenOverview } from "@/lib/study";
 import { StatusPoller } from "@/components/StatusPoller";
 import { MaterialActions } from "./MaterialActions";
@@ -13,6 +13,7 @@ import { ErrorRetry } from "./ErrorRetry";
 import { LeadText } from "./LeadText";
 import { ChapterList } from "./ChapterList";
 import { courseNames } from "@/lib/courses";
+import { STUDY_CARDS } from "@/lib/flashcards";
 import { Flashcard } from "@/models/Flashcard";
 
 // Tautan lama `?tab=` (sebelum tiap bagian punya halaman sendiri)
@@ -49,21 +50,22 @@ export default async function MaterialPage({ params, searchParams }: { params: P
   const lead = briefText(intro) || briefText(chapters[0]?.body ?? "");
   if (!isBrief(intro) && chapters.length) after(() => shortenOverview(id));
   const [due, cards, subjects] = await Promise.all([
-    Flashcard.countDocuments({ materialId: id, userId: user._id, kind: { $ne: "vocab" }, dueAt: { $lte: new Date() } }),
-    Flashcard.countDocuments({ materialId: id, userId: user._id, kind: { $ne: "vocab" } }),
+    Flashcard.countDocuments({ materialId: id, userId: user._id, ...STUDY_CARDS, dueAt: { $lte: new Date() } }),
+    Flashcard.countDocuments({ materialId: id, userId: user._id, ...STUDY_CARDS }),
     courseNames(user._id),
   ]);
   const titles = chapters.map((c) => c.title);
   const date = new Date(m.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
   const actions = [
+    // Urutan sama dengan menu Materi di sidebar (MATERIAL_NAV); Dokumen terakhir
+    { href: `/materi/${id}/mindmap`, label: "Mind Map", icon: MindMapIcon },
+    { href: `/materi/${id}/istilah`, label: "Istilah", icon: BookA },
+    { href: `/materi/${id}/tutor`, label: "Chat", icon: ChatIcon },
     { href: `/materi/${id}/flashcard`, label: "Flashcards", icon: FlashcardsIcon, count: due },
     { href: `/materi/${id}/kuis`, label: "Kuis", icon: KuisIcon },
     { href: `/materi/${id}/prediksi`, label: "Soal Ujian", icon: Target },
     { href: `/materi/${id}/ringkasan`, label: "Ringkasan", icon: FileText },
-    { href: `/materi/${id}/tutor`, label: "Chat", icon: ChatIcon },
-    { href: `/materi/${id}/mindmap`, label: "Mind Map", icon: MindMapIcon },
-    { href: `/materi/${id}/istilah`, label: "Istilah", icon: BookA },
     { href: `/materi/${id}/dokumen`, label: "Dokumen", icon: DokumenIcon },
     { href: `/materi/${id}/cetak`, label: "Ekspor PDF", icon: ExportIcon, desktop: true },
   ];
@@ -112,7 +114,7 @@ export default async function MaterialPage({ params, searchParams }: { params: P
         })}
       </div>
 
-      <ChapterList id={id} titles={titles} read={m.readChapters ?? []} />
+      <ChapterList id={id} titles={titles} words={chapters.map((c) => wordCount(c.body))} read={m.readChapters ?? []} />
     </div>
   );
 }

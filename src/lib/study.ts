@@ -14,9 +14,10 @@ import { MindMap } from "@/models/MindMap";
 import { TermInsight } from "@/models/TermInsight";
 import { preferencesPrompt } from "./onboarding";
 import { chapterRange, noteSettingsPrompt, type NoteSettings } from "./note-settings";
-import { BRIEF_MAX, demoteHeadings, isBrief, joinChapters, leadText, normalizeMath, plainText, splitChapters, type Chapter } from "./chapters";
+import { BRIEF_MAX, chapterTitle, demoteHeadings, isBrief, joinChapters, leadText, normalizeMath, plainText, splitChapters, type Chapter } from "./chapters";
 import { cleanTree, type MindNode } from "./mindmap";
 import type { QuizType } from "./quiz";
+import { shuffle } from "./utils";
 import { awardXpOnce, XP } from "./xp";
 
 const MAX_CONTEXT = 60_000; // karakter materi yang dikirim ke AI sekaligus
@@ -46,7 +47,7 @@ export async function userProfilePrompt(userId: string) {
 }
 
 /** Teks materi yang muat di konteks AI: teks penuh bila pendek, jika tidak ringkasan + sampel potongan merata. */
-export async function materialContext(materialId: string, maxChars = MAX_CONTEXT) {
+async function materialContext(materialId: string, maxChars = MAX_CONTEXT) {
   const m = await Material.findById(materialId).select("text summary title").lean();
   if (!m) throw new Error("Materi tidak ditemukan");
   if (m.text.length <= maxChars) return { title: m.title, text: m.text };
@@ -118,12 +119,15 @@ Aturan bahasa:
 - Sesuaikan tingkat bahasa, contoh, dan penekanan dengan PROFIL MURID di bawah bila ada, tetapi JANGAN menyapa atau menyebut namanya di catatan. Bila berbeda, PENGATURAN CATATAN paling diutamakan.
 - Langsung tulis isinya: tanpa judul bab di awal, tanpa kalimat seperti "Berikut catatannya", dan tanpa membungkus jawaban dengan blok kode.`;
 
+/** Buang pembungkus blok kode ```markdown … ``` yang kadang ditambahkan AI, lalu samakan penanda LaTeX. */
+const cleanMarkdown = (raw: string) => normalizeMath(raw.trim().replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i, "$1").trim());
+
 /** Rapikan keluaran AI untuk isi bab: buang pembungkus kode & judul ganda, samakan penanda LaTeX, turunkan heading. */
 function cleanNote(raw: string, title: string) {
-  let md = raw.trim().replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i, "$1").trim();
+  let md = cleanMarkdown(raw);
   const first = md.split("\n", 1)[0];
   if (/^#{1,3}\s/.test(first) && plainText(first).toLowerCase() === plainText(title).toLowerCase()) md = md.slice(first.length).trim();
-  return demoteHeadings(normalizeMath(md));
+  return demoteHeadings(md);
 }
 
 /** Pengaturan "Atur Catatan" materi sebagai blok prompt (dibaca lewat driver agar tetap terbaca walau schema dev masih versi lama). */
@@ -229,7 +233,7 @@ ${source}`,
       },
     ], { fast: true, maxTokens: 6000 });
 
-    const titles = outline.chapters.map((c) => plainText(c.title).replace(/^(bab\s+)?\d+[.):]\s*/i, "") || "Bab");
+    const titles = outline.chapters.map((c) => chapterTitle(c.title) || "Bab");
     let done = 0;
     await setProgress(materialId, `Menulis catatan ${titles.length} bab…`);
     const bodies = await mapLimit(outline.chapters, 3, async (c, i) => {
@@ -271,7 +275,10 @@ ${source}`,
   }
 }
 
-/** Tombol "Tulis ulang dengan AI" di halaman bab: tulis ulang satu bab dengan gaya catatan terbaru lalu simpan. */
+/**
+ * Tulis ulang satu bab dengan gaya catatan terbaru lalu simpan. Dipakai "Revisi dengan AI" dan "Laporkan kesalahan"
+ * (`feedback` = perintah/laporan pengguna).
+ */
 export async function rewriteChapter(materialId: string, userId: string, index: number, feedback?: string) {
   const m = await Material.findOne({ _id: materialId, userId, status: "ready" });
   if (!m) throw new Error("Materi tidak ditemukan");
@@ -377,7 +384,7 @@ ${notes}`,
     ],
     { temperature: 0.3, maxTokens: 7000, fast: true },
   );
-  const md = normalizeMath(out.trim().replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i, "$1"));
+  const md = cleanMarkdown(out);
   await Material.collection.updateOne({ _id: raw._id }, { $set: { cheatSheet: { hash, md, at: new Date() } } });
   return md;
 }
@@ -436,7 +443,7 @@ export async function generateQuiz(
     : (await materialContext(materialId)).text;
   const profile = userId ? await userProfilePrompt(userId) : "";
   const system = { role: "system" as const, content: SYSTEM_BASE + PERSONAL_JSON + profile };
-  const base = `dari catatan bab materi "${m?.title ?? ""}" di bawah, tingkat kesulitan "${o.difficulty}". Sebarkan soal ke semua bab yang diberikan dan isi "chapter" dengan NOMOR bab asal soal (angka setelah "Bab"). Soal menguji pemahaman (makna, sebab-akibat, penerapan), bukan sekadar hafalan kata. Semua jawaban harus bisa dipastikan dari catatan; periksa ulang kunci sebelum menulis JSON.`;
+  const base = `dari catatan bab materi "${m?.title ?? ""}" di bawah, tingkat kesulitan "${o.difficulty}". Sebarkan soal ke semua bab yang diberikan dan isi "chapter" dengan NOMOR bab asal soal (angka setelah "Bab"). Soal menguji pemahaman (makna, sebab-akibat, penerapan), bukan sekadar hafalan kata. Semua jawaban harus bisa dipastikan dari catatan; periksa ulang kunci sebelum menulis JSON. Semua rumus, notasi, dan simbol matematika/logika/himpunan (mis. $A \\cap B$, $\\{1, 2, 3\\}$, $\\emptyset$, $\\frac{x}{y}$) WAJIB LaTeX di dalam $...$ di soal, opsi, dan pembahasan; jangan menulis perintah LaTeX tanpa $ dan jangan memakai simbol Unicode (∩, ∪, ∅, ∈) untuk notasi. Karena ini JSON, tiap backslash LaTeX ditulis ganda (\\\\cap, \\\\frac). Kode program, tag HTML/XML, atribut, nama berkas, dan perintah BUKAN rumus: tulis dalam backtick (mis. \`<head>\`, \`target="_blank"\`), jangan di dalam $...$ dan jangan diberi backslash.`;
   const tail = `\n\nCATATAN BAB:\n${notes}`;
   const toIndex = (c?: number) => (typeof c === "number" && Number.isInteger(c) && all[c - 1] ? c - 1 : undefined);
   const opts = { think: true, fast: true };
@@ -473,7 +480,7 @@ Format JSON: {"questions":[{"statement":"...","isTrue":true,"explanation":"...",
         {
           role: "user",
           content: `Buat ${o.count} soal ISI TITIK-TITIK ${base}
-Aturan: tiap soal satu kalimat utuh dari konsep penting dengan tepat satu bagian kosong yang ditulis "____"; jawaban 1–3 kata yang pasti (istilah, nama, angka) dan hanya satu jawaban benar; "accepted" berisi variasi yang juga benar (singkatan, sinonim, ejaan lain) bila ada; "explanation" menjelaskan maknanya.
+Aturan: tiap soal satu kalimat utuh dari konsep penting dengan tepat satu bagian kosong yang ditulis "____"; jawaban 1–3 kata yang pasti (istilah, nama, angka; bukan rumus/LaTeX karena diketik mahasiswa) dan hanya satu jawaban benar; "accepted" berisi variasi yang juga benar (singkatan, sinonim, ejaan lain) bila ada; "explanation" menjelaskan maknanya.
 
 Format JSON: {"questions":[{"question":"... ____ ...","answer":"...","accepted":["..."],"explanation":"...","chapter":1}]}${tail}`,
         },
@@ -510,11 +517,7 @@ Format JSON: {"questions":[{"question":"...","options":["...","...","...","..."]
   );
   // AI cenderung menaruh jawaban benar berpola (A,B,C,D,…) — acak urutan opsi.
   return questions.slice(0, o.count).map((q) => {
-    const order = [0, 1, 2, 3];
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
-    }
+    const order = shuffle([0, 1, 2, 3]);
     return { question: q.question, explanation: q.explanation, chapter: toIndex(q.chapter), options: order.map((i) => q.options[i]), answerIndex: order.indexOf(q.answerIndex) };
   });
 }
@@ -542,7 +545,12 @@ export async function generateFlashcards(materialId: string, count: number, user
     { role: "system", content: SYSTEM_BASE + PERSONAL_JSON + profile },
     {
       role: "user",
-      content: `Buat ${count} flashcard dari materi "${ctx.title}". Sisi depan: istilah, konsep, pertanyaan singkat, atau rumus yang harus diingat (singkat, maks ±8 kata). Sisi belakang: jawaban/penjelasan padat (maks 2 kalimat).${topics}
+      content: `Buat ${count} flashcard dari materi "${ctx.title}" untuk latihan MENGINGAT SAMBIL PAHAM, bukan hafalan kata per kata.
+Sisi depan selalu berupa pertanyaan singkat (maks ±12 kata). Campur jenisnya:
+- ±40% "kenapa/bagaimana" (alasan, sebab-akibat, cara kerja),
+- ±30% "apa bedanya X dan Y" atau "contoh nyata dari X" (membedakan & menerapkan),
+- ±30% arti istilah penting atau rumus (sebut kapan dipakai).
+Sisi belakang: jawaban padat maks 2 kalimat; untuk istilah/rumus sertakan alasan atau contoh singkat, bukan definisi hafalan saja.${topics}
 
 Format JSON: {"cards":[{"front":"...","back":"...","topic":"judul bab"}]}
 
@@ -764,7 +772,7 @@ const PredictionSchema = z.object({
 });
 
 /** Tingkat berpikir soal (taksonomi Bloom) yang dikenali halaman Prediksi Soal. */
-export const PREDICTION_LEVELS = ["memahami", "menerapkan", "menganalisis", "mengevaluasi", "menghitung"] as const;
+const PREDICTION_LEVELS = ["memahami", "menerapkan", "menganalisis", "mengevaluasi", "menghitung"] as const;
 
 /** Satu kelompok bab → beberapa soal (tanpa contoh jawaban supaya cepat). */
 async function predictBatch(o: { material: string; chapters: Chapter[]; count: number; profile: string }) {
@@ -787,7 +795,7 @@ Aturan:
 - "points": 3–4 poin singkat yang dicari dosen saat menilai (rubrik).
 - "outline": kerangka jawaban 3–4 langkah singkat dipisah " → ".
 - Ringkas saja; jangan menulis contoh jawaban.
-- Semua rumus, notasi, dan simbol matematika/logika/himpunan/statistika (mis. $(P \\lor \\neg Q) \\to (\\neg P \\land Q)$, $a \\in A$, $\\{(a,b) \\mid a < b\\}$, $\\frac{x}{y}$) WAJIB LaTeX $...$ di "question", "hint", "points", dan "outline"; jangan memakai simbol Unicode (∨, ¬, ∈, →) untuk notasi. Karena ini JSON, tiap backslash LaTeX ditulis ganda (\\\\lor, \\\\frac).
+- Semua rumus, notasi, dan simbol matematika/logika/himpunan/statistika (mis. $(P \\lor \\neg Q) \\to (\\neg P \\land Q)$, $a \\in A$, $\\{(a,b) \\mid a < b\\}$, $\\frac{x}{y}$) WAJIB LaTeX $...$ di "question", "hint", "points", dan "outline"; jangan memakai simbol Unicode (∨, ¬, ∈, →) untuk notasi. Karena ini JSON, tiap backslash LaTeX ditulis ganda (\\\\lor, \\\\frac). Kode program, tag HTML/XML, atribut, nama berkas, dan perintah BUKAN rumus: tulis dalam backtick (mis. \`<head>\`, \`target="_blank"\`), jangan di dalam $...$ dan jangan diberi backslash.
 
 Format JSON: {"items":[{"question":"...","type":"menganalisis","chapter":"judul bab","likelihood":"tinggi","reason":"...","hint":"...","points":["..."],"outline":"... → ..."}]}
 
@@ -868,7 +876,7 @@ ${chapter ? `\nCATATAN BAB "${chapter.title}":\n${chapter.body.slice(0, 12_000)}
     ],
     { think: p.type === "menghitung", temperature: 0.4, maxTokens: 1500 },
   );
-  const answer = normalizeMath(raw.trim().replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i, "$1"));
+  const answer = cleanMarkdown(raw);
   await Material.collection.updateOne(
     { _id: new Types.ObjectId(materialId), userId: new Types.ObjectId(userId) },
     { $set: { [`predictions.${index}.answer`]: answer } },
@@ -930,7 +938,7 @@ Format JSON: {"score":0,"summary":"...","covered":["..."],"missing":["..."],"tip
 }
 
 /** Ambil potongan materi paling relevan untuk pertanyaan (MongoDB text search), fallback ke awal materi. */
-export async function retrieveChunks(materialId: string, query: string, limit = 6) {
+async function retrieveChunks(materialId: string, query: string, limit = 6) {
   let found = await Chunk.find(
     { materialId, $text: { $search: query } },
     { score: { $meta: "textScore" } },
@@ -942,7 +950,6 @@ export async function retrieveChunks(materialId: string, query: string, limit = 
   return found.sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((c) => c.text ?? "");
 }
 
-/** Judul singkat percakapan dari pertanyaan pertama (seperti ChatGPT). Kosong bila AI gagal. */
 const shortened = new Set<string>(); // sekali per materi per proses server (juga bila AI gagal, supaya tidak diulang terus)
 
 /**
@@ -986,6 +993,7 @@ Pengantar lama: ${leadText(intro || chapters[0].body, 600)}`,
   }
 }
 
+/** Judul singkat percakapan dari pertanyaan pertama (seperti ChatGPT). Kosong bila AI gagal. */
 export async function chatTitle(message: string) {
   try {
     const raw = await chat(
@@ -1033,16 +1041,6 @@ Kamu adalah AI Tutor yang sabar dan menyenangkan. Jelaskan konsep bertahap denga
     },
     ...history.slice(-20),
   ];
-}
-
-export async function aiAnswerPost(title: string, body: string) {
-  return chat([
-    {
-      role: "system",
-      content: `${SYSTEM_BASE} Kamu menjawab pertanyaan di forum komunitas mahasiswa. Jawab dengan jelas, terstruktur (Markdown), sertakan penjelasan konsep dan contoh. Bila pertanyaan ambigu, jelaskan asumsi yang kamu pakai.`,
-    },
-    { role: "user", content: `Judul: ${title}\n\n${body}` },
-  ]);
 }
 
 const ExamPredictionResult = z.object({

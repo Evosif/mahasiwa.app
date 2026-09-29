@@ -20,12 +20,17 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         university: user.university ?? "",
         universityCode: user.universityCode ?? "",
         level: p?.level ?? "",
+        semester: p?.semester ?? "",
+        program: p?.program ?? "",
         field: p?.field ?? "",
         goals: p?.goals ?? [],
         dailyMinutes: p?.dailyMinutes ?? 0,
         studyTime: p?.studyTime ?? "",
         styles: p?.styles ?? [],
         tone: p?.tone ?? "",
+        examTypes: p?.examTypes ?? [],
+        struggles: p?.struggles ?? [],
+        interests: p?.interests ?? [],
       }}
     />
   );

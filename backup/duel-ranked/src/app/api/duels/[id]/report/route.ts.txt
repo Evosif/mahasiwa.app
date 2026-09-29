@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { playerIndex } from "@/lib/duel";
+import { track } from "@/lib/track";
+import { Duel } from "@/models/Duel";
+import { DuelQuestion } from "@/models/DuelQuestion";
+import { Report } from "@/models/Report";
+
+/** Soal bank yang dilaporkan ≥ ini oleh pemain berbeda tidak dipakai lagi. */
+const MAX_REPORTS = 2;
+
+/** "Laporkan soal" di pembahasan Duel Ranked: `{ i }` = nomor soal (mulai 0). */
+export const POST = withAuth<{ id: string }>(async (req, session, { id }) => {
+  const body = await req.json().catch(() => ({}));
+  const i = Number(body.i);
+  const d = await Duel.findById(id).select("mode players questionIds").lean();
+  if (!d || d.mode !== "ranked" || playerIndex(d, session.userId) < 0) return jsonError("Duel tidak ditemukan", 404);
+  const questionId = Number.isInteger(i) ? d.questionIds?.[i] : undefined;
+  if (!questionId) return jsonError("Soal tidak valid");
+  if (await Report.exists({ userId: session.userId, questionId })) return NextResponse.json({ ok: true });
+  await Report.create({ userId: session.userId, kind: "duel", questionId, ref: i, category: "salah-fakta" });
+  const q = await DuelQuestion.findByIdAndUpdate(questionId, { $inc: { reports: 1 } }, { new: true }).select("reports").lean();
+  if (q && q.reports >= MAX_REPORTS) await DuelQuestion.updateOne({ _id: questionId }, { $set: { active: false } });
+  track(session.userId, "lapor");
+  return NextResponse.json({ ok: true });
+});

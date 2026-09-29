@@ -5,7 +5,7 @@ const CourseSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     name: { type: String, required: true },
-    // Ujian terdekat mata kuliah ini (hitung mundur di Dashboard & Rencana Hari Ini). Disimpan tengah malam WIB.
+    // Ujian terdekat mata kuliah ini (hitung mundur di Dashboard). Disimpan tengah malam WIB.
     examDate: Date,
     examLabel: String, // UTS | UAS | Kuis | Ujian
   },

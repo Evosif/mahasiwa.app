@@ -12,6 +12,8 @@ export type DeckCard = {
   due: boolean;
   isNew: boolean;
   mastered: boolean;
+  /** Keadaan pengulangan berjarak (untuk label jarak di tombol Lupa/Sulit/Bisa/Mudah). */
+  srs: { ease: number; interval: number; repetitions: number };
 };
 
 export type Deck = {
@@ -20,7 +22,10 @@ export type Deck = {
   nextDue: string;
 };
 
-const MASTERED_DAYS = 21; // seperti Anki: interval ≥ 3 minggu dianggap sudah dikuasai
+export const MASTERED_DAYS = 21; // seperti Anki: interval ≥ 3 minggu dianggap sudah dikuasai
+
+/** Kartu belajar saja: kartu kosakata English Lab lama (`kind: "vocab"`) dibiarkan di DB tapi tidak dipakai lagi. */
+export const STUDY_CARDS = { kind: { $ne: "vocab" as const } };
 
 type Doc = {
   _id: unknown;
@@ -30,6 +35,7 @@ type Doc = {
   dueAt?: Date | null;
   interval?: number | null;
   repetitions?: number | null;
+  ease?: number | null;
   reviewedAt?: Date | null;
 };
 
@@ -42,6 +48,7 @@ export function toDeckCard(c: Doc, now = Date.now()): DeckCard {
     due: !c.dueAt || c.dueAt.getTime() <= now,
     isNew: !c.reviewedAt && !c.repetitions,
     mastered: (c.interval ?? 0) >= MASTERED_DAYS,
+    srs: { ease: c.ease ?? 2.5, interval: c.interval ?? 0, repetitions: c.repetitions ?? 0 },
   };
 }
 
@@ -56,8 +63,8 @@ function relative(ms: number) {
 
 export async function loadDeck(materialId: string, userId: string | Types.ObjectId): Promise<Deck> {
   const now = Date.now();
-  const docs = await Flashcard.find({ materialId, userId, kind: { $ne: "vocab" } })
-    .select("front back topic dueAt interval repetitions reviewedAt")
+  const docs = await Flashcard.find({ materialId, userId, ...STUDY_CARDS })
+    .select("front back topic dueAt interval repetitions ease reviewedAt")
     .sort({ createdAt: 1 })
     .lean();
   const later = docs.map((c) => c.dueAt?.getTime() ?? 0).filter((t) => t > now);

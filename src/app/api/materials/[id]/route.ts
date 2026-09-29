@@ -5,6 +5,7 @@ import { withAuth, jsonError } from "@/lib/api";
 import { awardXp, XP } from "@/lib/xp";
 import { track } from "@/lib/track";
 import { ensureCourse } from "@/lib/courses";
+import { isReadable, splitChapters } from "@/lib/chapters";
 import { Material } from "@/models/Material";
 import { Chunk } from "@/models/Chunk";
 import { Flashcard } from "@/models/Flashcard";
@@ -21,13 +22,15 @@ export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
 
 export const PATCH = withAuth<{ id: string }>(async (req, session, { id }) => {
   const body = await req.json();
-  // Tandai bab selesai dibaca. Lewat driver langsung agar tetap tersimpan walau schema di server dev masih versi lama.
-  if (Number.isInteger(body.readChapter) && body.readChapter >= 0 && body.readChapter < 200) {
-    const res = await Material.collection.updateOne(
-      { _id: new Types.ObjectId(id), userId: new Types.ObjectId(session.userId) },
-      { $addToSet: { readChapters: body.readChapter } },
-    );
-    if (!res.matchedCount) return jsonError("Materi tidak ditemukan", 404);
+  // Tandai bab selesai dibaca: hanya bab yang ada & berisi (bab kosong/pendek tidak dihitung, supaya progres & XP jujur).
+  // Lewat driver langsung agar tetap tersimpan walau schema di server dev masih versi lama.
+  if (Number.isInteger(body.readChapter) && body.readChapter >= 0) {
+    const filter = { _id: new Types.ObjectId(id), userId: new Types.ObjectId(session.userId) };
+    const m = await Material.collection.findOne(filter, { projection: { summary: 1 } });
+    if (!m) return jsonError("Materi tidak ditemukan", 404);
+    const chapter = splitChapters(m.summary ?? "").chapters[body.readChapter];
+    if (!chapter || !isReadable(chapter)) return NextResponse.json({ ok: true, counted: false });
+    const res = await Material.collection.updateOne(filter, { $addToSet: { readChapters: body.readChapter } });
     // Membaca bab juga menjaga streak (XP kecil, hanya saat bab baru pertama kali selesai)
     if (res.modifiedCount) {
       await awardXp(session.userId, XP.chapter);

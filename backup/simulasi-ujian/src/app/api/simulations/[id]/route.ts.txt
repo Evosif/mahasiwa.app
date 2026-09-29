@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { track } from "@/lib/track";
+import { GRACE_MS, cleanProgress, deadlineOf, findSimulation, isStale, oid, progressOf } from "@/lib/simulation";
+import { Simulation } from "@/models/Simulation";
+
+/** Status untuk dipantau halaman simulasi (menyusun soal / menilai). */
+export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
+  const sim = await findSimulation(id, session.userId);
+  if (!sim) return jsonError("Simulasi tidak ditemukan", 404);
+  return NextResponse.json({ status: sim.status, progress: progressOf(sim), error: sim.error || null, stale: isStale(sim) });
+});
+
+/**
+ * `{ action: "start" }` = mulai mengerjakan (waktu berjalan sejak ini, tetap berjalan walau halaman ditutup);
+ * selain itu simpan otomatis `{ answers, flags, times }` selama waktu belum habis.
+ */
+export const PATCH = withAuth<{ id: string }>(async (req, session, { id }) => {
+  const sim = await findSimulation(id, session.userId);
+  if (!sim) return jsonError("Simulasi tidak ditemukan", 404);
+  const body = await req.json().catch(() => ({}));
+
+  if (body?.action === "start") {
+    if (sim.status !== "ready") return jsonError("Soal belum siap", 409);
+    let startedAt = sim.startedAt ?? null;
+    if (!startedAt) {
+      startedAt = new Date();
+      const res = await Simulation.collection.updateOne({ _id: sim._id, startedAt: { $exists: false } }, { $set: { startedAt, updatedAt: startedAt } });
+      if (res.modifiedCount) track(session.userId, "simulasi-mulai");
+      else startedAt = (await findSimulation(id, session.userId))?.startedAt ?? startedAt;
+    }
+    return NextResponse.json({ startedAt: startedAt.toISOString(), now: new Date().toISOString() });
+  }
+
+  const deadline = deadlineOf(sim);
+  if (sim.status !== "ready" || deadline === null) return jsonError("Simulasi sedang tidak dikerjakan", 409);
+  if (Date.now() > deadline + GRACE_MS) return jsonError("Waktu sudah habis", 409);
+  const $set = cleanProgress(body, sim.questions ?? []);
+  if (Object.keys($set).length) await Simulation.collection.updateOne({ _id: sim._id, status: "ready" }, { $set: { ...$set, updatedAt: new Date() } });
+  return NextResponse.json({ ok: true });
+});
+
+export const DELETE = withAuth<{ id: string }>(async (_req, session, { id }) => {
+  const res = await Simulation.collection.deleteOne({ _id: oid(id), userId: oid(session.userId) });
+  if (!res.deletedCount) return jsonError("Simulasi tidak ditemukan", 404);
+  return NextResponse.json({ ok: true });
+});

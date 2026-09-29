@@ -82,7 +82,7 @@ export function KeyboardBar({ editor, ctx }: { editor: Editor; ctx: BlockContext
     };
   }, [editor]);
 
-  // Tombol Chat AI & timer mengambang disembunyikan selama bar tampil supaya tidak bertumpuk
+  // Tombol Chat AI mengambang disembunyikan selama bar tampil supaya tidak bertumpuk
   useEffect(() => {
     if (!visible) return;
     document.body.setAttribute("data-note-bar", "");

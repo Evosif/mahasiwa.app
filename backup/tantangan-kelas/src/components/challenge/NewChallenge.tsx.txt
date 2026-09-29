@@ -1,0 +1,185 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Plus, Swords } from "lucide-react";
+import { Button, ErrorText, Label } from "@/components/ui";
+import { Dropdown } from "@/components/Dropdown";
+import { Modal, ModalActions } from "@/components/Modal";
+import { api } from "@/lib/fetcher";
+import { DUEL_COUNTS, DUEL_SECONDS } from "@/lib/duel-rules";
+import { cn } from "@/lib/utils";
+
+export type ChallengeMaterial = { id: string; title: string; chapters: string[] };
+
+const field =
+  "h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-primary sm:text-sm";
+
+/**
+ * Tombol + popup "Buat Tantangan": pilih materi & bab (AI membuat soal dari catatannya), jumlah soal, dan apakah
+ * teman boleh membaca catatan bab itu setelah bermain. Selesai → ruang tantangan (main dulu / bagikan tautan).
+ * `initial` = isian awal (mis. dari hasil kuis: materi & bab yang sama).
+ */
+export function NewChallenge({
+  materials,
+  initial,
+  label = "Buat Tantangan",
+  variant = "primary",
+  className,
+}: {
+  materials: ChallengeMaterial[];
+  initial?: { materialId: string; chapters: number[] };
+  label?: string;
+  variant?: "primary" | "secondary";
+  className?: string;
+}) {
+  const router = useRouter();
+  const preset = initial?.chapters ?? [];
+  const [open, setOpen] = useState(false);
+  const [materialId, setMaterialId] = useState(initial?.materialId ?? materials[0]?.id ?? "");
+  const [chapter, setChapter] = useState(preset.length > 1 ? "preset" : preset.length === 1 ? String(preset[0]) : "-1");
+  const [count, setCount] = useState<number>(5);
+  const [notes, setNotes] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [error, setError] = useState("");
+  const material = materials.find((m) => m.id === materialId);
+
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  async function create() {
+    setBusy(true);
+    setSeconds(0);
+    setError("");
+    const chapters = chapter === "preset" ? preset : chapter === "-1" ? [] : [Number(chapter)];
+    try {
+      const { id } = await api<{ id: string }>("/api/duels", { json: { materialId, chapters, count, notes } });
+      router.push(`/duel/${id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const chapterOptions = [
+    { value: "-1", label: "Semua bab" },
+    ...(preset.length > 1 && materialId === initial?.materialId ? [{ value: "preset", label: `Bab ${preset.map((c) => c + 1).join(", ")} (sama dengan kuis)` }] : []),
+    ...(material?.chapters ?? []).map((t, i) => ({ value: String(i), label: `Bab ${i + 1}: ${t}` })),
+  ];
+
+  return (
+    <>
+      {variant === "primary" ? (
+        <Button onClick={() => setOpen(true)} className={className}>
+          <Plus className="size-4" /> {label}
+        </Button>
+      ) : (
+        <Button variant="secondary" onClick={() => setOpen(true)} className={cn("rounded-xl border-2", className)}>
+          <Swords className="size-4" /> {label}
+        </Button>
+      )}
+      {open && (
+        <Modal
+          title="Buat Tantangan"
+          description={`AI membuat soal pilihan ganda dari catatan bab yang kamu pilih (${DUEL_SECONDS} detik per soal). Satu tautan bisa dimainkan seluruh kelas, tanpa perlu daftar.`}
+          onClose={() => !busy && setOpen(false)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (materialId) create();
+          }}
+          locked={busy}
+          className="sm:max-w-[520px]"
+        >
+          {materials.length === 0 ? (
+            <p className="mt-5 rounded-2xl border-2 border-dashed border-line px-4 py-5 text-center text-sm text-muted">
+              Soal tantangan dibuat dari materimu.{" "}
+              <Link href="/dashboard" className="font-semibold text-primary hover:underline">
+                Unggah materi dulu
+              </Link>
+              , lalu kembali ke sini.
+            </p>
+          ) : (
+            <div className="mt-5 space-y-4">
+              {materials.length === 1 && (
+                <p className="truncate rounded-2xl bg-paper/60 px-4 py-2.5 text-sm">
+                  <span className="text-muted">Materi:</span> <b className="font-semibold">{materials[0].title}</b>
+                </p>
+              )}
+              {materials.length > 1 && (
+                <div>
+                  <Label>Materi</Label>
+                  <Dropdown
+                    value={materialId}
+                    onChange={(v) => {
+                      setMaterialId(v);
+                      setChapter("-1");
+                    }}
+                    options={materials.map((m) => ({ value: m.id, label: m.title }))}
+                    className={field}
+                    aria-label="Materi"
+                  />
+                </div>
+              )}
+              <div className="grid gap-4 sm:grid-cols-[1fr_150px]">
+                <div className="min-w-0">
+                  <Label>Bab</Label>
+                  <Dropdown value={chapter} onChange={setChapter} options={chapterOptions} className={field} aria-label="Bab" />
+                </div>
+                <div>
+                  <Label>Jumlah soal</Label>
+                  <div role="radiogroup" aria-label="Jumlah soal" className="flex h-[45px] rounded-2xl border-2 border-line bg-paper/60 p-1">
+                    {DUEL_COUNTS.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={count === n}
+                        onClick={() => setCount(n)}
+                        className={cn(
+                          "flex-1 rounded-xl text-sm font-semibold tabular-nums transition-colors",
+                          count === n ? "bg-raised text-ink shadow-sm" : "text-muted hover:text-ink",
+                        )}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={notes}
+                onClick={() => setNotes((v) => !v)}
+                className="flex w-full items-start gap-3 rounded-2xl border-2 border-line bg-paper/60 p-3.5 text-left transition-colors hover:border-primary/40"
+              >
+                <span className={cn("mt-0.5 grid size-[22px] shrink-0 place-items-center rounded-full transition-colors", notes ? "bg-primary text-on-primary" : "border-2 border-line")}>
+                  {notes && <Check className="size-3.5" strokeWidth={3} />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">Teman boleh membaca catatan bab ini</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                    Setelah bermain, mereka bisa membuka catatan bab dari soal yang salah. Bisa diatur lagi lewat Bagikan di halaman materi.
+                  </span>
+                </span>
+              </button>
+            </div>
+          )}
+          <div className="mt-3 empty:hidden">
+            <ErrorText>{error}</ErrorText>
+          </div>
+          <ModalActions onCancel={() => setOpen(false)} disabled={busy}>
+            <Button size="lg" loading={busy} disabled={!materialId}>
+              {busy ? `Menyiapkan soal… ${seconds} dtk` : "Buat Tantangan"}
+            </Button>
+          </ModalActions>
+        </Modal>
+      )}
+    </>
+  );
+}

@@ -10,6 +10,17 @@ export function plainText(md: string) {
     .trim();
 }
 
+/**
+ * Bab baru dihitung "selesai dibaca" bila isinya minimal sekian kata: bab kosong/pendek (mis. baru ditambah lewat
+ * "Ubah") tidak ikut progres, tidak dicentang, dan tidak memberi XP.
+ */
+export const MIN_READ_WORDS = 50;
+export const wordCount = (md: string) => {
+  const text = plainText(md);
+  return text ? text.split(" ").length : 0;
+};
+export const isReadable = (c: Chapter) => wordCount(c.body) >= MIN_READ_WORDS;
+
 /** Paragraf biasa pertama (bukan daftar/tabel/kode/heading) sebagai teks biasa, dipotong ±`max` karakter. */
 export function leadText(md: string, max = 320) {
   const block = md
@@ -19,6 +30,16 @@ export function leadText(md: string, max = 320) {
   const text = block ? plainText(block) : "";
   if (text.length <= max) return text;
   return text.slice(0, text.lastIndexOf(" ", max) > max * 0.6 ? text.lastIndexOf(" ", max) : max).replace(/[,.;:]$/, "") + "…";
+}
+
+/** Cuplikan pendek ringkasan untuk kartu materi (tanpa heading & format Markdown). */
+export function summarySnippet(md: string) {
+  return md
+    .replace(/^#+\s.*$/gm, "")
+    .replace(/[*_`>#|-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 150);
 }
 
 /** Panjang (karakter) deskripsi materi yang dianggap sudah singkat; lihat `shortenOverview` di study.ts. */
@@ -101,9 +122,42 @@ export function demoteHeadings(md: string) {
     .join("\n");
 }
 
-/** Samakan penanda rumus: `\[ … \]` → `$$ … $$` dan `\( … \)` → `$ … $` (sebagian jawaban AI memakai gaya ini). */
+// Rumus: $$…$$ atau $…$ (bukan bagian dari $$)
+const MATH_SPLIT = /(\$\$[\s\S]+?\$\$|(?<![$\\])\$(?!\$)[^$\n]+?\$(?!\$))/;
+// "Rumus" yang sebenarnya kode: tag HTML/XML (<head>, <!DOCTYPE html>) atau atribut bernilai kutip (target="_blank")
+const CODE_LIKE = /<\/?[!a-zA-Z][^<>]*>|[\w-]\s*=\s*["'“”‘’]/;
+
+/**
+ * AI kadang membungkus kode dengan LaTeX ("$<head>$", "$target="_self"$") sehingga tampil miring & berantakan: ubah jadi
+ * `kode`. Backslash-spasi gaya LaTeX di teks biasa juga dibuang ("VS\ Code" → "VS Code"). Rumus sungguhan tidak diubah.
+ */
+export function fixCodeMath(text: string) {
+  if (!text.includes("$") && !text.includes("\\ ")) return text;
+  return text
+    .split(MATH_SPLIT)
+    .map((part, i) => {
+      if (i % 2 === 0) return part.replace(/(?<=[A-Za-z0-9])\\ (?=[A-Za-z0-9])/g, " ");
+      if (part.startsWith("$$")) return part;
+      const inner = part.slice(1, -1);
+      if (!CODE_LIKE.test(inner)) return part;
+      const code = inner.replace(/\\([ _{}#%&$])/g, "$1").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim();
+      return "`" + code + "`";
+    })
+    .join("");
+}
+
+/**
+ * Samakan penanda rumus: `\[ … \]` → `$$ … $$` dan `\( … \)` → `$ … $` (sebagian jawaban AI memakai gaya ini), lalu
+ * kode yang terlanjur ditulis sebagai rumus dijadikan `kode` (fixCodeMath).
+ * Isi kode program (blok ``` dan `kode pendek`) tidak diubah, mis. regex "\(\d+\)".
+ */
 export function normalizeMath(md: string) {
   return md
-    .replace(/\\\[([\s\S]+?)\\\]/g, (_, x: string) => `$$${x.trim()}$$`)
-    .replace(/\\\(([\s\S]+?)\\\)/g, (_, x: string) => `$${x.trim()}$`);
+    .split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : fixCodeMath(part.replace(/\\\[([\s\S]+?)\\\]/g, (_, x: string) => `$$${x.trim()}$$`).replace(/\\\(([\s\S]+?)\\\)/g, (_, x: string) => `$${x.trim()}$`)),
+    )
+    .join("");
 }

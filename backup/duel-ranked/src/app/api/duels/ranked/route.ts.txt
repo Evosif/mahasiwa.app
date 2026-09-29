@@ -1,0 +1,10 @@
+import { NextResponse } from "next/server";
+import { withAuth, jsonError } from "@/lib/api";
+import { startRanked } from "@/lib/ranked";
+
+/** "Main Ranked": lanjutkan ronde yang berjalan atau cari lawan baru (rekaman setara / Bot Maskot). */
+export const POST = withAuth(async (_req, session) => {
+  const res = await startRanked(session.userId);
+  if ("error" in res) return jsonError(res.error, 503);
+  return NextResponse.json(res);
+});

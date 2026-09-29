@@ -2,20 +2,15 @@
 
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { setDisplay, type ThemePref } from "@/lib/display";
+import { setDisplay } from "@/lib/display";
 
-/** "system" = ikut tema OS/browser dan berganti otomatis saat tema OS berubah. */
-export function setTheme(theme: ThemePref) {
-  setDisplay("theme", theme);
-}
-
-/** Tombol cepat di sidebar: balik tema yang sedang tampil lalu simpan sebagai pilihan manual. */
+/** Balik tema yang sedang tampil lalu simpan sebagai pilihan manual (tombol di sidebar & halaman publik). */
 export function toggleTheme() {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  setDisplay("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 }
 
-/** Tombol ganti tema. Ikon & label mengikuti tema aktif lewat CSS (tanpa state, tanpa kedip). */
-export function ThemeToggle({ className, withLabel }: { className?: string; withLabel?: boolean; compact?: boolean }) {
+/** Tombol ganti tema. Ikon mengikuti tema aktif lewat CSS (tanpa state, tanpa kedip). */
+export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
@@ -26,12 +21,6 @@ export function ThemeToggle({ className, withLabel }: { className?: string; with
     >
       <Sun className="hidden size-4 dark:block" />
       <Moon className="size-4 dark:hidden" />
-      {withLabel && (
-        <>
-          <span className="hidden dark:inline">Terang</span>
-          <span className="dark:hidden">Gelap</span>
-        </>
-      )}
     </button>
   );
 }

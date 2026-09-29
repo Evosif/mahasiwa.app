@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { connectDB } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { GUEST_COOKIE } from "@/lib/duel-rules";
+import { duelView, findDuel, playerIndex, settleDuels, type Actor } from "@/lib/duel";
+import { publicOrigin } from "@/lib/office-viewer";
+import { ChallengeRoom } from "@/components/challenge/ChallengeRoom";
+import { Duel } from "@/models/Duel";
+import { User } from "@/models/User";
+
+type Props = { params: Promise<{ code: string }> };
+export const dynamic = "force-dynamic";
+
+/** Judul & deskripsi pratinjau tautan (WhatsApp/Telegram); gambarnya dari opengraph-image.tsx. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  await connectDB();
+  const d = await findDuel((await params).code);
+  if (!d) return { title: "Tantangan" };
+  const creator = await User.findById(d.creatorId).select("name").lean();
+  const who = creator?.name.split(" ")[0] ?? "Temanmu";
+  const title = `${who} menantangmu: ${d.title}`;
+  const description = `${d.count} soal pilihan ganda · ${d.chapterLabel}. Main langsung tanpa daftar, lalu lihat siapa paling paham.`;
+  const origin = await publicOrigin();
+  return {
+    title,
+    description,
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
+    openGraph: { title, description, type: "website", siteName: "mahasiswa.app", locale: "id_ID" },
+  };
+}
+
+/** Halaman publik tautan tantangan: tamu bisa langsung bermain; yang sudah masuk diarahkan ke ruangnya di aplikasi. */
+export default async function PublicChallengePage({ params }: Props) {
+  const { code } = await params;
+  if (await getSession()) redirect(`/duel/${code}`);
+  await connectDB();
+  await settleDuels();
+  const d = await findDuel(code);
+  if (!d || d.status === "cancelled") notFound();
+  const guestId = (await cookies()).get(GUEST_COOKIE)?.value;
+  const actor: Actor | null = guestId && /^[a-f\d]{32}$/.test(guestId) ? { guestId } : null;
+  if (playerIndex(d, actor) < 0) await Duel.updateOne({ _id: d._id }, { $inc: { views: 1 } });
+  return <ChallengeRoom key={String(d._id)} initial={await duelView(d, actor)} mode="public" />;
+}

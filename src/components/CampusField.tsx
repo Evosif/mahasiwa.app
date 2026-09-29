@@ -3,15 +3,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CampusLogo } from "@/components/CampusLogo";
 
 type Campus = { code: string; name: string; province: string; domain?: string };
 
+/** Kolom kampus: cari lalu pilih dari daftar. Kampus yang sudah dipilih tampil sebagai kartu kecil + "Ganti", bukan kolom cari. */
 export function CampusField({
-  id, name, code, onChange, placeholder, className,
+  id, name, code, campus, onChange, placeholder, className,
 }: {
   id: string;
   name: string;
   code: string;
+  /** Detail kampus tersimpan (provinsi, domain untuk logo). */
+  campus?: Campus;
   onChange: (name: string, code: string) => void;
   placeholder?: string;
   className?: string;
@@ -22,6 +26,9 @@ export function CampusField({
   const [options, setOptions] = useState<Campus[]>([]);
   const [active, setActive] = useState(0);
   const [fetchedFor, setFetchedFor] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState<Campus>();
+  const detail = [picked, campus].find((c) => c?.code === code);
 
   useEffect(() => {
     if (!open || name.trim().length < 2) return;
@@ -45,21 +52,29 @@ export function CampusField({
   }, [name, open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !editing) return;
     const close = (event: MouseEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      if (root.current?.contains(event.target as Node)) return;
+      setOpen(false);
+      setEditing(false); // batal ganti: kembali ke kampus terpilih (bila masih ada)
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+  }, [open, editing]);
 
   function pick(campus: Campus) {
     onChange(campus.name, campus.code);
+    setPicked(campus);
     setOpen(false);
+    setEditing(false);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") return setOpen(false);
+    if (event.key === "Escape") {
+      setOpen(false);
+      setEditing(false);
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!open) return setOpen(true);
@@ -71,6 +86,25 @@ export function CampusField({
       pick(options[active]);
     }
   }
+
+  if (code && !editing)
+    return (
+      <div ref={root} className="flex items-center gap-3 rounded-xl border border-line bg-card py-2 pl-2.5 pr-3">
+        <CampusLogo name={name} domain={detail?.domain} className="size-9! rounded-lg!" />
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 text-sm font-semibold leading-snug" title={name}>{name}</p>
+          {detail?.province && <p className="truncate text-xs text-muted">{detail.province}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={"Ganti kampus (" + name + ")"}
+          className="shrink-0 rounded-lg px-1.5 py-1 text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-[44px]"
+        >
+          Ganti
+        </button>
+      </div>
+    );
 
   return (
     <div ref={root} className="relative">
@@ -85,7 +119,11 @@ export function CampusField({
             setOptions([]);
             setFetchedFor("");
           }}
-          onFocus={() => name.trim().length >= 2 && setOpen(true)}
+          onFocus={(event) => {
+            if (editing) event.target.select();
+            if (name.trim().length >= 2) setOpen(true);
+          }}
+          autoFocus={editing}
           onKeyDown={onKeyDown}
           placeholder={placeholder ?? "Cari nama / singkatan kampus"}
           maxLength={100}

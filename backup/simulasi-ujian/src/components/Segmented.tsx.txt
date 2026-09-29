@@ -1,0 +1,36 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+
+/** Pilihan bersegmen satu baris, gayanya sama dengan tab Flashcards & pengaturan Kuis (terpilih = abu, bukan oranye). */
+export function Segmented<T extends string | number>({
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  name: string;
+  value: T;
+  options: { v: T; label: React.ReactNode }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={name} className="flex rounded-full border-2 border-line bg-card p-1 dark:bg-raised">
+      {options.map((o) => (
+        <button
+          key={String(o.v)}
+          type="button"
+          role="radio"
+          aria-checked={value === o.v}
+          onClick={() => onChange(o.v)}
+          className={cn(
+            "h-9 min-w-0 flex-1 truncate rounded-full px-2 text-sm font-semibold tabular-nums transition-colors pointer-coarse:h-10",
+            value === o.v ? "bg-raised text-ink dark:bg-paper" : "text-muted hover:text-ink",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

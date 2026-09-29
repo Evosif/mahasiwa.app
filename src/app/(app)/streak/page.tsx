@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Check, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { liveStreak, todayWIB } from "@/lib/xp";
+import { bestStreak, liveStreak } from "@/lib/xp";
 import { cn } from "@/lib/utils";
+import { addDays, todayWIB } from "@/lib/date";
 import { CountUp } from "@/components/ui";
 import { Activity } from "@/models/Activity";
 
@@ -11,7 +12,6 @@ export const metadata = { title: "Streak" };
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const panel = "rounded-3xl border-2 border-line bg-card";
 
-const addDays = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10);
 const dayOfWeek = (d: string) => (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; // 0 = Senin
 const monthLabel = (ym: string) => new Date(ym + "-01T00:00:00Z").toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 const shiftMonth = (ym: string, n: number) => {
@@ -29,17 +29,8 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
   if (user.lastActiveDate === today && user.dailyXp > 0) active.add(today);
   const isActive = (d: string) => active.has(d);
 
-  // Rekor streak dari riwayat aktivitas
-  let best = 0;
-  let run = 0;
-  let prev = "";
-  for (const d of [...active].sort()) {
-    run = prev && d === addDays(prev, 1) ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = d;
-  }
   const streak = liveStreak(user);
-  best = Math.max(best, streak);
+  const best = Math.max(bestStreak(active), streak);
   const doneToday = isActive(today);
 
   // Minggu ini (Senin–Minggu)

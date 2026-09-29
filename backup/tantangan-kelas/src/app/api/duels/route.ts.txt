@@ -1,0 +1,99 @@
+import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
+import { Types, isValidObjectId } from "mongoose";
+import { withAuth, jsonError } from "@/lib/api";
+import { generateQuiz } from "@/lib/study";
+import { splitChapters } from "@/lib/chapters";
+import { DUEL_COUNTS } from "@/lib/duel-rules";
+import { findDuel, newDuelCode, playerIndex } from "@/lib/duel";
+import { track } from "@/lib/track";
+import { Duel } from "@/models/Duel";
+import { Material } from "@/models/Material";
+
+export const maxDuration = 300;
+
+const MAX_ACTIVE = 10; // tantangan buatanku yang masih berjalan
+
+/** "Bab 2: Judul" untuk satu bab, "Bab 1, 3, 4" untuk beberapa, "Semua bab" bila kosong. */
+function chapterLabel(chapters: number[], titles: string[]) {
+  if (!chapters.length) return "Semua bab";
+  if (chapters.length === 1) return `Bab ${chapters[0] + 1}: ${titles[chapters[0]]}`;
+  return `Bab ${chapters.map((c) => c + 1).join(", ")}`;
+}
+
+/**
+ * Buat tantangan: `{ materialId, chapters?: number[] (mulai 0; kosong = semua bab), count: 5|10, notes?: boolean }`
+ * atau tantang balik `{ rematch: duelId }` (materi, bab & jumlah soal sama; aku jadi penantangnya).
+ * `notes` = teman boleh membaca catatan bab sumber soal setelah bermain (bab itu ikut dibagikan lewat tautan Bagikan).
+ */
+export const POST = withAuth(async (req, session) => {
+  const body = await req.json().catch(() => ({}));
+
+  let materialId: string, chapters: number[], count: number, notes: boolean;
+  if (body.rematch) {
+    const old = typeof body.rematch === "string" ? await findDuel(body.rematch) : null;
+    if (!old || playerIndex(old, { userId: session.userId }) < 0 || !old.materialId) return jsonError("Tantangan tidak ditemukan", 404);
+    materialId = String(old.materialId);
+    chapters = old.chapters ?? [];
+    count = old.count ?? 5;
+    notes = !!old.notes;
+  } else {
+    if (!isValidObjectId(body.materialId)) return jsonError("Pilih materi dulu");
+    const own = await Material.exists({ _id: body.materialId, userId: session.userId });
+    if (!own) return jsonError("Materi tidak ditemukan", 404);
+    materialId = String(body.materialId);
+    const raw: unknown[] = Array.isArray(body.chapters) ? body.chapters : Number.isInteger(body.chapter) ? [body.chapter] : [];
+    chapters = [...new Set(raw.filter((c): c is number => Number.isInteger(c) && (c as number) >= 0))].sort((a, b) => a - b);
+    count = DUEL_COUNTS.includes(body.count) ? body.count : 5;
+    notes = body.notes !== false;
+  }
+
+  const m = await Material.findOne({ _id: materialId, status: "ready" }).select("title summary userId share").lean();
+  if (!m) return jsonError("Materi belum siap atau sudah dihapus", 404);
+  const titles = splitChapters(m.summary ?? "").chapters.map((c) => c.title);
+  chapters = chapters.filter((c) => titles[c]);
+  if (chapters.length >= titles.length) chapters = [];
+
+  const running = await Duel.countDocuments({ creatorId: session.userId, status: "active", mode: { $ne: "ranked" } });
+  if (running >= MAX_ACTIVE) return jsonError(`Masih ada ${MAX_ACTIVE} tantanganmu yang berjalan. Tunggu salah satunya berakhir dulu.`, 429);
+
+  // Soal netral (tanpa profil penantang) supaya adil untuk semua pemain
+  const questions = (await generateQuiz(materialId, { count, difficulty: "sedang", type: "pg", chapters })).filter(
+    (q) => q.options.length === 4 && q.answerIndex >= 0 && q.answerIndex < 4,
+  );
+  if (questions.length < Math.min(count, 3)) return jsonError("AI gagal menyusun soal. Coba lagi.", 502);
+
+  // Catatan bab sumber soal ikut dibagikan (hanya oleh pemilik materi) supaya teman bisa belajar dari yang salah
+  if (notes && String(m.userId) === session.userId) {
+    const used = chapters.length ? chapters : titles.map((_, i) => i);
+    const token = m.share?.token || randomBytes(12).toString("base64url");
+    await Material.collection.updateOne(
+      { _id: m._id },
+      m.share?.token
+        ? { $addToSet: { "share.chapters": { $each: used } } }
+        : { $set: { share: { token, chapters: used, flashcards: false, views: 0 } } },
+    );
+  }
+
+  const doc = {
+    creatorId: new Types.ObjectId(session.userId),
+    materialId,
+    title: m.title,
+    chapters,
+    chapterLabel: chapterLabel(chapters, titles),
+    count: questions.length,
+    notes,
+    questions: questions.map((q) => ({ question: q.question, options: q.options, answerIndex: q.answerIndex, explanation: q.explanation, chapter: q.chapter })),
+    players: [{ userId: new Types.ObjectId(session.userId) }],
+  };
+  // Kode tautan pendek; ulangi bila kebetulan sudah dipakai
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const duel = await Duel.create({ ...doc, code: newDuelCode() });
+      track(session.userId, body.rematch ? "duel-ulang" : "buat-duel");
+      return NextResponse.json({ id: String(duel._id), code: duel.code });
+    } catch (err) {
+      if (attempt >= 3 || (err as { code?: number }).code !== 11000) throw err;
+    }
+  }
+});

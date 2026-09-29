@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { countView, loadShared } from "@/lib/share";
+import { STUDY_CARDS } from "@/lib/flashcards";
 import { Flashcard } from "@/models/Flashcard";
 import { SignupCard } from "../SignupCard";
 import { SharedDeck } from "./SharedDeck";
@@ -20,7 +21,7 @@ export default async function SharedFlashcardsPage({ params }: Props) {
   const s = await loadShared(token);
   if (!s.flashcards) notFound();
   await countView(s);
-  const cards = await Flashcard.find({ materialId: s.id, userId: s.ownerId, kind: { $ne: "vocab" } })
+  const cards = await Flashcard.find({ materialId: s.id, userId: s.ownerId, ...STUDY_CARDS })
     .sort({ createdAt: 1 })
     .select("front back")
     .limit(500)
