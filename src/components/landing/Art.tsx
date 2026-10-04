@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 /* Ilustrasi landing page (src/app/page.tsx), gaya Duolingo: maskot + benda belajar datar (lembar materi, kartu, panel
    soal) dalam satu adegan per bagian. Bukan tiruan tampilan aplikasi: tanpa teks contoh, hanya bentuk. Warnanya palet
    gambar maskot (bukan token), jadi sama di tema terang & gelap; lembar putih bertepi abu supaya terbaca di latar putih.
-   Benda-bendanya diam; yang bergerak hanya maskot (gerak diam posenya). */
+   Benda-bendanya diam; yang bergerak hanya maskot (gerak diam posenya). Isi tiap adegan mengisi lebar kotaknya (sisa
+   ±20–35px di kiri & kanan) supaya ilustrasi yang ditempel ke tepi kolom tidak terlihat menjorok ke tengah. */
 
 const LINE = "#CBD5E1";
 const DARK = "#334155";
@@ -81,6 +82,23 @@ function PdfPage({ x, y, rot, small }: { x: number; y: number; rot: number; smal
     </Tile>
   );
 }
+
+/** Simpul mind map: pil berwarna dengan alas lebih gelap (seperti simpul peta di aplikasi). */
+function MapNode({ x, y, w, h, fill, edge }: { x: number; y: number; w: number; h: number; fill: string; edge: string }) {
+  return (
+    <>
+      <rect x={x} y={y + 4} width={w} height={h} rx={h / 2} fill={edge} />
+      <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={fill} />
+      <Bar x={x + w * 0.24} y={y + h / 2 - 3} w={w * 0.52} h={6} fill="#fff" opacity={0.9} />
+    </>
+  );
+}
+/** Cabang peta (biru, hijau, kuning): posisi cabang dan daun-daunnya di dalam papan. */
+const MAP = [
+  { y: 24, fill: "#60A5FA", edge: "#3B82F6", light: "#BFDBFE", soft: "#93C5FD", leaves: [12, 42] },
+  { y: 100, fill: "#4ADE80", edge: "#22C55E", light: "#BBF7D0", soft: "#86EFAC", leaves: [103] },
+  { y: 176, fill: "#FACC15", edge: "#EAB308", light: "#FDE68A", soft: "#FCD34D", leaves: [164, 194] },
+];
 
 type Scene = {
   w: number;
@@ -210,11 +228,11 @@ export const ART = {
   exam: {
     w: 440,
     h: 360,
-    mascot: { pose: "present", x: 10, y: 112, w: 236 },
+    mascot: { pose: "present", x: -18, y: 112, w: 236 },
     back: (
       <>
-        <Tile x={220} y={40} w={196} h={252} rot={9} fill="#F1F5F9" />
-        <Tile x={208} y={32} w={196} h={252} rot={-2}>
+        <Tile x={192} y={40} w={196} h={252} rot={9} fill="#F1F5F9" />
+        <Tile x={180} y={32} w={196} h={252} rot={-2}>
           <Bar x={18} y={20} w={76} h={12} fill={DARK} />
           <rect x="130" y="17" width="48" height="18" rx="9" fill="#FEF3C7" />
           <Bar x={139} y={22.5} w={30} fill="#EAB308" />
@@ -238,19 +256,54 @@ export const ART = {
     ),
   },
 
+  // Banyak cara belajar: papan mind map + panel tanya-jawab kecil, maskot mengangkat tangan mau bertanya
+  many: {
+    w: 440,
+    h: 360,
+    mascot: { pose: "raise", x: 8, y: 112, w: 236 },
+    back: (
+      <>
+        <Tile x={22} y={24} w={140} h={84} r={14} rot={-6}>
+          <rect x="54" y="12" width="74" height="22" rx="11" fill="#FFEDD5" />
+          <Bar x={64} y={19.5} w={54} fill="#FB923C" />
+          <circle cx="23" cy="57" r="10" fill="#FB923C" />
+          <circle cx="19.6" cy="55.6" r="1.7" fill="#1C263A" />
+          <circle cx="26.4" cy="55.6" r="1.7" fill="#1C263A" />
+          <Bar x={40} y={47} w={86} />
+          <Bar x={40} y={61} w={58} />
+        </Tile>
+        <Tile x={186} y={26} w={236} h={226} rot={3}>
+          {MAP.map((b) => (
+            <g key={b.y}>
+              <path stroke={b.edge} strokeWidth="3.5" strokeLinecap="round" d={`M80 113C100 113 92 ${b.y + 13} 112 ${b.y + 13}`} />
+              {b.leaves.map((ly) => (
+                <g key={ly}>
+                  <path stroke={b.soft} strokeWidth="2.5" strokeLinecap="round" d={`M170 ${b.y + 13}C179 ${b.y + 13} 177 ${ly + 10} 186 ${ly + 10}`} />
+                  <MapNode x={186} y={ly} w={38} h={20} fill={b.light} edge={b.soft} />
+                </g>
+              ))}
+              <MapNode x={112} y={b.y} w={58} h={26} fill={b.fill} edge={b.edge} />
+            </g>
+          ))}
+          <MapNode x={14} y={96} w={66} h={34} fill="#F97316" edge="#C2410C" />
+        </Tile>
+      </>
+    ),
+  },
+
   // Personal: tiga pilihan seperti saat kenalan (yang tengah terpilih), maskot mencatat di papan klip
   personal: {
     w: 440,
     h: 360,
-    mascot: { pose: "note", x: 192, y: 112, w: 236 },
+    mascot: { pose: "note", x: 222, y: 112, w: 236 },
     back: (
       <>
         {[
-          { x: 26, y: 46, rot: -3, dot: "#60A5FA" },
-          { x: 38, y: 122, rot: 2, dot: "#FB923C", on: true },
-          { x: 26, y: 198, rot: -2, dot: "#4ADE80" },
+          { x: 40, y: 46, rot: -3, dot: "#60A5FA" },
+          { x: 52, y: 122, rot: 2, dot: "#FB923C", on: true },
+          { x: 40, y: 198, rot: -2, dot: "#4ADE80" },
         ].map((t, i) => (
-          <Tile key={i} x={t.x} y={t.y} w={196} h={58} r={16} rot={t.rot} fill={t.on ? "#FFEDD5" : "#fff"} edge={t.on ? "#F97316" : LINE} line={t.on ? "#F97316" : LINE}>
+          <Tile key={i} x={t.x} y={t.y} w={210} h={58} r={16} rot={t.rot} fill={t.on ? "#FFEDD5" : "#fff"} edge={t.on ? "#F97316" : LINE} line={t.on ? "#F97316" : LINE}>
             <circle cx="30" cy="29" r="16" fill={t.dot} />
             {i === 0 && <path stroke="#fff" strokeWidth="4" strokeLinecap="round" d="M30 21.5v15M22.5 29h15" />}
             {i === 1 && <path stroke="#fff" strokeWidth="4" strokeLinecap="round" d="M23 34v-5M30 34V22M37 34v-8" />}
@@ -258,8 +311,8 @@ export const ART = {
             <Bar x={56} y={24.5} w={t.on ? 84 : i ? 70 : 96} h={9} fill={t.on ? "#EA580C" : "#94A3B8"} />
             {t.on && (
               <>
-                <circle cx="168" cy="29" r="11" fill="#F97316" />
-                <Tick x={168} y={29} s={1.15} />
+                <circle cx="182" cy="29" r="11" fill="#F97316" />
+                <Tick x={182} y={29} s={1.15} />
               </>
             )}
           </Tile>
@@ -290,5 +343,68 @@ export function Art({ name, className }: { name: ArtName; className?: string }) 
         </svg>
       )}
     </div>
+  );
+}
+
+/* ---------- Lencana jenis materi (pita di bawah hero) ---------- */
+
+export type FormatKind = "pdf" | "word" | "ppt" | "foto" | "youtube" | "teks";
+
+const letter = { textAnchor: "middle", fill: "#fff", fontWeight: 700, className: "font-display" } as const;
+// Warna ubin tiap jenis: [muka, alas]. Lembar putih (pdf, teks) bertepi abu seperti lembar di ilustrasi.
+const BADGE: Record<FormatKind, [string, string]> = {
+  pdf: ["#fff", LINE],
+  word: ["#3B82F6", "#1D4ED8"],
+  ppt: ["#F97316", "#C2410C"],
+  foto: ["#DBEAFE", "#93C5FD"],
+  youtube: ["#EF4444", "#B91C1C"],
+  teks: ["#fff", LINE],
+};
+
+/**
+ * Lencana datar berwarna penuh, segaya dengan ilustrasi (ubin ber-alas "3D"), sama di tema terang & gelap.
+ * Bentuk buatan sendiri (huruf, lembar, tombol putar), bukan logo resmi aplikasi mana pun. Menggantikan ikon garis
+ * dalam kotak redup yang dinilai pemilik "aneh" (PDF dan Word hampir kembar, tenggelam di mode gelap).
+ */
+export function FormatBadge({ kind, className }: { kind: FormatKind; className?: string }) {
+  const [face, edge] = BADGE[kind];
+  const sheet = face === "#fff";
+  return (
+    <svg viewBox="0 0 32 34" fill="none" aria-hidden className={cn("shrink-0", className)}>
+      <rect x={sheet ? 0.75 : 0} y="3" width={sheet ? 30.5 : 32} height="31" rx="8" fill={edge} />
+      {sheet ? <rect x="0.75" y="0.75" width="30.5" height="29.5" rx="7.25" fill={face} stroke={edge} strokeWidth="1.5" /> : <rect width="32" height="31" rx="8" fill={face} />}
+      {kind === "pdf" && (
+        <>
+          <rect x="4" y="9.5" width="24" height="12.5" rx="4" fill="#EF4444" />
+          <text x="16" y="19" fontSize="8.6" {...letter}>
+            PDF
+          </text>
+        </>
+      )}
+      {kind === "word" && (
+        <text x="16" y="22" fontSize="18.5" {...letter}>
+          W
+        </text>
+      )}
+      {kind === "ppt" && (
+        <text x="16.4" y="22" fontSize="18.5" {...letter}>
+          P
+        </text>
+      )}
+      {kind === "foto" && (
+        <>
+          <circle cx="22.4" cy="9.6" r="3.7" fill="#FACC15" />
+          <path fill="#60A5FA" d="M0 23 10 13l7 7.5 4.5-4.5 10.1 9.5A8 8 0 0 1 24 31H8a8 8 0 0 1-8-8Z" />
+        </>
+      )}
+      {kind === "youtube" && <path fill="#fff" stroke="#fff" strokeWidth="2" strokeLinejoin="round" d="M13 10.2v10.6l9-5.3Z" />}
+      {kind === "teks" && (
+        <>
+          <Bar x={7.5} y={8} w={17} h={3.2} fill="#94A3B8" />
+          <Bar x={7.5} y={13.9} w={17} h={3.2} fill="#94A3B8" />
+          <Bar x={7.5} y={19.8} w={10.5} h={3.2} fill="#94A3B8" />
+        </>
+      )}
+    </svg>
   );
 }

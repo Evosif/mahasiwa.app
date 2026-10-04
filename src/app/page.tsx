@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Camera, ChevronDown, FileText, FileType, Mail, MapPin, Presentation, SquarePlay, Type } from "lucide-react";
+import { ArrowRight, ChevronDown, Mail, MapPin } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_EMAIL, siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
 import { Mascot } from "@/components/Mascot";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { Art, type ArtName } from "@/components/landing/Art";
+import { Art, FormatBadge, type ArtName, type FormatKind } from "@/components/landing/Art";
 import { LandingNav } from "@/components/landing/LandingNav";
-import { Showcase } from "@/components/landing/Showcase";
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -17,14 +16,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Pita di bawah hero (seperti deretan kursus Duolingo): sumber materi yang bisa diunggah
-const FORMATS: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; tone: string; label: string; short?: string }[] = [
-  { icon: FileText, tone: "bg-danger-soft text-danger", label: "PDF" },
-  { icon: FileType, tone: "bg-info-soft text-info", label: "Word" },
-  { icon: Presentation, tone: "bg-sun-soft text-sun", label: "PowerPoint", short: "PPT" },
-  { icon: Camera, tone: "bg-success-soft text-success", label: "Foto catatan", short: "Foto" },
-  { icon: SquarePlay, tone: "bg-danger-soft text-danger", label: "YouTube" },
-  { icon: Type, tone: "bg-primary-soft text-primary", label: "Teks" },
+// Pita di bawah hero (seperti deretan kursus Duolingo): sumber materi yang bisa diunggah. Lencananya gambar datar berwarna
+// (FormatBadge), bukan ikon garis: ikon garis dalam kotak redup dinilai pemilik "aneh"; tanpa pita sama sekali "jadi sepi".
+const FORMATS: { kind: FormatKind; label: string; short?: string }[] = [
+  { kind: "pdf", label: "PDF" },
+  { kind: "word", label: "Word" },
+  { kind: "ppt", label: "PowerPoint", short: "PPT" },
+  { kind: "foto", label: "Foto catatan", short: "Foto" },
+  { kind: "youtube", label: "YouTube" },
+  { kind: "teks", label: "Teks" },
 ];
 
 // Daftar ini juga jadi FAQPage di JSON-LD, jadi jawabannya harus berdiri sendiri tanpa konteks halaman.
@@ -52,28 +52,31 @@ const FAQS: { q: string; a: string; link?: { href: string; label: string } }[] =
   },
 ];
 
-function SectionHead({ title, desc, left, wide }: { title: string; desc?: string; left?: boolean; wide?: boolean }) {
+function SectionHead({ title, desc }: { title: string; desc?: string }) {
   return (
-    <div data-reveal className={left ? "max-w-xl" : cn("mx-auto text-center", wide ? "max-w-3xl" : "max-w-2xl")}>
-      <h2 className="text-balance text-[28px] font-bold leading-tight text-primary sm:text-[34px]">{title}</h2>
+    // HP & tablet: di tengah seperti judul bagian lain (hero, Feature, CTA); desktop: rata kiri di kolomnya
+    <div data-reveal className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
+      <h2 className="text-balance text-[28px] font-bold leading-tight text-primary sm:text-[34px] lg:text-[38px] xl:text-[42px]">{title}</h2>
       {desc && <p className="mt-3 text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">{desc}</p>}
     </div>
   );
 }
 
 /** Bagian gaya Duolingo: judul oranye + satu paragraf di satu sisi, ilustrasi maskot di sisi lain (`flip` = ilustrasi di kiri).
- *  HP: ilustrasi di atas, teks di tengah. Sengaja tanpa daftar, lencana, atau tiruan tampilan aplikasi. */
+ *  HP: ilustrasi di atas, teks di tengah. Sengaja tanpa daftar, lencana, atau tiruan tampilan aplikasi.
+ *  Desktop: ilustrasi menempel ke tepi LUAR kolom (bukan di tengah kolomnya) dan kolom selebar max-w-6xl; versi max-w-5xl
+ *  dengan ilustrasi 400px di tengah kolom dinilai pemilik "terlalu ke tengah" dibanding Duolingo. */
 function Feature({ id, title, desc, note, art, flip }: { id?: string; title: string; desc: string; note?: string; art: ArtName; flip?: boolean }) {
   return (
     <section id={id} className="scroll-mt-24 py-10 sm:py-14 lg:py-16">
-      <div className="mx-auto grid max-w-5xl items-center gap-x-16 gap-y-7 px-5 lg:grid-cols-2">
+      <div className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-7 px-5 lg:grid-cols-2">
         <div data-reveal className={cn("text-center lg:text-left", flip && "lg:order-2")}>
-          <h2 className="text-balance text-[28px] font-bold leading-tight text-primary sm:text-[34px]">{title}</h2>
-          <p className="mx-auto mt-4 max-w-[30rem] text-pretty text-[16px] leading-relaxed text-muted sm:text-[16.5px] lg:mx-0">{desc}</p>
+          <h2 className="text-balance text-[28px] font-bold leading-tight text-primary sm:text-[34px] lg:text-[38px] xl:text-[42px]">{title}</h2>
+          <p className="mx-auto mt-4 max-w-[30rem] text-pretty text-[16px] leading-relaxed text-muted sm:text-[16.5px] lg:mx-0 lg:mt-5 lg:text-[17px]">{desc}</p>
           {note && <p className="mx-auto mt-3 max-w-[30rem] text-[13.5px] leading-relaxed text-muted lg:mx-0">{note}</p>}
         </div>
         <div data-reveal className="order-first lg:order-none">
-          <Art name={art} className="max-w-[280px] sm:max-w-[340px] lg:max-w-[400px]" />
+          <Art name={art} className={cn("max-w-[280px] sm:max-w-[340px] lg:max-w-[440px]", flip ? "lg:ml-0 lg:mr-auto" : "lg:ml-auto lg:mr-0")} />
         </div>
       </div>
     </section>
@@ -143,7 +146,7 @@ export default async function Home() {
           tingginya = sisa layar pertama (header 82px + pita format ±70px), jadi pita format tepat di tepi bawah layar.
           Judul sengaja sedang (34px): versi kiri-kanan berjudul 42–54px ditolak "kebesaran, kaya PPT" (backup/landing-v5/);
           hero di tengah dengan tiruan tampilan aplikasi ditolak "sangat jelek di desktop" (backup/landing-v6/) */}
-      <section className="mx-auto grid max-w-5xl items-center gap-x-8 gap-y-5 px-5 pb-10 pt-1 sm:pb-12 lg:min-h-[min(calc(100dvh_-_152px),640px)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:py-6">
+      <section className="mx-auto grid max-w-6xl items-center gap-x-8 gap-y-5 px-5 pb-10 pt-1 sm:pb-12 lg:min-h-[min(calc(100dvh_-_152px),640px)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:py-6">
         <div className="rise-in">
           <Art name="hero" className="max-w-[260px] sm:max-w-[380px] lg:max-w-[440px]" />
         </div>
@@ -151,8 +154,12 @@ export default async function Home() {
           <h1 className="fade-up text-balance text-[30px] font-bold leading-[1.15] sm:text-[34px]">
             <span className="text-primary">Pahami</span> materi kuliahmu, bukan sekadar hafal.
           </h1>
+          {/* HP: versi pendek (jenis file sudah disebut pita format di bawahnya) supaya tombol tidak terdorong ke bawah layar */}
           <p className="fade-up mt-4 text-pretty text-[16px] leading-relaxed text-muted" style={{ animationDelay: "70ms" }}>
-            Upload slide, PDF, atau foto catatan. AI menyusunnya jadi catatan per bab yang mudah dipahami, lalu melatihmu sampai siap UTS dan UAS.
+            <span className="sm:hidden">Upload materimu. AI menyusunnya jadi catatan per bab, lalu melatihmu sampai siap UTS dan UAS.</span>
+            <span className="hidden sm:inline">
+              Upload slide, PDF, atau foto catatan. AI menyusunnya jadi catatan per bab yang mudah dipahami, lalu melatihmu sampai siap UTS dan UAS.
+            </span>
           </p>
           <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "160ms" }}>
             <Link href={cta} className="btn-3d group inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3 text-base font-semibold text-on-primary transition hover:brightness-105">
@@ -167,14 +174,16 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Pita format materi. HP: tiga per baris dengan label pendek */}
+      {/* Pita format materi. HP: tiga per baris dengan label pendek; kolomnya selebar isi (w-fit + auto) dan itemnya rata
+          kiri supaya lencana segaris lurus ke bawah */}
       <div className="border-y-2 border-line">
-        <ul aria-label="Format materi yang didukung" className="mx-auto grid max-w-5xl grid-cols-3 gap-x-3 gap-y-3 px-5 py-4 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8 lg:justify-between">
+        <ul
+          aria-label="Format materi yang didukung"
+          className="mx-auto grid w-fit max-w-6xl grid-cols-[repeat(3,auto)] justify-items-start gap-x-3 gap-y-3 px-5 py-4 min-[360px]:gap-x-6 min-[400px]:gap-x-8 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center lg:justify-between"
+        >
           {FORMATS.map((f) => (
-            <li key={f.label} className="flex items-center justify-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.06em] text-muted sm:gap-2.5 sm:text-[13px]">
-              <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px]", f.tone)}>
-                <f.icon className="size-[18px]" strokeWidth={2} />
-              </span>
+            <li key={f.kind} className="flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.06em] text-muted sm:gap-2.5 sm:text-[13px]">
+              <FormatBadge kind={f.kind} className="h-[34px] w-8" />
               {f.short ? (
                 <>
                   <span className="sm:hidden">{f.short}</span>
@@ -188,8 +197,8 @@ export default async function Home() {
         </ul>
       </div>
 
-      {/* Cara kerja: dua bagian selang-seling (materi jadi catatan, lalu belajar aktif) */}
-      <div className="pt-4 sm:pt-6">
+      {/* Lima bagian selang-seling dengan bentuk yang sama (etalase fitur interaktif berlatar abu ditolak: "beda sendiri") */}
+      <div className="py-4 sm:py-6">
         <Feature
           id="cara-kerja"
           art="notes"
@@ -202,22 +211,14 @@ export default async function Home() {
           title="Belajar aktif, bukan cuma baca ulang"
           desc="Membaca berkali-kali jarang membuat paham. Di sini kamu menjawab kuis, mengulang lewat flashcard, dan menjelaskan materi dengan kata-katamu sendiri sampai benar-benar mengerti."
         />
-      </div>
-
-      {/* Etalase fitur (interaktif) */}
-      <section id="fitur" className="mt-6 scroll-mt-24 bg-paper py-16 sm:mt-8 sm:py-24">
-        <div className="mx-auto max-w-6xl px-5">
-          <SectionHead title="Satu materi, banyak cara belajar" desc="Semuanya dibuat dari materimu sendiri. Pilih salah satu dan coba langsung." />
-          <div data-reveal className="mt-10 sm:mt-12">
-            <Showcase />
-          </div>
-          <p className="mt-6 text-center text-xs text-muted">Tampilan di atas adalah contoh. Isinya menyesuaikan materi yang kamu upload.</p>
-        </div>
-      </section>
-
-      {/* Siap UTS/UAS, lalu AI yang menyesuaikan dengan jawaban saat mendaftar */}
-      <div className="py-4 sm:py-6">
         <Feature
+          id="fitur"
+          art="many"
+          title="Satu materi, banyak cara belajar"
+          desc="Lihat gambaran besarnya lewat mind map, tanya AI saat ada yang membingungkan, lalu baca ringkasan kilat sebelum ujian. Semuanya dibuat dari materimu sendiri."
+        />
+        <Feature
+          flip
           id="ujian"
           art="exam"
           title="Siap UTS & UAS"
@@ -225,18 +226,17 @@ export default async function Home() {
           note="Prediksi dibuat dari pola soal dan materimu, bukan bocoran soal."
         />
         <Feature
-          flip
           art="personal"
           title="AI yang kenal cara belajarmu"
           desc="Jawab beberapa pertanyaan singkat saat mendaftar. Setelah itu contoh, gaya penjelasan, dan bentuk soal menyesuaikan jurusan dan caramu belajar, dari kedokteran sampai sastra."
         />
       </div>
 
-      {/* FAQ */}
+      {/* FAQ. Lebar kolomnya sama dengan bagian di atasnya (max-w-6xl) supaya tepi kiri semua judul segaris */}
       <section id="faq" className="scroll-mt-24 pb-16 pt-10 sm:pb-24 sm:pt-14">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-16">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
           <div className="lg:sticky lg:top-28 lg:self-start">
-            <SectionHead left title="Pertanyaan yang sering ditanyakan" desc="Hal-hal yang biasanya ditanyakan pengguna baru." />
+            <SectionHead title="Pertanyaan yang sering ditanyakan" desc="Hal-hal yang biasanya ditanyakan pengguna baru." />
           </div>
           <div>
             <div data-reveal="stagger" className="space-y-3">

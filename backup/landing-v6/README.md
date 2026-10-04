@@ -8,7 +8,11 @@ materi "Pengantar Ekonomi" + tiga kartu Catatan | Kuis | Flashcards). Di bawahny
 Kenapa diubah: pemilik menilai versi ini "di desktop sangat jelek, apalagi card Pengantar Ekonomi itu jelek sekali" dan
 minta landing "jadi startup seperti Duolingo" (mengirim tangkapan layar halaman depan Duolingo). Penggantinya: hero
 ilustrasi kiri + judul & tombol bertumpuk di kanan, pita format, dan bagian selang-seling berjudul oranye dengan ilustrasi
-maskot (`src/components/landing/Art.tsx`). `Showcase`, FAQ, CTA, header, dan kaki halaman tidak diubah.
+maskot (`src/components/landing/Art.tsx`). FAQ, CTA, header, dan kaki halaman tidak diubah.
 
-Cara mengembalikan: salin `src/app/page.tsx.txt` ke `src/app/page.tsx` dan `src/components/landing/Mocks.tsx.txt` ke
-`src/components/landing/Mocks.tsx` (tanpa `.txt`). `Art.tsx` dan ukuran maskot `fill` boleh dibiarkan atau dihapus.
+`Showcase.tsx.txt` (etalase fitur interaktif 6 tab: Catatan, Mind Map, Jelaskan, Flashcards, Kuis, Tanya AI) ikut dicadangkan
+di sini: di versi Duolingo ia sempat dipertahankan di pita abu, lalu dihapus karena pemilik menilainya "beda sendiri"
+(keadaan itu ada di commit `19ec7ef`).
+
+Cara mengembalikan: salin `src/app/page.tsx.txt` ke `src/app/page.tsx`, lalu `Mocks.tsx.txt` dan `Showcase.tsx.txt` ke
+`src/components/landing/` (tanpa `.txt`). `Art.tsx` dan ukuran maskot `fill` boleh dibiarkan atau dihapus.
