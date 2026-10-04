@@ -46,6 +46,10 @@ Jika MongoDB sudah terpasang di sistem, lewati `setup:db` — MongoDB dari PATH 
 
 Pemeriksaan: `npm run typecheck` dan `npm run lint`.
 
+Skrip lain di `scripts/`: `seed-leaderboard-demo.mjs` (akun demo leaderboard, hanya MongoDB lokal; `--remove` untuk
+menghapus), `update-campus-data.py` (perbarui `src/data/campuses.json` dari data PDDikti), `eval/` (materi uji kualitas
+catatan AI lintas jurusan).
+
 ## Konfigurasi (`.env.local`)
 
 | Variabel | Keterangan |
@@ -61,7 +65,9 @@ Pemeriksaan: `npm run typecheck` dan `npm run lint`.
 | `MISTRAL_OCR_MODEL` | default `mistral-ocr-latest` |
 | `AUTH_SECRET` | string acak ≥ 32 karakter untuk menandatangani sesi (wajib di produksi) |
 | `APP_URL` | alamat publik (wajib di produksi): penampil Microsoft Office, tautan reset kata sandi, sitemap, gambar pratinjau |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | "Lanjutkan dengan Google" di Masuk, Daftar, dan Kenalan (opsional; kosong = tombol tidak tampil). Authorized redirect URI di Google Cloud Console: `<APP_URL>/api/auth/google/callback` (dev: `http://localhost:3000/api/auth/google/callback`) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | email "Lupa kata sandi" lewat Resend; kosong = pengguna diminta menghubungi admin (admin membuat tautan reset di `/admin/pengguna/<id>`) |
+| `RESET_EMAIL_DAILY_LIMIT` | batas total email reset per hari untuk seluruh aplikasi (bawaan 100, sesuai paket gratis Resend); ditambah 10/jam per IP dan 3/jam per email |
 | `CONTACT_EMAIL` | kontak di Kebijakan Privasi & Ketentuan Layanan |
 
 ## Publish (produksi)
@@ -79,13 +85,22 @@ Pemeriksaan: `npm run typecheck` dan `npm run lint`.
 ## Struktur
 
 ```
-src/app/(auth)        login, register
-src/app/(app)         dashboard, materi/[id]/…, ujian, mata-kuliah, streak, leaderboard, profil
-src/app/(admin)       dasbor admin
+src/app/page.tsx      landing page
+src/app/(auth)        login, register, lupa-sandi, reset-sandi
+src/app/(app)         dashboard, materi/[id]/…, ujian, mata-kuliah, flashcard, cari, streak, level, leaderboard, profil
+src/app/(admin)       dasbor admin (/admin, hanya ADMIN_EMAILS; selain admin dapat 404)
+src/app/(legal)       privasi, ketentuan
+src/app/onboarding    kenalan tanpa akun
+src/app/bantuan       Pusat Bantuan (isi di src/lib/help.ts)
 src/app/b/[token]     catatan yang dibagikan (tanpa login)
 src/app/api           route handler (unggah, AI, chat stream, …)
+src/components        komponen bersama (ui.tsx, Modal, Dropdown, Markdown, Mascot, …); landing/ untuk landing page
 src/lib               ai.ts (Groq/Nous + cadangan), study.ts (semua fitur AI belajar), chapters.ts, extract.ts (OCR), xp.ts, auth.ts
 src/models            skema Mongoose
+src/proxy.ts          cek login & daftar halaman publik
+scripts/              dev server, MongoDB lokal, skrip data, materi uji AI
+docs/                 panduan uji pengguna
+backup/               cadangan fitur/logo yang sudah dihapus (.txt, tidak ikut build)
 ```
 
-Catatan untuk AI assistant ada di `AGENTS.md`.
+Catatan untuk AI assistant ada di `AGENTS.md` (aturan umum) dan `.claude/rules/` (detail per fitur).

@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
+import { PREDICTION_CARD_FIELDS, toPredictionCard } from "@/lib/cards";
 import { ExamPrediction } from "@/models/ExamPrediction";
 import { NewPredictionButton } from "./NewPrediction";
 import { PredictionList } from "./PredictionList";
@@ -9,21 +10,8 @@ export const metadata = { title: "Prediksi Soal Ujian" };
 
 export default async function UjianPage() {
   const user = await requireUser();
-  const predictions = await ExamPrediction.find({ userId: user._id })
-    .sort({ createdAt: -1 })
-    .select("title subject status sources items.topic createdAt")
-    .lean();
-
-  const items = predictions.map((p) => ({
-    id: String(p._id),
-    title: p.title,
-    subject: p.subject ?? "",
-    status: p.status,
-    questions: p.items?.length ?? 0,
-    files: p.sources?.length ?? 0,
-    topics: [...new Set((p.items ?? []).map((i) => i.topic ?? "").filter(Boolean))].slice(0, 4),
-    createdAt: new Date(p.createdAt).toISOString(),
-  }));
+  const predictions = await ExamPrediction.find({ userId: user._id }).sort({ createdAt: -1 }).select(PREDICTION_CARD_FIELDS).lean();
+  const items = predictions.map(toPredictionCard);
 
   return (
     <>

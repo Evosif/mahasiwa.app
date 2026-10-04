@@ -50,7 +50,7 @@ export function ForgotForm() {
     <form onSubmit={submit} className="space-y-5">
       <div>
         <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kamu@kampus.ac.id" autoComplete="email" className="py-3" />
+        <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" autoComplete="email" className="py-3" />
       </div>
       <ErrorText>{error}</ErrorText>
       <Button type="submit" className="w-full py-3.5 text-base" loading={busy}>

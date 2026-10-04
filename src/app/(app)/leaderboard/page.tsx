@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Crown, Flame, Search, Trophy, Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { levelFromXp, liveStreak } from "@/lib/xp";
+import { BOARD_USERS, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { cn, escapeRegex, formatNumber } from "@/lib/utils";
 import { PageHeader } from "@/components/ui";
 import { Avatar, avatarTone } from "@/components/Avatar";
@@ -11,7 +11,6 @@ import { Activity } from "@/models/Activity";
 import { campusShortName, matchesCampus, resolveCampus, type Campus } from "@/lib/campuses";
 import { memo } from "@/lib/memo";
 import { todayWIB } from "@/lib/date";
-import { ON_BOARD } from "@/lib/moderation";
 import { Mascot } from "@/components/Mascot";
 import { ScopePicker } from "./ScopePicker";
 
@@ -219,16 +218,24 @@ function Empty({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * XP 7 hari terakhir per pengguna yang tampil di papan (aturan sama dengan tab Total). Disaring SEBELUM diurutkan &
+ * dipotong, supaya akun diblokir/disembunyikan tidak memakan jatah 100 besar atau ikut dihitung di peringkat.
+ * Hanya kolom yang dipakai yang diambil dari users (foto profil tidak ikut terbaca).
+ */
+const weeklyXpStages = (userFields: Record<string, 1> = { _id: 1 }) => [
+  { $match: { date: { $gte: todayWIB(6) } } },
+  { $group: { _id: "$userId", xp: { $sum: "$xp" } } },
+  { $match: { xp: { $gt: 0 } } },
+  { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user", pipeline: [{ $match: BOARD_USERS }, { $project: userFields }] } },
+  { $unwind: "$user" },
+];
+
 /** Berat (agregasi semua aktivitas), jadi dipanggil lewat memo 2 menit di halaman. */
 async function campusRanking(weekly: boolean): Promise<CampusRow[]> {
   const groups = weekly
     ? await Activity.aggregate<CampusGroup>([
-        { $match: { date: { $gte: todayWIB(6) } } },
-        { $group: { _id: "$userId", xp: { $sum: "$xp" } } },
-        { $match: { xp: { $gt: 0 } } },
-        { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
-        { $unwind: "$user" },
-        { $match: { "user.onboarded": true, "user.bannedAt": null, "user.hideFromBoard": { $ne: true } } },
+        ...weeklyXpStages({ universityCode: 1, university: 1 }),
         { $group: {
           _id: { code: { $ifNull: ["$user.universityCode", ""] }, name: { $ifNull: ["$user.university", ""] } },
           xp: { $sum: "$xp" },
@@ -236,7 +243,7 @@ async function campusRanking(weekly: boolean): Promise<CampusRow[]> {
         } },
       ])
     : await User.aggregate<CampusGroup>([
-        { $match: { onboarded: true, ...ON_BOARD, xp: { $gt: 0 } } },
+        { $match: { ...BOARD_USERS, xp: { $gt: 0 } } },
         { $group: {
           _id: { code: { $ifNull: ["$universityCode", ""] }, name: { $ifNull: ["$university", ""] } },
           xp: { $sum: "$xp" },
@@ -285,27 +292,25 @@ function weeklyRows(agg: { _id: unknown; xp: number }[], users: StudentDoc[]): S
 async function globalStudentRanking(weekly: boolean): Promise<StudentRow[]> {
   if (weekly) {
     const agg = await Activity.aggregate<{ _id: unknown; xp: number }>([
-      { $match: { date: { $gte: todayWIB(6) } } },
-      { $group: { _id: "$userId", xp: { $sum: "$xp" } } },
-      { $match: { xp: { $gt: 0 } } },
+      ...weeklyXpStages(),
       { $sort: { xp: -1, _id: 1 } },
       { $limit: TOP },
+      { $project: { xp: 1 } },
     ]);
-    const users = await User.find({ _id: { $in: agg.map((entry) => entry._id) }, ...ON_BOARD }).select(studentFields).lean();
+    const users = await User.find({ _id: { $in: agg.map((entry) => entry._id) } }).select(studentFields).lean();
     return weeklyRows(agg, users);
   }
-  const users = await User.find({ onboarded: true, ...ON_BOARD, xp: { $gt: 0 } }).sort({ xp: -1, createdAt: 1 }).limit(TOP).select(studentFields).lean();
+  const users = await User.find({ ...BOARD_USERS, xp: { $gt: 0 } }).sort({ xp: -1, createdAt: 1 }).limit(TOP).select(studentFields).lean();
   return users.map((user, index) => studentRow(user, index + 1));
 }
-
 
 /** Filter mahasiswa satu kampus (termasuk akun lama yang hanya menyimpan nama kampus). */
 function campusFilter(campus: Campus) {
   const hasUniqueName = resolveCampus(undefined, campus.name)?.code === campus.code;
   const namePattern = new RegExp("^\\s*" + campus.name.trim().split(/\s+/).map(escapeRegex).join("\\s+") + "\\s*$", "i");
   return hasUniqueName
-    ? { onboarded: true, ...ON_BOARD, $or: [{ universityCode: campus.code }, { universityCode: { $in: ["", null] }, university: namePattern }] }
-    : { onboarded: true, ...ON_BOARD, universityCode: campus.code };
+    ? { ...BOARD_USERS, $or: [{ universityCode: campus.code }, { universityCode: { $in: ["", null] }, university: namePattern }] }
+    : { ...BOARD_USERS, universityCode: campus.code };
 }
 
 async function ownCampusRanking(weekly: boolean, campus: Campus): Promise<StudentRow[]> {
@@ -337,10 +342,9 @@ async function myWeeklyXp(userId: unknown) {
 /** Peringkat global walau di luar 100 besar. */
 async function globalRank(weekly: boolean, xp: number) {
   if (xp <= 0) return undefined;
-  if (!weekly) return (await User.countDocuments({ onboarded: true, ...ON_BOARD, xp: { $gt: xp } })) + 1;
+  if (!weekly) return (await xpRank(xp)).rank;
   const [row] = await Activity.aggregate<{ n: number }>([
-    { $match: { date: { $gte: todayWIB(6) } } },
-    { $group: { _id: "$userId", xp: { $sum: "$xp" } } },
+    ...weeklyXpStages(),
     { $match: { xp: { $gt: xp } } },
     { $count: "n" },
   ]);
@@ -384,7 +388,7 @@ const pageCount = (n: number) => Math.max(1, Math.ceil(n / PER_PAGE));
 const pageSlice = <T,>(list: T[], page: number) => list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
 /** Peringkat streak yang masih menyala (aktif hari ini atau kemarin). */
-async function streakRanking(filter: Record<string, unknown> = { onboarded: true, ...ON_BOARD }, limit = TOP): Promise<StudentRow[]> {
+async function streakRanking(filter: Record<string, unknown> = { ...BOARD_USERS }, limit = TOP): Promise<StudentRow[]> {
   const users = await User.find({ ...filter, streak: { $gt: 0 }, lastActiveDate: { $in: [todayWIB(), todayWIB(1)] } })
     .sort({ streak: -1, xp: -1, _id: 1 }).limit(limit).select(studentFields).lean();
   return users.map((user, index) => studentRow(user, index + 1));
@@ -392,7 +396,7 @@ async function streakRanking(filter: Record<string, unknown> = { onboarded: true
 
 async function globalStreakRank(streak: number) {
   if (streak <= 0) return undefined;
-  return (await User.countDocuments({ onboarded: true, ...ON_BOARD, streak: { $gt: streak }, lastActiveDate: { $in: [todayWIB(), todayWIB(1)] } })) + 1;
+  return (await User.countDocuments({ ...BOARD_USERS, streak: { $gt: streak }, lastActiveDate: { $in: [todayWIB(), todayWIB(1)] } })) + 1;
 }
 
 function StudentBoard({ rows, self, metric, campus, page, href }: { rows: StudentRow[]; self: Omit<StudentRow, "rank"> & { rank?: number }; metric: Metric; campus?: Campus; page: number; href: (page: number) => string }) {

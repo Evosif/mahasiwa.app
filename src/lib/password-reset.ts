@@ -22,7 +22,12 @@ export async function createResetLink(userId: unknown, origin: string, hours = 1
   return `${origin}/reset-sandi?token=${token}`;
 }
 
-export const emailEnabled = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+/**
+ * Email reset butuh Resend + (di produksi) APP_URL: tanpa APP_URL alamat tautan diambil dari header Host/X-Forwarded-Host
+ * yang bisa dipalsukan, sehingga token reset korban bisa terkirim ke domain penyerang.
+ */
+export const emailEnabled = () =>
+  !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM && (process.env.APP_URL?.trim() || process.env.NODE_ENV !== "production"));
 
 /** Kirim email lewat Resend (https://resend.com). false bila belum dikonfigurasi atau gagal. */
 export async function sendResetEmail(to: string, name: string, link: string) {
@@ -54,7 +59,7 @@ export async function resetPassword(token: string, password: string) {
   const user = await User.findOneAndUpdate(
     { resetTokenHash: hash(token), resetTokenExpires: { $gt: new Date() } },
     { $set: { passwordHash: await bcrypt.hash(password, 10), resetTokenHash: null, resetTokenExpires: null }, $inc: { sessionVersion: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   )
     .select("name")
     .lean();

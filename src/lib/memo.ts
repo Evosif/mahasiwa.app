@@ -15,7 +15,14 @@ export function memo<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promi
     store.delete(key);
     throw err;
   });
-  store.set(key, { at: Date.now(), value });
+  const entry = { at: Date.now(), value };
+  store.set(key, entry);
+  // Buang setelah kedaluwarsa: hasil besar (mis. isi PPTX yang dibuka di halaman Dokumen) tidak boleh menumpuk di memori
+  // server selamanya. `unref` supaya timer ini tidak menahan proses tetap hidup.
+  const timer = setTimeout(() => {
+    if (store.get(key) === entry) store.delete(key);
+  }, ttlMs);
+  (timer as { unref?: () => void }).unref?.();
   return value;
 }
 

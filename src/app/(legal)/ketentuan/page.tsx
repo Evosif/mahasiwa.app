@@ -5,6 +5,7 @@ import { LegalHeader, LegalSection, contactText } from "@/components/Legal";
 export const metadata: Metadata = {
   title: "Ketentuan Layanan",
   description: "Aturan memakai mahasiswa.app: akun, penggunaan yang wajar, hak cipta materi, dan keterbatasan AI.",
+  alternates: { canonical: "/ketentuan" },
 };
 
 /** Ketentuan Layanan. Singkat & jelas; perbarui tanggal berlaku bila isinya berubah. */

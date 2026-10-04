@@ -152,7 +152,10 @@ export function SelectionMenu({
   function apply(where: "replace" | "below") {
     if (!proposal) return;
     const md = demoteHeadings(normalizeMath(proposal.md));
-    const at = where === "replace" ? { from: proposal.from, to: proposal.to } : editor.state.doc.resolve(Math.min(proposal.to, editor.state.doc.content.size)).after(1);
+    const doc = editor.state.doc;
+    // Seleksi "pilih semua" (Ctrl+A) berakhir di tingkat dokumen (depth 0): after(1) akan error, jadi sisipkan di akhir
+    const $end = doc.resolve(Math.min(proposal.to, doc.content.size));
+    const at = where === "replace" ? { from: proposal.from, to: Math.min(proposal.to, doc.content.size) } : $end.depth >= 1 ? $end.after(1) : doc.content.size;
     editor.chain().focus().insertContentAt(at, md, { contentType: "markdown" }).run();
     setProposal(null);
   }

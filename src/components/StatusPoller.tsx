@@ -21,11 +21,13 @@ export function StatusPoller({
   const [progress, setProgress] = useState("");
   useEffect(() => {
     const t = setInterval(async () => {
-      const res = await fetch(endpoint);
-      if (!res.ok) return;
-      const { status, progress: step } = await res.json();
-      if (typeof step === "string") setProgress(step);
-      if (status !== "processing") {
+      // Koneksi putus sesaat: abaikan, coba lagi di detak berikutnya
+      const data = await fetch(endpoint)
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+      if (!data) return;
+      if (typeof data.progress === "string") setProgress(data.progress);
+      if (data.status !== "processing") {
         clearInterval(t);
         router.refresh();
       }

@@ -38,3 +38,6 @@ export function formatBytes(bytes?: number | null) {
   if (!bytes) return "";
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+/** Untuk pencarian: huruf kecil tanpa tanda aksen ("Réaksi" → "reaksi"). */
+export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

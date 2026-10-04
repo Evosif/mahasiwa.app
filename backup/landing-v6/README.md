@@ -1,0 +1,14 @@
+# Landing page v6 (cadangan, 2026-10-04)
+
+Hero di tengah: maskot `sit` kecil di atas judul 44px, tombol berdampingan, lalu `HeroPreview` (bingkai abu berisi baris
+materi "Pengantar Ekonomi" + tiga kartu Catatan | Kuis | Flashcards). Di bawahnya: Cara kerja 3 kolom dengan tiruan
+(`StepUpload`/`StepProcess`/`StepLearn`), etalase `Showcase`, Siap UTS/UAS dengan `ExamMock`, Semua jurusan dengan
+`OnboardingMock`, FAQ, CTA, kaki halaman.
+
+Kenapa diubah: pemilik menilai versi ini "di desktop sangat jelek, apalagi card Pengantar Ekonomi itu jelek sekali" dan
+minta landing "jadi startup seperti Duolingo" (mengirim tangkapan layar halaman depan Duolingo). Penggantinya: hero
+ilustrasi kiri + judul & tombol bertumpuk di kanan, pita format, dan bagian selang-seling berjudul oranye dengan ilustrasi
+maskot (`src/components/landing/Art.tsx`). `Showcase`, FAQ, CTA, header, dan kaki halaman tidak diubah.
+
+Cara mengembalikan: salin `src/app/page.tsx.txt` ke `src/app/page.tsx` dan `src/components/landing/Mocks.tsx.txt` ke
+`src/components/landing/Mocks.tsx` (tanpa `.txt`). `Art.tsx` dan ukuran maskot `fill` boleh dibiarkan atau dihapus.

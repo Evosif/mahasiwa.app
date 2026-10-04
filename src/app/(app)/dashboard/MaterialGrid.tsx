@@ -10,17 +10,7 @@ import { NewMaterialButton } from "@/components/NewMaterial";
 import { SampleMaterialButton } from "@/components/SampleMaterialButton";
 import { FolderIcon, YouTubeIcon } from "@/components/NoteIcons";
 import { cn, timeAgo } from "@/lib/utils";
-
-export type MaterialCard = {
-  id: string;
-  title: string;
-  subject: string;
-  type: "Dokumen" | "Foto" | "Teks" | "YouTube";
-  status: string;
-  snippet: string;
-  chapters: number;
-  createdAt: string;
-};
+import type { MaterialCard } from "@/lib/cards";
 
 const ICON = { Dokumen: FolderIcon, Foto: ImageIcon, Teks: Type, YouTube: YouTubeIcon };
 const TONE = {
@@ -154,7 +144,7 @@ export function MaterialGrid({ items }: { items: MaterialCard[] }) {
 
       {pages > 1 && (
         <div className="mt-8 flex flex-col items-center gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
               <button
                 key={n}

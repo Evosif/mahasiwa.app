@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { BookOpen, CalendarClock, Flame, Layers, Plus, Trophy, Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { levelFromXp, liveStreak } from "@/lib/xp";
+import { levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { dailyXpGoal } from "@/lib/onboarding";
 import { CountUp, IconChip } from "@/components/ui";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { Material } from "@/models/Material";
 import { Flashcard } from "@/models/Flashcard";
-import { User } from "@/models/User";
-import { MaterialGrid, type MaterialCard } from "./MaterialGrid";
+import { MaterialGrid } from "./MaterialGrid";
 import { countdown, upcomingExams } from "@/lib/courses";
 import { todayWIB } from "@/lib/date";
 import { STUDY_CARDS } from "@/lib/flashcards";
-import { summarySnippet } from "@/lib/chapters";
+import { MATERIAL_CARD_FIELDS, toMaterialCard } from "@/lib/cards";
 
 export const metadata = { title: "Dashboard" };
 
@@ -21,43 +20,34 @@ function greeting() {
   return h < 11 ? "Selamat Pagi" : h < 15 ? "Selamat Siang" : h < 18 ? "Selamat Sore" : "Selamat Malam";
 }
 
-
 export default async function Dashboard() {
   const user = await requireUser();
-  const [exams, materials, dueCards, higher, totalUsers] = await Promise.all([
+  const [exams, materials, dueCards, board] = await Promise.all([
     upcomingExams(user._id),
-    Material.find({ userId: user._id }).sort({ createdAt: -1 }).select("title subject status createdAt fileName mimeType youtube.videoId summary").lean(),
+    Material.find({ userId: user._id }).sort({ createdAt: -1 }).select(MATERIAL_CARD_FIELDS).lean(),
     Flashcard.countDocuments({ userId: user._id, ...STUDY_CARDS, dueAt: { $lte: new Date() } }),
-    User.countDocuments({ xp: { $gt: user.xp } }),
-    User.countDocuments(),
+    xpRank(user.xp),
   ]);
   const nextExam = exams[0] ?? null;
 
-  const rank = higher + 1;
-  const topPct = Math.max(1, Math.round((rank / Math.max(totalUsers, 1)) * 100));
+  // Peringkat sama dengan Leaderboard (tab Total); belum punya XP = belum masuk peringkat
+  const rank = board.rank;
+  const topPct = rank ? Math.min(100, Math.max(1, Math.round((rank / Math.max(board.total, 1)) * 100))) : 0;
   const streak = liveStreak(user);
   const goal = dailyXpGoal(user.preferences?.dailyMinutes);
   const activeToday = user.lastActiveDate === todayWIB();
   const todayXp = activeToday ? user.dailyXp : 0;
   const lvl = levelFromXp(user.xp);
+  const TierIcon = lvl.tier.icon;
 
   const stats = [
     { label: "Total Materi", value: materials.length, unit: "", icon: BookOpen, tone: "primary" as const, href: "/mata-kuliah" },
     { label: "Streak", value: streak, unit: "hari", icon: Flame, tone: "sun" as const, href: "/streak", flicker: streak > 0 && activeToday },
     { label: "Kartu Jatuh Tempo", value: dueCards, unit: "", icon: Layers, tone: "success" as const, href: "/flashcard" },
-    { label: "Peringkat", value: rank, prefix: "#", unit: `top ${topPct}%`, icon: Trophy, tone: "info" as const, href: "/leaderboard" },
+    { label: "Peringkat", value: rank ?? null, prefix: "#", unit: rank ? `top ${topPct}%` : "", icon: Trophy, tone: "info" as const, href: "/leaderboard?p=semua" },
   ];
 
-  const cards: MaterialCard[] = materials.map((m) => ({
-    id: String(m._id),
-    title: m.title,
-    subject: m.subject || "",
-    type: m.youtube?.videoId ? "YouTube" : !m.fileName ? "Teks" : m.mimeType?.startsWith("image/") ? "Foto" : "Dokumen",
-    status: m.status,
-    snippet: summarySnippet(m.summary ?? ""),
-    chapters: (m.summary?.match(/^##\s/gm) ?? []).length,
-    createdAt: new Date(m.createdAt).toISOString(),
-  }));
+  const cards = materials.map(toMaterialCard);
 
   return (
     <>
@@ -98,8 +88,14 @@ export default async function Dashboard() {
             <div className="min-w-0">
               <p className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{s.label}</p>
               <p className="truncate text-2xl font-bold">
-                {s.prefix}
-                <CountUp value={s.value} delay={i * 40 + 60} />
+                {s.value === null ? (
+                  "—"
+                ) : (
+                  <>
+                    {s.prefix}
+                    <CountUp value={s.value} delay={i * 40 + 60} />
+                  </>
+                )}
                 {s.unit && <span className="ml-1.5 text-sm font-normal text-muted">{s.unit}</span>}
               </p>
             </div>
@@ -108,23 +104,28 @@ export default async function Dashboard() {
       </div>
 
       {/* Level */}
-      <Link href="/streak" className="lift-quiet fade-up group mt-6 block rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
+      <Link href="/level" className="lift-quiet fade-up group mt-6 block rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <IconChip tone="sun">
-              <Trophy className="size-5" />
+          <div className="flex min-w-0 items-center gap-3">
+            <IconChip tone={lvl.tier.tone}>
+              <TierIcon className="size-5" />
             </IconChip>
-            <div>
+            <div className="min-w-0">
               <p className="text-lg font-bold">Level {lvl.level}</p>
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted">{lvl.title}</p>
+              <p className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-muted">{lvl.title}</p>
             </div>
           </div>
-          <p className="text-[13px] font-semibold text-muted">
-            <span className="text-ink">
-              <CountUp value={lvl.current} delay={180} />
-            </span>{" "}
-            / {lvl.needed} XP
-          </p>
+          <div className="shrink-0 text-right">
+            <p className="text-[13px] font-semibold text-muted">
+              <span className="text-ink">
+                <CountUp value={lvl.current} delay={180} />
+              </span>{" "}
+              / {lvl.needed} XP
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">
+              Berikutnya: <span className="font-semibold text-ink">{lvl.nextTitle}</span>
+            </p>
+          </div>
         </div>
         <div className="mt-5 h-3 overflow-hidden rounded-full bg-raised">
           <div className="level-progress bar-grow h-full rounded-full" style={{ width: `${Math.max(lvl.progress * 100, 2)}%` }} />

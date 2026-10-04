@@ -1,5 +1,5 @@
 import {
-  Activity, BookA, ChartPie, Clock, Database, FileText, Flag, Flame, FolderOpen, LayoutDashboard, LayoutGrid, Puzzle, ScrollText, Target, TrendingDown, TrendingUp, Trophy, UserRound, Users,
+  Activity, BookA, ChartPie, Clock, Database, FileText, Flag, Flame, FolderOpen, LayoutDashboard, LayoutGrid, Puzzle, ScrollText, Target, TrendingDown, TrendingUp, Trophy, UserPlus, UserRound, Users,
 } from "lucide-react";
 import { BabIcon, ChatIcon, DokumenIcon, FlashcardsIcon, KuisIcon, MindMapIcon } from "@/components/NoteIcons";
 
@@ -18,6 +18,7 @@ const PARENT: Record<string, string> = {
   "/materi": "/dashboard",
   "/kuis": "/dashboard",
   "/flashcard": "/dashboard",
+  "/level": "/dashboard",
 };
 
 export function activeHref(pathname: string) {
@@ -60,6 +61,7 @@ export const ADMIN_NAV = [
     items: [
       { href: "/admin", label: "Ringkasan", icon: LayoutDashboard },
       { href: "/admin/pertumbuhan", label: "Pertumbuhan", icon: TrendingUp },
+      { href: "/admin/onboarding", label: "Kenalan Tamu", icon: UserPlus },
       { href: "/admin/keterlibatan", label: "Keterlibatan", icon: Clock },
       { href: "/admin/risiko", label: "Risiko Berhenti", icon: TrendingDown },
       { href: "/admin/aktivitas", label: "Aktivitas", icon: Activity },

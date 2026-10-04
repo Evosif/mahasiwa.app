@@ -22,7 +22,12 @@ export async function POST(req: Request) {
   if (await User.exists({ email })) return jsonError("Email sudah terdaftar");
   // Nama sementara dari email; diganti saat onboarding.
   const name = email.split("@")[0].slice(0, 40);
-  const user = await User.create({ name, email, passwordHash: await bcrypt.hash(parsed.data.password, 10) });
+  // Dua pendaftaran bersamaan dengan email sama: indeks unik menolak yang kedua
+  const user = await User.create({ name, email, passwordHash: await bcrypt.hash(parsed.data.password, 10) }).catch((err) => {
+    if ((err as { code?: number })?.code === 11000) return null;
+    throw err;
+  });
+  if (!user) return jsonError("Email sudah terdaftar");
   await createSession({ userId: String(user._id), name });
   return NextResponse.json({ ok: true });
 }

@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { chat, chatJSON, type ChatMessage } from "./ai";
 import { chunkText } from "./chunk";
 import { connectDB } from "./db";
+import { PublicError } from "./errors";
 import { Material } from "@/models/Material";
 import { Chunk } from "@/models/Chunk";
 import { User } from "@/models/User";
@@ -49,7 +50,7 @@ export async function userProfilePrompt(userId: string) {
 /** Teks materi yang muat di konteks AI: teks penuh bila pendek, jika tidak ringkasan + sampel potongan merata. */
 async function materialContext(materialId: string, maxChars = MAX_CONTEXT) {
   const m = await Material.findById(materialId).select("text summary title").lean();
-  if (!m) throw new Error("Materi tidak ditemukan");
+  if (!m) throw new PublicError("Materi tidak ditemukan");
   if (m.text.length <= maxChars) return { title: m.title, text: m.text };
   const chunks = await Chunk.find({ materialId }).sort({ index: 1 }).lean();
   const budget = maxChars - m.summary.length;
@@ -61,13 +62,14 @@ async function materialContext(materialId: string, maxChars = MAX_CONTEXT) {
   return { title: m.title, text: `RINGKASAN:\n${m.summary}\n\nCUPLIKAN MATERI:\n${sampled.join("\n---\n")}` };
 }
 
-async function summarizeLong(title: string, text: string) {
+async function summarizeLong(materialId: string, title: string, text: string) {
   // Map-reduce: ringkas per segmen, lalu gabungkan. Materi sangat panjang (buku): maks. 24 segmen merata.
   const all = chunkText(text, 40_000, 0);
   const step = Math.max(1, all.length / 24);
   const segments = all.length <= 24 ? all : Array.from({ length: 24 }, (_, i) => all[Math.floor(i * step)]);
   const partials: string[] = [];
   for (const [i, seg] of segments.entries()) {
+    await setProgress(materialId, `Membaca materi panjang (bagian ${i + 1} dari ${segments.length})…`);
     partials.push(
       await chat([
         { role: "system", content: SYSTEM_BASE },
@@ -137,9 +139,24 @@ async function noteSettingsOf(materialId: string) {
   return { settings, prompt: noteSettingsPrompt(settings) };
 }
 
+/** Tahap proses yang sedang berjalan; `updatedAt` ikut diperbarui sebagai tanda proses masih hidup (lihat STALE_MS). */
 async function setProgress(materialId: string, progress: string) {
-  await Material.collection.updateOne({ _id: new Types.ObjectId(materialId) }, { $set: { progress } }).catch(() => {});
+  await Material.collection.updateOne({ _id: new Types.ObjectId(materialId) }, { $set: { progress, updatedAt: new Date() } }).catch(() => {});
 }
+
+/**
+ * Proses AI berjalan di latar (`after`), jadi ikut hilang bila server dimulai ulang di tengah jalan. Materi/prediksi yang
+ * masih "processing" tanpa kemajuan selama ini dianggap terhenti (sama dengan batas "macet" di /admin).
+ */
+export const STALE_MS = 30 * 60_000;
+export const STALLED_ERROR = "Proses terhenti di tengah jalan. Klik Coba lagi.";
+
+/**
+ * Pesan gagal proses untuk pengguna. `error` yang tersimpan adalah galat mentah (bisa memuat nama layanan/model AI),
+ * jadi hanya untuk /admin dan tidak pernah ditampilkan ke pengguna.
+ */
+export const publicProcessError = (stored?: string | null) =>
+  stored === STALLED_ERROR ? STALLED_ERROR : "AI sedang sibuk atau terjadi gangguan. Materimu masih tersimpan, jadi tinggal coba lagi.";
 
 /** Jalankan `fn` untuk tiap item dengan paling banyak `limit` sekaligus (hemat kuota AI). */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>) {
@@ -209,7 +226,8 @@ export async function processMaterial(materialId: string, { autoTitle = false }:
     await Chunk.deleteMany({ materialId });
     await Chunk.insertMany(chunks.map((text, index) => ({ materialId, index, text })));
 
-    const source = m.text.length > MAX_CONTEXT ? await summarizeLong(m.title, m.text) : m.text;
+    const source = m.text.length > MAX_CONTEXT ? await summarizeLong(materialId, m.title, m.text) : m.text;
+    await setProgress(materialId, "Menyusun bab…");
     const note = await noteSettingsOf(materialId);
     const profile = (await userProfilePrompt(String(m.userId))) + note.prompt;
     const outline = await chatJSON(OutlineSchema, [
@@ -275,16 +293,38 @@ ${source}`,
   }
 }
 
+export type ChapterSave = "ok" | "missing" | "moved" | "busy";
+
+/**
+ * Ganti isi bab ke-`index` tanpa menimpa perubahan lain yang tersimpan bersamaan (bab lain di tab lain, urutan bab,
+ * pengantar yang diringkas AI): baca ringkasan terbaru, pastikan bab itu masih bab yang sama (`title`), lalu simpan
+ * hanya bila ringkasan belum berubah sejak dibaca (dicoba ulang beberapa kali).
+ * "moved" = daftar bab sudah diubah sehingga nomor itu kini bab lain; "busy" = terus bertabrakan dengan simpanan lain.
+ */
+export async function saveChapterBody(materialId: string, userId: string, index: number, title: string | undefined, body: string): Promise<ChapterSave> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const m = await Material.findOne({ _id: materialId, userId, status: "ready" }).select("summary").lean();
+    if (!m) return "missing";
+    const { intro, chapters } = splitChapters(m.summary);
+    if (!chapters[index]) return "missing";
+    if (title !== undefined && chapters[index].title !== title) return "moved";
+    chapters[index] = { ...chapters[index], body: demoteHeadings(body) };
+    const res = await Material.updateOne({ _id: materialId, userId, summary: m.summary }, { $set: { summary: joinChapters(intro, chapters) } });
+    if (res.matchedCount) return "ok";
+  }
+  return "busy";
+}
+
 /**
  * Tulis ulang satu bab dengan gaya catatan terbaru lalu simpan. Dipakai "Revisi dengan AI" dan "Laporkan kesalahan"
  * (`feedback` = perintah/laporan pengguna).
  */
 export async function rewriteChapter(materialId: string, userId: string, index: number, feedback?: string) {
-  const m = await Material.findOne({ _id: materialId, userId, status: "ready" });
-  if (!m) throw new Error("Materi tidak ditemukan");
-  const { intro, chapters } = splitChapters(m.summary);
+  const m = await Material.findOne({ _id: materialId, userId, status: "ready" }).select("title summary text").lean();
+  if (!m) throw new PublicError("Materi tidak ditemukan");
+  const { chapters } = splitChapters(m.summary);
   const chapter = chapters[index];
-  if (!chapter) throw new Error("Bab tidak ditemukan");
+  if (!chapter) throw new PublicError("Bab tidak ditemukan");
   const body = await writeChapter({
     material: m.title,
     title: chapter.title,
@@ -297,9 +337,10 @@ export async function rewriteChapter(materialId: string, userId: string, index: 
     current: chapter.body,
     feedback,
   });
-  chapters[index] = { ...chapter, body };
-  m.summary = joinChapters(intro, chapters);
-  await m.save();
+  // AI butuh beberapa detik: simpan ke ringkasan TERBARU supaya suntingan bab lain selama menunggu tidak hilang
+  const saved = await saveChapterBody(materialId, userId, index, chapter.title, body);
+  if (saved === "moved") throw new PublicError("Daftar bab berubah saat AI menulis. Muat ulang halaman lalu coba lagi.");
+  if (saved !== "ok") throw new PublicError("Catatan gagal disimpan. Coba lagi.");
   return body;
 }
 

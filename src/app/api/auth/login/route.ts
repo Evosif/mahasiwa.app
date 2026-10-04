@@ -16,6 +16,9 @@ export async function POST(req: Request) {
     return jsonError("Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.", 429);
   await connectDB();
   const user = await User.findOne({ email: email.trim().toLowerCase() });
+  // Akun yang dibuat lewat Google belum punya kata sandi: arahkan ke tombol Google / "Lupa kata sandi?"
+  if (user && !user.passwordHash)
+    return jsonError("Akun ini masuk lewat Google. Klik “Lanjutkan dengan Google”, atau pakai “Lupa kata sandi?” untuk membuat kata sandi.", 401);
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) return jsonError("Email atau kata sandi salah", 401);
   if (banActive(user)) return jsonError(banMessage(user), 403);
   await createSession({ userId: String(user._id), name: user.name });

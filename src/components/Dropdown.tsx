@@ -48,7 +48,11 @@ export function Dropdown<T extends string>({
     setOpen(false);
   }
   function onKey(e: React.KeyboardEvent) {
-    if (e.key === "Escape") return setOpen(false);
+    if (e.key === "Escape") {
+      // Esc hanya menutup daftar, bukan popup (Modal) tempat dropdown ini berada
+      if (open) e.stopPropagation();
+      return setOpen(false);
+    }
     if (!["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) return;
     e.preventDefault();
     if (!open) return show();

@@ -22,6 +22,8 @@ export const PUT = withAuth(async (req, session) => {
   const { current, next } = parsed.data;
   const user = await User.findById(session.userId).select("passwordHash name").lean();
   if (!user) return jsonError("Akun tidak ditemukan", 404);
+  // Akun Google tanpa kata sandi: membuatnya lewat tautan email ("Lupa kata sandi?"), bukan dari sesi yang sedang terbuka
+  if (!user.passwordHash) return jsonError("Akunmu masuk lewat Google dan belum punya kata sandi. Untuk membuatnya, pakai “Lupa kata sandi?” di halaman Masuk.");
   if (!(await bcrypt.compare(current, user.passwordHash))) return jsonError("Kata sandi saat ini salah");
   if (current === next) return jsonError("Kata sandi baru harus berbeda dari yang lama");
   await User.updateOne({ _id: session.userId }, { $set: { passwordHash: await bcrypt.hash(next, 10) }, $inc: { sessionVersion: 1 } });

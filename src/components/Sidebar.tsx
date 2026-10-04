@@ -10,8 +10,6 @@ import { cn } from "@/lib/utils";
 import { Logo, LogoMark } from "./Logo";
 import { toggleTheme } from "./ThemeToggle";
 import { ChapterFileIcon } from "./NoteIcons";
-import { Modal, ModalActions } from "./Modal";
-import { Button } from "./ui";
 import { TimerIcon, openFocusTimer, toggleFocusTimer, useFocusTimer } from "./FocusTimer";
 
 type Props = { streak: number; streakActive: boolean; admin?: boolean; adminCounts?: Record<string, number> };
@@ -105,7 +103,6 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
   // Tidak ada menu "Admin" di menu utama (permintaan pemilik 2026-09-28): admin membuka /admin dengan mengetik alamatnya
   const items: NavItem[] = [...NAV];
   const [open, setOpen] = useState(false);
-  const [help, setHelp] = useState(false);
   const [tucked, setTucked] = useState(false);
   const timer = useFocusTimer();
 
@@ -187,10 +184,11 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
             <span className={cn("min-w-0 flex-1 truncate text-left", label)}>{timer.label}</span>
             <span className={cn("text-[13px] tabular-nums", timer.active ? "font-semibold" : "text-muted", label)}>{timer.time}</span>
           </button>
-          <button hidden={adminArea} onClick={() => setHelp(true)} title="Bantuan" className={cn(item, idle)}>
+          {/* Pusat Bantuan = halaman publik /bantuan (bisa juga dibuka tanpa akun) */}
+          <Link href="/bantuan" hidden={adminArea} title="Bantuan" className={cn(item, idle)}>
             <CircleHelp className="size-[18px] shrink-0" strokeWidth={1.6} />
             <span className={label}>Bantuan</span>
-          </button>
+          </Link>
           <button onClick={togglePin} title="Sematkan atau ciutkan sidebar" className={cn(item, on, "collapsed:bg-transparent collapsed:text-muted collapsed:hover:bg-raised collapsed:hover:text-ink")}>
             <PinIcon />
             <span className={label}>
@@ -286,9 +284,9 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
             <span className="min-w-0 flex-1 truncate text-left">{timer.label}</span>
             <span className={cn("text-[13px] tabular-nums", timer.active ? "font-semibold" : "text-muted")}>{timer.time}</span>
           </button>
-          <button hidden={adminArea} onClick={() => { setOpen(false); setHelp(true); }} className={cn(item, idle)}>
+          <Link href="/bantuan" hidden={adminArea} onClick={() => setOpen(false)} className={cn(item, idle)}>
             <CircleHelp className="size-[18px] shrink-0" strokeWidth={1.6} /> Bantuan
-          </button>
+          </Link>
           <button onClick={toggleTheme} className={cn(item, idle)}>
             <Sun className="hidden size-[18px] shrink-0 dark:block" strokeWidth={1.6} />
             <Moon className="size-[18px] shrink-0 dark:hidden" strokeWidth={1.6} />
@@ -297,30 +295,6 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
           </button>
         </div>
       </aside>
-      {help && (
-        <Modal title="Bantuan belajar" description="Mulai dari materi kuliahmu, lalu cek apa yang sudah kamu pahami." onClose={() => setHelp(false)}>
-          <ol className="mt-5 space-y-4">
-            {[
-              ["Unggah materi", "Tambahkan dokumen, foto, atau teks melalui Materi Baru di Dashboard. Pilih mata kuliahnya, lalu baca catatan per bab."],
-              ["Coba mengingat tanpa melihat", "Gunakan flashcards dan kuis dari menu Materi. Baca kembali bagian yang belum kamu kuasai."],
-              ["Tanyakan bagian yang belum jelas", "Buka Chat AI di kanan bawah halaman bab. Minta penjelasan atau contoh, lalu cocokkan dengan dokumen sumber."],
-            ].map(([title, description], index) => (
-              <li key={title} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary">{index + 1}</span>
-                <div><p className="text-sm font-semibold">{title}</p><p className="mt-1 text-sm leading-relaxed text-muted">{description}</p></div>
-              </li>
-            ))}
-          </ol>
-          <Link href="/profil" onClick={() => setHelp(false)} className="mt-5 inline-block text-sm font-medium text-primary hover:underline">Atur ukuran teks dan preferensi belajar di Profil</Link>
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <Link href="/privasi" onClick={() => setHelp(false)} className="hover:text-ink hover:underline">Kebijakan Privasi</Link>
-            <Link href="/ketentuan" onClick={() => setHelp(false)} className="hover:text-ink hover:underline">Ketentuan Layanan</Link>
-          </p>
-          <ModalActions onCancel={() => setHelp(false)} cancelLabel="Tutup">
-            <Button size="lg" onClick={() => setHelp(false)}>Mengerti</Button>
-          </ModalActions>
-        </Modal>
-      )}
     </>
   );
 }

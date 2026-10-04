@@ -134,7 +134,6 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
   );
 }
 
-
 async function Overview({ user, active }: { user: UserDoc; active: string[] }) {
   const uid = user._id;
   const [materials, quizAgg, cards, mastered, xp30, events, chat, visits, engagement] = await Promise.all([

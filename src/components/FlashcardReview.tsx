@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleCheck, RotateCw } from "lucide-react";
 import { Markdown } from "./Markdown";
-import { Button } from "./ui";
+import { Button, ErrorText } from "./ui";
 import { api } from "@/lib/fetcher";
 import { intervalLabel, nextInterval, schedule, type Grade, type SrsState } from "@/lib/srs";
 import { cn } from "@/lib/utils";
@@ -82,12 +82,14 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const card = queue[0];
 
   async function grade(g: Grade) {
     if (!card || busy) return;
     setBusy(true);
+    setError("");
     try {
       await api(`/api/flashcards/${card.id}/review`, { json: { grade: g } });
       setFlipped(false);
@@ -98,6 +100,9 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
         return [...q.slice(1), { ...q[0], srs: { ease, interval, repetitions } }];
       });
       if (g !== 0) setDone((d) => d + 1);
+    } catch (err) {
+      // Kartu tetap di tempat supaya bisa dinilai lagi (mis. koneksi putus sesaat)
+      setError((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -162,6 +167,11 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
           </Button>
         )}
       </div>
+      {error && (
+        <div className="mt-3">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
     </div>
   );
 }

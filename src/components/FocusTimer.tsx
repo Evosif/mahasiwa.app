@@ -64,6 +64,8 @@ function beep() {
       o.start(ctx.currentTime + t);
       o.stop(ctx.currentTime + t + 0.2);
     });
+    // Browser membatasi jumlah AudioContext yang terbuka: tutup setelah bunyi selesai supaya sesi berikutnya tetap berbunyi
+    setTimeout(() => ctx.close().catch(() => {}), 1200);
   } catch {}
 }
 

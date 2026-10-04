@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, EyeOff, Lightbulb } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
+import { MathText } from "@/components/MathText";
 import { cn } from "@/lib/utils";
 
 export type PredictedItem = { question: string; type: string; options: string[]; answer: string; reason: string; chance: string; topic: string };
@@ -50,13 +51,13 @@ export function PredictionView({ items }: { items: PredictedItem[] }) {
                   {p.options.length > 0 && (
                     <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                       {p.options.map((o, j) => (
-                        <li key={j} className="rounded-xl border border-line px-3.5 py-2 text-sm">{o}</li>
+                        <li key={j} className="rounded-xl border border-line px-3.5 py-2 text-sm"><MathText text={o} /></li>
                       ))}
                     </ul>
                   )}
                   {p.reason && (
                     <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
-                      <Lightbulb className="mt-px size-3.5 shrink-0 text-sun" /> {p.reason}
+                      <Lightbulb className="mt-px size-3.5 shrink-0 text-sun" /> <span><MathText text={p.reason} /></span>
                     </p>
                   )}
                   <button

@@ -5,13 +5,18 @@ import { LegalHeader, LegalSection, contactText } from "@/components/Legal";
 export const metadata: Metadata = {
   title: "Kebijakan Privasi",
   description: "Data apa yang dikumpulkan mahasiswa.app, untuk apa, siapa yang memprosesnya, dan hak kamu atas datamu.",
+  alternates: { canonical: "/privasi" },
 };
 
-/** Kebijakan Privasi (mengacu UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi). Perbarui bila ada penyedia baru. */
+/**
+ * Kebijakan Privasi (mengacu UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi). Pihak ketiga ditulis per KATEGORI
+ * layanan; jangan sebut nama vendor/model/pustaka (permintaan pemilik), kecuali yang memang terlihat pengguna (Google, YouTube).
+ * Perbarui bila ada kategori penyedia atau jenis data baru.
+ */
 export default function PrivacyPage() {
   return (
     <article>
-      <LegalHeader title="Kebijakan Privasi" updated="28 September 2026">
+      <LegalHeader title="Kebijakan Privasi" updated="4 Oktober 2026">
         Kami tahu materi kuliah dan catatan belajarmu itu pribadi. Halaman ini menjelaskan dengan bahasa sederhana data apa
         yang kami simpan, untuk apa, siapa saja yang ikut memprosesnya, dan bagaimana kamu bisa menghapusnya.
       </LegalHeader>
@@ -21,6 +26,15 @@ export default function PrivacyPage() {
           <li>
             <b>Akun:</b> email, kata sandi (disimpan dalam bentuk hash, bukan teks aslinya), nama panggilan, kampus, program
             studi, jawaban saat kenalan (jenjang, bidang, tujuan, gaya belajar, dll.), dan foto profil bila kamu mengunggahnya.
+            Bila kamu masuk dengan Google, kami menerima email, nama, dan ID akun Google-mu (bukan kata sandi Google-mu) dan
+            menyimpannya di akunmu.
+          </li>
+          <li>
+            <b>Kenalan sebelum punya akun:</b> bila kamu mengisi pertanyaan kenalan sebelum mendaftar, jawabanmu (termasuk
+            nama panggilan dan kampus yang kamu ketik), layar yang kamu capai, asal kunjungan (misalnya dari Instagram),
+            jenis perangkat, dan kode acak anonim di perangkatmu kami simpan agar bisa dilanjutkan setelah kamu membuat akun
+            dan untuk memahami di mana pengunjung berhenti. Email dan kata sandi tidak dikirim sebelum kamu menekan tombol
+            buat akun.
           </li>
           <li>
             <b>Materi & hasil belajar:</b> file yang kamu unggah (PDF, Word, PowerPoint, foto, teks), tautan & transkrip video
@@ -47,31 +61,36 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection n={3} title="Pihak lain yang ikut memproses">
-        <p>Supaya fitur AI bisa berjalan, sebagian isi materi dan pertanyaanmu dikirim seperlunya ke penyedia berikut:</p>
+        <p>
+          Supaya layanan bisa berjalan, sebagian data dikirim seperlunya ke penyedia layanan pihak ketiga yang bekerja untuk
+          kami, hanya untuk keperluan berikut:
+        </p>
         <ul>
           <li>
-            <b>Nous Research</b> (model DeepSeek) dan <b>Groq</b>: menyusun catatan, soal, penilaian jawaban, dan jawaban chat.
+            <b>Layanan pemrosesan AI:</b> isi materi dan pertanyaanmu, untuk menyusun catatan, soal, penilaian jawaban, dan
+            jawaban chat, serta membaca tulisan dari foto dan PDF hasil scan.
           </li>
           <li>
-            <b>Mistral AI</b>: membaca tulisan dari foto dan PDF hasil scan.
+            <b>Layanan penampil dokumen:</b> file Word/PowerPoint di halaman Dokumen, lewat tautan sementara yang kedaluwarsa
+            dalam beberapa jam.
           </li>
           <li>
-            <b>Microsoft Office Online</b>: menampilkan file Word/PowerPoint di halaman Dokumen lewat tautan sementara yang
-            kedaluwarsa dalam beberapa jam.
+            <b>Layanan pengiriman email:</b> alamat emailmu, untuk mengirim tautan atur ulang kata sandi.
           </li>
           <li>
-            <b>YouTube</b>: mengambil subtitle video yang kamu tempel.
+            <b>YouTube:</b> tautan video yang kamu tempel, untuk mengambil subtitlenya.
           </li>
           <li>
-            <b>Resend</b>: mengirim email untuk mengatur ulang kata sandi (bila fitur email aktif).
+            <b>Google:</b> layanan Masuk dengan Google, hanya bila kamu memilihnya.
           </li>
           <li>
-            <b>Google</b>: ikon logo kampus dimuat dari layanan ikon situs milik Google.
+            <b>Layanan ikon situs:</b> alamat situs kampus, untuk menampilkan logo kampus.
           </li>
         </ul>
         <p>
-          Tiap penyedia punya kebijakan privasinya sendiri. Hindari mengunggah data pribadi sensitif milikmu maupun orang lain
-          (misalnya NIK, nomor rekening, atau data kesehatan) ke dalam materi.
+          Penyedia tersebut hanya memproses data untuk menjalankan fitur bagimu, dan masing-masing terikat kebijakan privasinya
+          sendiri. Hindari mengunggah data pribadi sensitif milikmu maupun orang lain (misalnya NIK, nomor rekening, atau data
+          kesehatan) ke dalam materi.
         </p>
       </LegalSection>
 
@@ -87,8 +106,9 @@ export default function PrivacyPage() {
 
       <LegalSection n={5} title="Penyimpanan & keamanan">
         <ul>
-          <li>Kata sandi disimpan dengan hash bcrypt; sesi masuk memakai cookie yang tidak bisa dibaca skrip halaman.</li>
+          <li>Kata sandi disimpan dalam bentuk hash satu arah; sesi masuk memakai cookie yang tidak bisa dibaca skrip halaman.</li>
           <li>Data disimpan selama akunmu aktif. Materi yang kamu hapus ikut menghapus file unggahan dan turunannya.</li>
+          <li>Catatan kenalan dari pengunjung yang tidak pernah membuat akun dihapus otomatis setelah 1 tahun; bila kamu membuat akun lalu menghapusnya, catatan kenalan itu ikut terhapus.</li>
           <li>Ganti kata sandi atau atur ulang lewat email akan mengeluarkan akunmu dari perangkat lain.</li>
         </ul>
       </LegalSection>
@@ -113,8 +133,9 @@ export default function PrivacyPage() {
 
       <LegalSection n={7} title="Cookie & penyimpanan di perangkat">
         <p>
-          Kami memakai cookie sesi (wajib untuk tetap masuk) dan penyimpanan lokal browser untuk pengaturan tampilan seperti
-          tema dan ukuran teks. Tidak ada cookie iklan atau pelacak pihak ketiga.
+          Kami memakai cookie sesi (wajib untuk tetap masuk), satu cookie sementara (maksimal 10 menit) saat kamu memilih Masuk
+          dengan Google untuk mengamankan proses itu, dan penyimpanan lokal browser untuk pengaturan tampilan seperti tema
+          dan ukuran teks. Tidak ada cookie iklan atau pelacak pihak ketiga.
         </p>
       </LegalSection>
 

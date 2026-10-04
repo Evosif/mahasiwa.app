@@ -2,9 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { authSecret, SESSION_COOKIE } from "@/lib/secret";
 
-const PUBLIC = ["/", "/login", "/register", "/lupa-sandi", "/reset-sandi", "/privasi", "/ketentuan", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/manifest.webmanifest", "/apple-icon"];
-// Catatan yang dibagikan lewat tautan (/b/[token]) bisa dibaca tanpa akun
-const isPublic = (path: string) => PUBLIC.includes(path) || path.startsWith("/b/");
+// /onboarding terbuka untuk tamu (kenalan dulu, akun dibuat di layar terakhir); mode ubah (?edit=1) dijaga di halamannya
+const PUBLIC = ["/", "/login", "/register", "/onboarding", "/lupa-sandi", "/reset-sandi", "/privasi", "/ketentuan", "/bantuan", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/manifest.webmanifest", "/apple-icon"];
+// Catatan yang dibagikan lewat tautan (/b/[token]) dan artikel Pusat Bantuan bisa dibaca tanpa akun
+const isPublic = (path: string) => PUBLIC.includes(path) || path.startsWith("/b/") || path.startsWith("/bantuan/");
 
 // Pengecekan optimis: arahkan ke /login bila belum punya sesi valid.
 export async function proxy(req: NextRequest) {

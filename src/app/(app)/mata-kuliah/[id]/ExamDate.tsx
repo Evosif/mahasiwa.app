@@ -7,7 +7,7 @@ import { Button, ErrorText, Label } from "@/components/ui";
 import { Dropdown } from "@/components/Dropdown";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
-import { todayWIB } from "@/lib/date";
+import { dayWIB, todayWIB } from "@/lib/date";
 
 const LABELS = ["UTS", "UAS", "Kuis", "Ujian"];
 const field =
@@ -17,7 +17,8 @@ const field =
 export function ExamDate({ courseId, date, label, countdown }: { courseId: string; date: string | null; label: string; countdown: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(date ? date.slice(0, 10) : "");
+  // Tanggal disimpan sebagai tengah malam WIB (= 17.00 UTC hari sebelumnya): ambil tanggal WIB-nya, bukan potongan ISO (UTC)
+  const [value, setValue] = useState(date ? dayWIB(date) : "");
   const [kind, setKind] = useState(label || "UTS");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

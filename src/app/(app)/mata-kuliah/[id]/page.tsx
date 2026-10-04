@@ -4,15 +4,15 @@ import { isValidObjectId } from "mongoose";
 import { ArrowLeft, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { SAME_NAME, countdown, daysUntil } from "@/lib/courses";
-import { summarySnippet } from "@/lib/chapters";
+import { MATERIAL_CARD_FIELDS, PREDICTION_CARD_FIELDS, toMaterialCard, toPredictionCard } from "@/lib/cards";
 import { ExamDate } from "./ExamDate";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { FolderIcon } from "@/components/NoteIcons";
 import { Course } from "@/models/Course";
 import { Material } from "@/models/Material";
 import { ExamPrediction } from "@/models/ExamPrediction";
-import { MaterialTile, type MaterialCard } from "../../dashboard/MaterialGrid";
-import { PredictionTile, type PredictionCard } from "../../ujian/PredictionList";
+import { MaterialTile } from "../../dashboard/MaterialGrid";
+import { PredictionTile } from "../../ujian/PredictionList";
 
 export const metadata = { title: "Mata Kuliah" };
 
@@ -48,35 +48,17 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     Material.find({ userId: user._id, subject: course.name })
       .collation(SAME_NAME)
       .sort({ createdAt: -1 })
-      .select("title subject status createdAt fileName mimeType youtube.videoId summary")
+      .select(MATERIAL_CARD_FIELDS)
       .lean(),
     ExamPrediction.find({ userId: user._id, subject: course.name })
       .collation(SAME_NAME)
       .sort({ createdAt: -1 })
-      .select("title subject status sources items.topic createdAt")
+      .select(PREDICTION_CARD_FIELDS)
       .lean(),
   ]);
 
-  const notes: MaterialCard[] = materials.map((m) => ({
-    id: String(m._id),
-    title: m.title,
-    subject: m.subject || "",
-    type: m.youtube?.videoId ? "YouTube" : !m.fileName ? "Teks" : m.mimeType?.startsWith("image/") ? "Foto" : "Dokumen",
-    status: m.status,
-    snippet: summarySnippet(m.summary ?? ""),
-    chapters: (m.summary?.match(/^##\s/gm) ?? []).length,
-    createdAt: new Date(m.createdAt).toISOString(),
-  }));
-  const exams: PredictionCard[] = predictions.map((p) => ({
-    id: String(p._id),
-    title: p.title,
-    subject: p.subject ?? "",
-    status: p.status,
-    questions: p.items?.length ?? 0,
-    files: p.sources?.length ?? 0,
-    topics: [...new Set((p.items ?? []).map((i) => i.topic ?? "").filter(Boolean))].slice(0, 4),
-    createdAt: new Date(p.createdAt).toISOString(),
-  }));
+  const notes = materials.map(toMaterialCard);
+  const exams = predictions.map(toPredictionCard);
 
   return (
     <>
@@ -95,7 +77,8 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
               {notes.length} materi · {exams.length} ujian
             </p>
             <div className="mt-2">
-              <ExamDate courseId={id} date={examDate ? examDate.toISOString() : null} label={examLabel} countdown={examDays === null ? null : countdown(examDays)} />
+              {/* Ujian yang sudah lewat tidak dihitung mundur lagi ("hari ini"); pil kembali mengajak mengatur tanggal berikutnya */}
+              <ExamDate courseId={id} date={examDate ? examDate.toISOString() : null} label={examLabel} countdown={examDays === null || examDays < 0 ? null : countdown(examDays)} />
             </div>
           </div>
         </div>

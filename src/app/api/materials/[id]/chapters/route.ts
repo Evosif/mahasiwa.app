@@ -5,6 +5,7 @@ import { chapterTitle, joinChapters, splitChapters, type Chapter } from "@/lib/c
 import { Material } from "@/models/Material";
 import { Flashcard } from "@/models/Flashcard";
 import { MindMap } from "@/models/MindMap";
+import { Quiz } from "@/models/Quiz";
 
 const MAX_CHAPTERS = 80;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -12,7 +13,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /**
  * Susun ulang daftar bab (mode "Ubah" di halaman materi): urutan baru, ganti judul, hapus, tambah bab kosong.
  * Body: `{ chapters: [{ from: nomor bab lama | null (bab baru), title }] }`; bab lama yang tidak disebut = dihapus.
- * Data yang memakai nomor bab (progres baca, penjelasan, mind map, bab yang dibagikan) ikut dipindahkan,
+ * Data yang memakai nomor bab (progres baca, penjelasan, mind map, bab yang dibagikan, bab sumber kuis) ikut dipindahkan,
  * dan judul lama di flashcard/prediksi ikut diganti.
  */
 export const PUT = withAuth<{ id: string }>(async (req, session, { id }) => {
@@ -66,7 +67,9 @@ export const PUT = withAuth<{ id: string }>(async (req, session, { id }) => {
   if (renamed.length && Array.isArray(raw.predictions) && raw.predictions.some((p) => p?.chapter && rename(p.chapter))) {
     $set.predictions = raw.predictions.map((p) => (p?.chapter && rename(p.chapter) ? { ...p, chapter: rename(p.chapter) } : p));
   }
-  await Material.collection.updateOne({ _id, userId }, { $set });
+  // Hanya bila catatan belum berubah sejak dibaca (mis. bab yang sedang disimpan dari tab lain), supaya tidak tertimpa
+  const res = await Material.collection.updateOne({ _id, userId, summary: raw.summary }, { $set });
+  if (!res.matchedCount) return jsonError("Catatan baru saja berubah. Coba lagi.", 409);
 
   // Mind map tersimpan per nomor bab: pindahkan, buang milik bab yang dihapus
   const maps = await MindMap.find({ materialId: id, userId: session.userId }).lean();
@@ -76,6 +79,27 @@ export const PUT = withAuth<{ id: string }>(async (req, session, { id }) => {
       .filter((mm) => moved.has(mm.chapter))
       .map((mm) => ({ userId: mm.userId, materialId: mm.materialId, chapter: moved.get(mm.chapter)!, hash: mm.hash, tree: mm.tree }));
     if (keep.length) await MindMap.insertMany(keep);
+  }
+
+  // Kuis menyimpan nomor bab sumber (pilihan bab & "Baca Bab n" di pembahasan): ikut dipindahkan, bab terhapus dilepas
+  if (chapters.some((_, i) => moved.get(i) !== i)) {
+    type StoredQuestion = { chapter?: unknown } & Record<string, unknown>;
+    const quizzes = await Quiz.collection.find({ materialId: _id, userId }, { projection: { chapters: 1, questions: 1 } }).toArray();
+    const ops = quizzes.map((q) => ({
+      updateOne: {
+        filter: { _id: q._id },
+        update: {
+          $set: {
+            chapters: remap(q.chapters),
+            questions: ((q.questions ?? []) as StoredQuestion[]).map(({ chapter, ...rest }) => {
+              const to = typeof chapter === "number" ? moved.get(chapter) : undefined;
+              return to === undefined ? rest : { ...rest, chapter: to };
+            }),
+          },
+        },
+      },
+    }));
+    if (ops.length) await Quiz.collection.bulkWrite(ops);
   }
 
   // Flashcard dikelompokkan per judul bab

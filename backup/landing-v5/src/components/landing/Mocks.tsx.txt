@@ -1,0 +1,236 @@
+import { CalendarClock, Check, CircleCheck, Eye, FileText, Image as ImageIcon, Lightbulb, Presentation, Target } from "lucide-react";
+import { BabIcon, FlashcardsIcon, KuisIcon } from "@/components/NoteIcons";
+import { Mascot } from "@/components/Mascot";
+import { FIELDS } from "@/lib/onboarding";
+import { cn } from "@/lib/utils";
+
+/* Tiruan tampilan aplikasi untuk landing page (src/app/page.tsx). Semuanya markup statis dari token warna aplikasi,
+   jadi tema terang & gelap ikut otomatis; bukan tangkapan layar. Isinya hanya contoh. Yang murni hiasan diberi aria-hidden.
+   Bingkai "layar" = bg-paper dengan kartu bg-card di dalamnya (sama seperti aplikasi), dipakai di bagian berlatar card;
+   di bagian berlatar paper, bingkainya bg-card. */
+
+type Icon = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+
+/* ---------- Hero: maskot duduk membaca di atas tumpukan buku kuliah ---------- */
+
+// Punggung buku dari berbagai jurusan, urut dari bawah ke atas. Warna isi = token status, tulisan = warna kartu,
+// jadi tetap kontras di tema terang (isi gelap, tulisan putih) maupun gelap (isi terang, tulisan gelap).
+const BOOKS = [
+  { label: "Hukum Pidana", className: "w-[88%] bg-sun" },
+  { label: "Anatomi Manusia", className: "w-[74%] -translate-x-[3%] -rotate-1 bg-success" },
+  { label: "Pengantar Ekonomi", className: "w-[80%] translate-x-[4%] rotate-1 bg-primary" },
+  { label: "Kalkulus", className: "w-[60%] -translate-x-[2%] -rotate-2 bg-info" },
+];
+
+/**
+ * Ilustrasi hero: maskot (pose `sit`, khusus landing) duduk membaca di atas tumpukan buku berbagai jurusan, dengan
+ * gelembung "aha". Ukuran di dalamnya memakai cqw (persen lebar adegan), jadi adegan mengecil utuh saat kolomnya sempit
+ * atau layarnya pendek: di desktop lebarnya ikut tinggi layar supaya hero muat satu layar (tinggi adegan ≈ 1,07 × lebar).
+ */
+export function HeroScene() {
+  return (
+    <div
+      aria-hidden
+      className="@container relative mx-auto w-full max-w-[340px] select-none sm:max-w-[380px] lg:max-w-[clamp(320px,calc((100dvh_-_232px)_*_0.93),380px)]"
+    >
+      <div className="absolute left-1/2 top-0 aspect-square w-[88%] -translate-x-1/2 rounded-full bg-primary-soft" />
+
+      <div className="relative flex flex-col items-center pt-[8cqw]">
+        {/* Buku tempat duduk (di dalam gambar maskot) berakhir di ±91% tinggi gambar; sisanya ditarik ke atas tumpukan */}
+        <div className="relative z-10 -mb-[5.9cqw] size-[64cqw] [&>svg]:size-full">
+          <Mascot pose="sit" size="xl" />
+        </div>
+        <div className="stagger flex w-full flex-col-reverse items-center">
+          {BOOKS.map((b) => (
+            <div
+              key={b.label}
+              className={cn(
+                "relative flex h-[9.4cqw] items-center justify-center rounded-[2.6cqw] px-[6cqw] font-display text-[length:clamp(10.5px,3.1cqw,13px)] font-bold uppercase tracking-[0.08em] text-card shadow-[inset_0_-4px_0_rgb(0_0_0/0.16)]",
+                b.className,
+              )}
+            >
+              <span className="absolute inset-y-[18%] left-[3.2cqw] w-1 rounded-full bg-card/35" />
+              <span className="min-w-0 truncate">{b.label}</span>
+              <span className="absolute inset-y-[18%] right-[3.2cqw] w-1 rounded-full bg-card/35" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-[1.4cqw] h-[2.2cqw] w-[84%] rounded-full bg-ink/10" />
+      </div>
+
+      {/* Sedikit keluar ke kanan (masih di dalam padding halaman) supaya ekornya tidak menyentuh topi; ukurannya sama
+          di semua layar karena adegan desktop (380px) hanya sedikit lebih lebar dari HP */}
+      <p
+        className="pop-in absolute -right-2 top-0 whitespace-nowrap rounded-2xl border-2 border-line bg-card px-3.5 py-2 font-display text-[14px] font-bold leading-snug shadow-[0_4px_0_var(--line)]"
+        style={{ animationDelay: "700ms" }}
+      >
+        Ooh, ternyata gitu!
+        <span className="absolute -bottom-[9px] left-5 size-3.5 rotate-45 border-b-2 border-r-2 border-line bg-card" />
+      </p>
+    </div>
+  );
+}
+
+/* ---------- Cara kerja: tiga langkah ---------- */
+
+const FILES: { icon: Icon; tone: string; name: string; meta: string }[] = [
+  { icon: FileText, tone: "bg-danger-soft text-danger", name: "Bab-4-Elastisitas.pdf", meta: "2,4 MB" },
+  { icon: Presentation, tone: "bg-sun-soft text-sun", name: "Slide-Pertemuan-7.pptx", meta: "8,1 MB" },
+  { icon: ImageIcon, tone: "bg-info-soft text-info", name: "Catatan-kelas.jpg", meta: "1,2 MB" },
+];
+
+export function StepUpload() {
+  return (
+    <ul aria-hidden className="space-y-2">
+      {FILES.map((f) => (
+        <li key={f.name} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-card px-3 py-2.5">
+          <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", f.tone)}>
+            <f.icon className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-[13.5px]">{f.name}</b>
+            <span className="text-xs text-muted">{f.meta}</span>
+          </span>
+          <Check className="size-4 shrink-0 text-success" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function StepProcess() {
+  return (
+    <ul aria-hidden className="space-y-3 rounded-2xl border-2 border-line bg-card p-4 text-[13.5px]">
+      {["Membaca materi", "Menyusun kerangka 8 bab"].map((t) => (
+        <li key={t} className="flex items-center gap-2.5">
+          <CircleCheck className="size-5 shrink-0 fill-success text-card" />
+          {t}
+        </li>
+      ))}
+      <li>
+        <div className="flex items-center justify-between gap-3 font-semibold">
+          <span>Menulis catatan tiap bab</span>
+          <span className="tabular-nums text-muted">3 / 8</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-raised">
+          <div className="h-full w-[38%] rounded-full bg-primary" />
+        </div>
+      </li>
+    </ul>
+  );
+}
+
+const LOOP: { icon: Icon; tone: string; label: string }[] = [
+  { icon: BabIcon, tone: "bg-primary-soft text-primary", label: "Baca bab" },
+  { icon: Lightbulb, tone: "bg-info-soft text-info", label: "Jelaskan balik" },
+  { icon: KuisIcon, tone: "bg-success-soft text-success", label: "Kuis & soal ujian" },
+  { icon: FlashcardsIcon, tone: "bg-sun-soft text-sun", label: "Flashcards" },
+];
+
+export function StepLearn() {
+  return (
+    <ol aria-hidden className="grid grid-cols-2 gap-2">
+      {LOOP.map((l, i) => (
+        <li key={l.label} className="flex items-center gap-2.5 rounded-2xl border-2 border-line bg-card px-2.5 py-2.5">
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", l.tone)}>
+            <l.icon className="size-4" strokeWidth={2} />
+          </span>
+          <span className="min-w-0 text-[12.5px] font-semibold leading-tight">
+            <span className="block text-[10.5px] font-bold text-muted">{i + 1}</span>
+            {l.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ---------- Siap UTS/UAS: prediksi soal ujian ---------- */
+
+const badge = "rounded-full px-2.5 py-0.5 text-xs font-semibold";
+
+export function ExamMock() {
+  return (
+    <div aria-hidden className="rounded-3xl border-2 border-line bg-paper p-3.5 shadow-[0_6px_0_var(--line)] sm:p-5">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+          <Target className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[17px] font-bold leading-tight">UTS Ekonomi Mikro</p>
+          <p className="text-xs text-muted">3 file soal lama · 10 prediksi soal</p>
+        </div>
+        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-[11.5px] font-semibold text-sun sm:inline-flex">
+          <CalendarClock className="size-3.5" /> 5 hari lagi
+        </span>
+      </div>
+
+      <ol className="mt-4 space-y-3">
+        <li className="rounded-3xl border-2 border-line bg-card p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-bold text-on-primary">1</span>
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <span className={cn(badge, "bg-primary-soft text-primary")}>Peluang tinggi</span>
+                <span className={cn(badge, "bg-raised text-muted")}>Analisis</span>
+                <span className={cn(badge, "bg-info-soft text-info")}>Elastisitas</span>
+              </div>
+              <p className="text-[14.5px] font-medium leading-snug">Jelaskan mengapa permintaan bensin cenderung inelastis, dan apa dampaknya bagi pendapatan penjual saat harga naik!</p>
+              <p className="mt-2.5 flex items-start gap-1.5 text-xs text-muted">
+                <Lightbulb className="mt-px size-3.5 shrink-0 text-sun" /> Topik ini sering muncul di soal-soal lama yang kamu unggah.
+              </p>
+              <div className="mt-3 rounded-2xl bg-raised p-3.5 text-[13px] leading-relaxed">
+                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-primary">
+                  <Eye className="size-3.5" /> Kunci jawaban
+                </p>
+                Bensin kebutuhan pokok dan sulit diganti, jadi pembeli tetap membeli walau harga naik (E &lt; 1). Akibatnya, kenaikan harga menaikkan pendapatan penjual.
+              </div>
+            </div>
+          </div>
+        </li>
+        <li className="rounded-3xl border-2 border-line bg-card p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-bold text-on-primary">2</span>
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <span className={cn(badge, "bg-sun-soft text-sun")}>Peluang sedang</span>
+                <span className={cn(badge, "bg-raised text-muted")}>Hitungan</span>
+              </div>
+              <p className="text-[14.5px] font-medium leading-snug">Harga naik dari Rp10.000 ke Rp12.000 dan jumlah pembelian turun dari 500 ke 400 unit. Hitung elastisitasnya!</p>
+              <p className="mt-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-primary">
+                <Eye className="size-4" /> Lihat kunci jawaban
+              </p>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  );
+}
+
+/* ---------- Untuk semua jurusan: cuplikan onboarding ---------- */
+
+export function OnboardingMock() {
+  const fields = FIELDS.slice(0, 6);
+  return (
+    <div aria-hidden className="rounded-3xl border-2 border-line bg-card p-4 shadow-[0_6px_0_var(--line)] sm:p-6">
+      <div className="flex items-end gap-2 sm:gap-3">
+        <Mascot pose="wave" size="md" className="-mb-1" />
+        <div className="relative rounded-2xl border-2 border-line bg-card px-4 py-3 text-[15px] font-semibold leading-snug sm:text-[16px]">
+          Kamu belajar di bidang apa?
+          <span className="absolute -left-[9px] bottom-5 size-3.5 rotate-45 border-b-2 border-l-2 border-line bg-card" />
+        </div>
+      </div>
+      <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+        {fields.map((f, i) => (
+          <div key={f.key} className={cn("flex items-center gap-3 rounded-2xl border border-b-4 px-4 py-3", i === 1 ? "border-primary bg-primary-soft" : "border-line bg-card")}>
+            <span className="text-2xl">{f.emoji}</span>
+            <span className="min-w-0 text-[14px] font-bold leading-tight">{f.label}</span>
+            {i === 1 && <Check className="ml-auto size-4 shrink-0 text-primary" />}
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-center text-xs text-muted">±2 menit saja, dan bisa diubah kapan saja di Profil.</p>
+    </div>
+  );
+}

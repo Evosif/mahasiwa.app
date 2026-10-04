@@ -29,7 +29,7 @@ import { CodeBlock } from "./CodeBlockView";
 import { setDisplay, useDisplay, type TextSize } from "@/lib/display";
 import { cn } from "@/lib/utils";
 
-type Status = "idle" | "dirty" | "saving" | "saved" | "error";
+type Status = "idle" | "dirty" | "saving" | "saved" | "error" | "conflict";
 type MathEdit = { latex: string; block: boolean; pos?: number };
 
 const COARSE = "(pointer: coarse)";
@@ -56,20 +56,33 @@ export function ChapterEditor({ id, index, body, title }: { id: string; index: n
   const editable = !coarse || touchEdit;
   const ctx: BlockContext = { openMath: () => setMath({ latex: "", block: false }) };
 
-  async function flush(keepalive = false) {
-    clearTimeout(timer.current);
+  async function send(keepalive: boolean) {
     const md = pending.current;
     if (md === null) return;
     pending.current = null;
     setStatus("saving");
     try {
-      const res = await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: md }), keepalive });
+      const res = await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: md, title }), keepalive });
+      if (res.status === 409) {
+        // Daftar bab diubah di tab lain: nomor bab ini kini bab lain, jadi jangan disimpan ke sana
+        pending.current ??= md;
+        return setStatus("conflict");
+      }
       if (!res.ok) throw new Error();
       setStatus(pending.current === null ? "saved" : "dirty");
     } catch {
-      pending.current ??= md;
+      pending.current ??= md; // suntingan yang lebih baru (bila ada) tetap diutamakan
       setStatus("error");
     }
+  }
+  // Satu penyimpanan pada satu waktu, supaya simpanan lama yang lambat/gagal tidak menimpa yang lebih baru.
+  // Saat halaman ditutup/ditinggal (keepalive) langsung dikirim: menunggu antrean bisa tidak sempat.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  function flush(keepalive = false) {
+    clearTimeout(timer.current);
+    if (keepalive) return send(true);
+    queue.current = queue.current.then(() => send(false));
+    return queue.current;
   }
   const flushRef = useRef(flush);
   useEffect(() => {
@@ -330,6 +343,11 @@ function Toolbar({
         {status === "error" && (
           <button type="button" onClick={onRetry} className="font-semibold text-danger hover:underline">
             Gagal menyimpan · coba lagi
+          </button>
+        )}
+        {status === "conflict" && (
+          <button type="button" onClick={() => window.location.reload()} className="font-semibold text-danger hover:underline">
+            Daftar bab berubah · muat ulang
           </button>
         )}
       </span>

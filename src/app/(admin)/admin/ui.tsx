@@ -60,7 +60,7 @@ export function Section({ id, title, desc, action, className, children }: { id: 
 }
 
 /** Garis tren kecil untuk ubin angka (tanpa sumbu; angka lengkapnya ada di halaman grafik). */
-export function Sparkline({ values }: { values: number[] }) {
+function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return null;
   const max = Math.max(1, ...values);
   const y = (v: number) => 28 - (v / max) * 26;

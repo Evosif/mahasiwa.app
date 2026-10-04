@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { withAuth, jsonError } from "@/lib/api";
-import { createSession, destroySession } from "@/lib/auth";
+import { createSession, destroySession, forgetGate } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account";
 import { isAdmin } from "@/lib/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -28,16 +28,24 @@ export const PATCH = withAuth(async (req, session) => {
   return NextResponse.json({ ok: true, ...saved });
 });
 
-/** Hapus akun & semua datanya. Wajib kata sandi (sesi yang tertinggal terbuka tidak bisa menghapus akun orang). */
+/**
+ * Hapus akun & semua datanya. Wajib kata sandi (sesi yang tertinggal terbuka tidak bisa menghapus akun orang);
+ * akun Google yang belum punya kata sandi mengetik emailnya sebagai konfirmasi.
+ */
 export const DELETE = withAuth(async (req, session) => {
   if (!rateLimit(`delete-account:${session.userId}`, 5, 15 * 60_000)) return jsonError("Terlalu banyak percobaan. Coba lagi dalam 15 menit.", 429);
-  const { password } = await req.json().catch(() => ({}));
-  if (typeof password !== "string" || !password) return jsonError("Masukkan kata sandimu untuk konfirmasi");
+  const { password, email } = await req.json().catch(() => ({}));
   const user = await User.findById(session.userId).select("passwordHash email").lean();
   if (!user) return jsonError("Akun tidak ditemukan", 404);
   if (isAdmin(user.email)) return jsonError("Akun admin tidak bisa dihapus dari sini.", 403);
-  if (!(await bcrypt.compare(password, user.passwordHash))) return jsonError("Kata sandi salah");
+  if (user.passwordHash) {
+    if (typeof password !== "string" || !password) return jsonError("Masukkan kata sandimu untuk konfirmasi");
+    if (!(await bcrypt.compare(password, user.passwordHash))) return jsonError("Kata sandi salah");
+  } else if (typeof email !== "string" || email.trim().toLowerCase() !== user.email) {
+    return jsonError("Ketik email akunmu dengan benar untuk konfirmasi");
+  }
   await deleteAccount(session.userId);
+  forgetGate(session.userId); // sesi di perangkat lain langsung ditolak, bukan setelah cache 30 detik
   await destroySession();
   return NextResponse.json({ ok: true });
 });

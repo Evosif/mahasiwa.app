@@ -22,7 +22,8 @@ const UserSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String, default: "" }, // kosong = akun hanya masuk lewat Google (belum punya kata sandi)
+    googleId: { type: String }, // "sub" akun Google yang ditautkan (src/lib/google-auth.ts); tak ada = belum tersambung
     university: { type: String, default: "" },
     universityCode: { type: String, default: "" },
     major: { type: String, default: "" },
@@ -50,6 +51,8 @@ const UserSchema = new Schema(
   },
   { timestamps: true },
 );
+
+UserSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 
 // Pengembangan: model lama di cache Mongoose memakai schema sebelum diubah; ganti supaya tidak perlu restart server
 if (process.env.NODE_ENV !== "production" && models.User) mongoose.deleteModel("User");

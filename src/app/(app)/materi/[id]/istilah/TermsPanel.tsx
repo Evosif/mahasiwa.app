@@ -7,7 +7,7 @@ import { Markdown } from "@/components/Markdown";
 import { Highlight } from "@/components/Highlight";
 import { BabIcon } from "@/components/NoteIcons";
 import { api } from "@/lib/fetcher";
-import { cn } from "@/lib/utils";
+import { cn, fold } from "@/lib/utils";
 
 export type Term = {
   term: string;
@@ -21,8 +21,6 @@ export type Term = {
 type Insight = { simple: string; example: string; why: string; confusion: string };
 type InsightState = Insight | "loading" | { error: string };
 
-/** Untuk pencarian: huruf kecil tanpa tanda aksen. */
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /** Satu bagian penjelasan: label kecil berikon + isi yang enak dibaca. */
 function Part({ icon, label, children, tone = "text-muted" }: { icon: React.ReactNode; label: string; children: React.ReactNode; tone?: string }) {
   return (

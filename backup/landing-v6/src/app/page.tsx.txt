@@ -1,0 +1,386 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, ChevronDown, Compass, Info, Mail, MapPin, MessageCircle, PencilLine, Sigma } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_EMAIL, siteUrl } from "@/lib/site";
+import { cn } from "@/lib/utils";
+import { Logo } from "@/components/Logo";
+import { Mascot } from "@/components/Mascot";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { IconChip } from "@/components/ui";
+import { LandingNav } from "@/components/landing/LandingNav";
+import { ExamMock, HeroPreview, OnboardingMock, StepLearn, StepProcess, StepUpload } from "@/components/landing/Mocks";
+import { Showcase } from "@/components/landing/Showcase";
+
+export const metadata: Metadata = {
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
+const STEPS = [
+  { title: "Upload materimu", desc: "PDF, Word, PowerPoint, foto catatan, video YouTube, atau tempel teks. Sampai 5 file digabung jadi satu materi.", visual: <StepUpload /> },
+  { title: "AI menyusun catatan", desc: "Kerangka bab, catatan tiap bab, istilah, kuis, dan flashcard dibuat otomatis. Biasanya selesai dalam 1–2 menit.", visual: <StepProcess /> },
+  { title: "Belajar sampai paham", desc: "Baca, jelaskan dengan kata-katamu, latihan soal, lalu ulang lewat flashcard. Progres dan streak-mu tercatat.", visual: <StepLearn /> },
+];
+
+const EXAM_STEPS = [
+  { title: "Unggah soal ujian lama", desc: "Foto, PDF, atau teks. Boleh beberapa file sekaligus." },
+  { title: "AI membaca polanya", desc: "Topik yang sering muncul, bentuk soal, dan tingkat kesulitannya." },
+  { title: "Latihan dari prediksinya", desc: "Dapat prediksi soal beserta kunci jawaban. Coba jawab dulu, baru buka kuncinya." },
+];
+
+const PERSONAL = [
+  { icon: Compass, tone: "primary", title: "Contoh yang nyambung", desc: "Penjelasan dan contoh disesuaikan dengan jurusan dan minatmu." },
+  { icon: PencilLine, tone: "success", title: "Soal mirip ujian kampusmu", desc: "Pilihan ganda, esai, hitungan, atau studi kasus, sesuai bentuk ujianmu." },
+  { icon: MessageCircle, tone: "info", title: "Gaya yang kamu suka", desc: "Banyak contoh, langkah demi langkah, atau poin singkat. Bahasa santai atau formal." },
+  { icon: Sigma, tone: "sun", title: "Rumus dan kode tampil rapi", desc: "Rumus jadi rumus sungguhan, kode program berwarna, tabel tertata." },
+] as const;
+
+// Daftar ini juga jadi FAQPage di JSON-LD, jadi jawabannya harus berdiri sendiri tanpa konteks halaman.
+// Jangan meniru daftar/urutan FAQ pelajarin.ai (versi 8 pertanyaan dengan urutan mereka ditolak: "terlalu plagiat");
+// tata letak bagian FAQ (dua kolom, kartu bergaris) juga sudah disetujui, jangan diubah.
+const FAQS: { q: string; a: string; link?: { href: string; label: string } }[] = [
+  {
+    q: `Apa itu ${SITE_NAME}?`,
+    a: `${SITE_NAME} adalah aplikasi belajar berbasis AI untuk mahasiswa semua jurusan. Kamu mengunggah materi kuliah, lalu AI menyusun catatan per bab dan melatihmu lewat kuis, flashcard, dan prediksi soal ujian sampai siap UTS dan UAS.`,
+  },
+  { q: "Apakah gratis?", a: "Ya, kamu bisa mendaftar dan memakai semua fitur tanpa kartu kredit." },
+  {
+    q: "Format file apa saja yang didukung?",
+    a: "PDF, Word (DOCX), PowerPoint (PPTX), teks (TXT/MD), dan foto/scan (JPG, PNG) hingga 100 MB. Tulisan di foto dan PDF hasil scan juga bisa dibaca. Kamu juga bisa menempel tautan video YouTube yang punya subtitle.",
+  },
+  {
+    q: "Apa bedanya dengan chatbot AI biasa?",
+    a: `Chatbot menjawab pertanyaan satu per satu. ${SITE_NAME} mengubah materimu sendiri menjadi alur belajar utuh: catatan per bab, kuis, flashcard berjarak, prediksi soal, dan progres yang tercatat, jadi kamu tidak perlu menyusun perintah sendiri.`,
+  },
+  { q: "Bisa dipakai di HP?", a: "Bisa. Tampilannya menyesuaikan HP, tablet, dan laptop, dan bisa ditambahkan ke layar utama seperti aplikasi." },
+  {
+    q: "Apakah data saya aman?",
+    a: "Materimu hanya bisa dilihat akunmu sendiri, kecuali kamu membagikannya lewat tautan. Isinya diproses penyedia AI hanya untuk membuat catatan & soalmu, tidak dijual, dan bisa kamu hapus kapan saja (termasuk hapus akun).",
+    link: { href: "/privasi", label: "Baca Kebijakan Privasi" },
+  },
+];
+
+function SectionHead({ title, desc, left, wide }: { title: string; desc?: string; left?: boolean; wide?: boolean }) {
+  return (
+    <div data-reveal className={left ? "max-w-xl" : cn("mx-auto text-center", wide ? "max-w-3xl" : "max-w-2xl")}>
+      <h2 className="text-balance text-[28px] font-bold leading-tight sm:text-[34px]">{title}</h2>
+      {desc && <p className="mt-3 text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">{desc}</p>}
+    </div>
+  );
+}
+
+// Kaki halaman: judul kolom kapital kecil, tautan abu yang jadi oranye saat disorot
+const footHead = "text-[13px] font-semibold uppercase tracking-[0.06em] text-ink";
+const footList = "mt-4 space-y-2.5 text-[14px]";
+const footLink = "text-muted transition-colors hover:text-primary";
+
+/** Ikon Instagram (lucide tidak lagi menyediakan ikon merek). */
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <rect x="3" y="3" width="18" height="18" rx="5.5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export default async function Home() {
+  const session = await getSession();
+  const cta = session ? "/dashboard" : "/register"; // daftar dulu (Google/email), kenalan sesudahnya; /onboarding khusus link Instagram
+  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar — Gratis";
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      // WebSite = sumber "nama situs" yang ditampilkan Google di atas judul hasil pencarian.
+      { "@type": "WebSite", name: SITE_NAME, alternateName: ["mahasiswa.app", "Mahasiswa App"], url: siteUrl(), inLanguage: "id" },
+      {
+        "@type": "SoftwareApplication",
+        name: SITE_NAME,
+        url: siteUrl(),
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Web",
+        inLanguage: "id",
+        description: "Platform belajar AI untuk mahasiswa semua jurusan: catatan per bab, kuis, flashcard, mind map, dan prediksi soal ujian dari materimu sendiri.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "IDR" },
+      },
+      {
+        "@type": "Organization",
+        name: SITE_NAME,
+        url: siteUrl(),
+        logo: `${siteUrl()}/icon-512.png`,
+        email: SUPPORT_EMAIL,
+        address: { "@type": "PostalAddress", addressLocality: LOCATION.city, addressRegion: LOCATION.region, addressCountry: "ID" },
+        sameAs: [INSTAGRAM.url],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ],
+  };
+
+  return (
+    <div className="min-h-dvh bg-card">
+      <ScrollReveal />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+
+      <LandingNav signedIn={!!session} />
+
+      {/* Hero di tengah: maskot kecil, judul, tombol, lalu tiruan tampilan aplikasi yang berlanjut ke bawah layar pertama.
+          Versi kiri-kanan (judul kiri, maskot di atas tumpukan buku, setinggi satu layar) ditolak: "kebesaran, kaya PPT",
+          dan setelah dikecilkan "masih jelek"; cadangannya di backup/landing-v5/ */}
+      <section className="mx-auto max-w-6xl px-5 pb-16 pt-2 sm:pb-20 sm:pt-4">
+        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <Mascot pose="sit" size="lg" />
+          <h1 className="fade-up mt-2 text-balance text-[32px] font-bold leading-[1.12] sm:text-[40px] lg:text-[44px]">
+            <span className="text-primary">Pahami</span> materi kuliahmu, bukan sekadar hafal.
+          </h1>
+          <p className="fade-up mt-4 max-w-[40rem] text-pretty text-[16px] leading-relaxed text-muted sm:text-[16.5px]" style={{ animationDelay: "70ms" }}>
+            Upload slide, PDF, atau foto catatan. AI menyusunnya jadi catatan per bab yang mudah dipahami, lalu melatihmu sampai siap UTS dan UAS.
+          </p>
+          <div className="pop-in mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center" style={{ animationDelay: "160ms" }}>
+            <Link href={cta} className="btn-3d group inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3 text-base font-semibold text-on-primary transition hover:brightness-105">
+              {ctaLabel} <ArrowRight className="size-[18px] transition-transform group-hover:translate-x-1" />
+            </Link>
+            {!session && (
+              <Link href="/login" className="btn-3d-line inline-flex items-center justify-center rounded-2xl border-2 border-line bg-card px-5 py-3 text-base font-semibold transition-colors hover:border-primary/50">
+                Saya sudah punya akun
+              </Link>
+            )}
+          </div>
+          <p className="fade-up mt-5 text-balance text-[13.5px] text-muted" style={{ animationDelay: "240ms" }}>
+            Gratis untuk semua jurusan · PDF, Word, PPT, foto &amp; YouTube
+          </p>
+        </div>
+
+        <div className="rise-in mt-10 sm:mt-12" style={{ animationDelay: "200ms" }}>
+          <HeroPreview />
+        </div>
+      </section>
+
+      {/* Cara kerja (juga menjawab keluhan "baca berkali-kali tetap nggak paham"). Latarnya sama dengan hero,
+          jadi jarak atasnya dipersempit: padding bawah hero sudah memberi ruang di bawah tiruan tampilan aplikasi */}
+      <section id="cara-kerja" className="scroll-mt-24 pb-16 pt-4 sm:pb-24 sm:pt-8">
+        <div className="mx-auto max-w-6xl px-5">
+          <SectionHead
+            wide
+            title="Baca berkali-kali, tetap nggak paham?"
+            desc="Wajar, membaca ulang jarang membuat paham. Di sini kamu belajar aktif dalam tiga langkah."
+          />
+          {/* Tablet: teks kiri, contoh kanan; desktop: tiga kolom tersambung garis putus-putus */}
+          <ol data-reveal="stagger" className="mt-12 grid gap-12 lg:grid-cols-3 lg:gap-8">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="md:grid md:grid-cols-2 md:items-center md:gap-8 lg:flex lg:flex-col lg:items-stretch lg:gap-0">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary font-display text-[15px] font-bold text-on-primary">{i + 1}</span>
+                    {i < STEPS.length - 1 && <span aria-hidden className="hidden flex-1 border-t-2 border-dashed border-line lg:block" />}
+                  </div>
+                  <h3 className="mt-4 text-[19px] font-bold leading-tight">{s.title}</h3>
+                  <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{s.desc}</p>
+                </div>
+                <div className="mt-5 rounded-3xl bg-paper p-4 sm:p-5 md:mt-0 lg:mt-6 lg:flex-1">{s.visual}</div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Etalase fitur (interaktif) */}
+      <section id="fitur" className="scroll-mt-24 bg-paper py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-5">
+          <SectionHead title="Satu materi, banyak cara belajar" desc="Semuanya dibuat dari materimu sendiri. Pilih salah satu dan coba langsung." />
+          <div data-reveal className="mt-10 sm:mt-12">
+            <Showcase />
+          </div>
+          <p className="mt-6 text-center text-xs text-muted">Tampilan di atas adalah contoh. Isinya menyesuaikan materi yang kamu upload.</p>
+        </div>
+      </section>
+
+      {/* Siap UTS/UAS */}
+      <section id="ujian" className="scroll-mt-24 py-16 sm:py-24">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <SectionHead
+              left
+              title="Siap UTS & UAS dengan soal yang paling mungkin keluar"
+              desc="Unggah soal ujian tahun lalu, lalu biarkan AI membaca polanya dan menyusun prediksi soal lengkap dengan kunci jawaban."
+            />
+            <ol data-reveal="stagger" className="mt-7 space-y-5">
+              {EXAM_STEPS.map((s, i) => (
+                <li key={s.title} className="relative flex gap-4">
+                  {i < EXAM_STEPS.length - 1 && <span aria-hidden className="absolute -bottom-5 left-[15px] top-9 w-0.5 rounded-full bg-line" />}
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary">{i + 1}</span>
+                  <div className="min-w-0 pt-0.5">
+                    <h3 className="font-bold leading-tight">{s.title}</h3>
+                    <p className="mt-1 text-[14.5px] leading-relaxed text-muted">{s.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p data-reveal className="mt-7 flex gap-2.5 rounded-2xl bg-sun-soft px-4 py-3 text-[13.5px] leading-relaxed">
+              <Info className="mt-0.5 size-4 shrink-0 text-sun" />
+              <span>Prediksi berdasarkan pola soal dan materimu, bukan bocoran soal. Tujuannya latihan yang tepat sasaran.</span>
+            </p>
+            <div data-reveal className="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold">
+              {["Ringkasan Kilat sebelum ujian", "Jawaban esai dinilai AI", "Hitung mundur UTS/UAS"].map((t) => (
+                <span key={t} className="rounded-full border-2 border-line bg-paper px-3 py-1">{t}</span>
+              ))}
+            </div>
+          </div>
+          <div data-reveal>
+            <ExamMock />
+          </div>
+        </div>
+      </section>
+
+      {/* Semua jurusan: AI menyesuaikan dengan jawaban saat mendaftar */}
+      <section className="bg-paper py-16 sm:py-24">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-16">
+          <div className="lg:order-2">
+            <SectionHead
+              left
+              title="AI yang mengenal cara belajarmu"
+              desc="Saat mendaftar, kamu menjawab beberapa pertanyaan singkat: jenjang, bidang, tujuan, dan gaya penjelasan yang kamu suka. Setelah itu catatan, contoh, dan soal menyesuaikan, dari kedokteran sampai sastra."
+            />
+            <ul data-reveal="stagger" className="mt-7 space-y-4">
+              {PERSONAL.map((p) => (
+                <li key={p.title} className="flex items-start gap-3.5">
+                  <IconChip tone={p.tone}>
+                    <p.icon className="size-5" strokeWidth={1.8} />
+                  </IconChip>
+                  <div className="min-w-0 pt-0.5">
+                    <h3 className="font-bold leading-tight">{p.title}</h3>
+                    <p className="mt-1 text-[14.5px] leading-relaxed text-muted">{p.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div data-reveal className="lg:order-1">
+            <OnboardingMock />
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="scroll-mt-24 py-16 sm:py-24">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-16">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <SectionHead left title="Pertanyaan yang sering ditanyakan" desc="Hal-hal yang biasanya ditanyakan pengguna baru." />
+          </div>
+          <div>
+            <div data-reveal="stagger" className="space-y-3">
+              {FAQS.map((f) => (
+                <details key={f.q} className="group rounded-2xl border-2 border-line bg-paper px-5 py-4 open:border-primary/40">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="size-5 shrink-0 text-muted transition group-open:rotate-180" />
+                  </summary>
+                  <div className="faq-answer">
+                    <p className="mt-3 leading-relaxed text-muted">{f.a}</p>
+                    {f.link && (
+                      <Link href={f.link.href} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
+                        {f.link.label}
+                      </Link>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+            <p data-reveal className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-primary-soft px-5 py-3.5 text-sm">
+              <span className="text-muted">Pertanyaan lain?</span>
+              <Link href="/bantuan" className="font-semibold text-primary hover:underline">Buka Pusat Bantuan</Link>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA akhir */}
+      <section className="px-5 pb-16 sm:pb-24">
+        <div data-reveal className="mx-auto max-w-5xl overflow-hidden rounded-[32px] bg-primary-soft px-6 py-10 sm:px-12 sm:py-12">
+          <div className="grid items-center gap-6 md:grid-cols-[1fr_auto] md:gap-10">
+            <div className="text-center md:text-left">
+              <h2 className="text-balance text-[28px] font-bold leading-tight sm:text-[36px]">Mulai dari satu materi hari ini.</h2>
+              <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted md:max-w-lg">
+                Upload materi yang paling bikin pusing. Catatan, kuis, dan flashcard-nya siap dalam hitungan menit.
+              </p>
+              <Link href={cta} className="btn-3d group mt-7 inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-4 text-lg font-semibold text-on-primary transition hover:brightness-105">
+                {session ? "Buka Dashboard" : "Mulai Gratis Sekarang"} <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
+              </Link>
+              {!session && <p className="mt-3 text-sm text-muted">Gratis · Tanpa kartu kredit · Hapus akun kapan saja</p>}
+            </div>
+            <Mascot pose="greet" size="xl" className="order-first mx-auto md:order-last md:mx-0" />
+          </div>
+        </div>
+      </section>
+
+      {/* Selebar bilah nav paling atas (max-w-[110rem], lg:px-16) supaya logo footer sejajar logo nav; 4 kolom sama lebar,
+          latar sama dengan halaman. HP: Produk & Legal berdampingan */}
+      <footer>
+        <div className="mx-auto max-w-[110rem] px-5 pb-8 pt-4 sm:pt-6 lg:px-16">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
+            <div className="col-span-2 lg:col-span-1">
+              <Logo />
+              <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-muted">Teman belajar AI untuk mahasiswa Indonesia.</p>
+              <a
+                href={INSTAGRAM.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center gap-2 rounded-full border-2 border-line bg-card px-3.5 py-1.5 text-sm font-semibold transition-colors hover:border-primary/50 hover:text-primary"
+              >
+                <InstagramIcon className="size-[18px]" />
+                <span className="sr-only">Instagram</span>
+                {INSTAGRAM.handle}
+              </a>
+            </div>
+            <nav aria-label="Produk">
+              <p className={footHead}>Produk</p>
+              <ul className={footList}>
+                <li><a href="#cara-kerja" className={footLink}>Cara Kerja</a></li>
+                <li><a href="#fitur" className={footLink}>Fitur</a></li>
+                <li><a href="#ujian" className={footLink}>Soal Ujian</a></li>
+                <li><a href="#faq" className={footLink}>FAQ</a></li>
+                <li><Link href="/bantuan" className={footLink}>Pusat Bantuan</Link></li>
+              </ul>
+            </nav>
+            <nav aria-label="Legal">
+              <p className={footHead}>Legal</p>
+              <ul className={footList}>
+                <li><Link href="/ketentuan" className={footLink}>Ketentuan Layanan</Link></li>
+                <li><Link href="/privasi" className={footLink}>Kebijakan Privasi</Link></li>
+              </ul>
+            </nav>
+            <div className="col-span-2 lg:col-span-1">
+              <p className={footHead}>Hubungi Kami</p>
+              <ul className={footList}>
+                <li>
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className={cn(footLink, "inline-flex items-center gap-2.5")}>
+                    <Mail className="size-4 shrink-0" strokeWidth={1.8} />
+                    {SUPPORT_EMAIL}
+                  </a>
+                </li>
+                {/* Dua baris seperti alamat (kota / provinsi) supaya tidak terlipat sembarangan di kolom sempit */}
+                <li className="flex items-start gap-2.5 text-muted">
+                  <MapPin className="mt-[3px] size-4 shrink-0" strokeWidth={1.8} />
+                  <span>
+                    {LOCATION.city},
+                    <br />
+                    {LOCATION.region}
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p className="mt-12 border-t border-line pt-6 text-center text-[13.5px] text-muted">
+            © {new Date().getFullYear()} mahasiswa.app. Seluruh hak cipta dilindungi.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

@@ -5,18 +5,8 @@ import { useMemo, useState } from "react";
 import { AlertCircle, Loader2, Plus, Search, Target, X } from "lucide-react";
 import { Mascot } from "@/components/Mascot";
 import { cn, timeAgo } from "@/lib/utils";
+import type { PredictionCard } from "@/lib/cards";
 import { NewPredictionButton } from "./NewPrediction";
-
-export type PredictionCard = {
-  id: string;
-  title: string;
-  subject: string;
-  status: string;
-  questions: number;
-  files: number;
-  topics: string[];
-  createdAt: string;
-};
 
 const newPredictionClass =
   "btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6";

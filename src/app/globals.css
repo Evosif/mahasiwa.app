@@ -342,66 +342,39 @@ body {
   opacity: 0;
 }
 
-/* Cahaya oranye & kuning lembut di belakang hero, bergeser pelan */
-.hero-glow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
+/* Header landing (LandingNav), meniru pelajarin.ai: di paling atas bilah transparan selebar layar; setelah digulir
+   isinya menyusut mulus (0,35 dtk) ke tengah dan muncul kapsul KACA (putih tembus + blur, seperti pelajarin.ai).
+   Kaca sengaja elemen terpisah berukuran TETAP (`.landing-glass`) yang hanya memudar + sedikit mengecil: blur pada
+   elemen yang ukurannya ditransisikan meninggalkan bekas garis bentuk lama di Chrome. */
+.landing-nav {
+  border: 1px solid transparent;
+  transition:
+    max-width 0.35s var(--ease-soft),
+    height 0.35s var(--ease-soft),
+    margin 0.35s var(--ease-soft),
+    padding 0.35s var(--ease-soft);
 }
-.hero-glow::before,
-.hero-glow::after {
-  content: "";
-  position: absolute;
+.landing-glass {
+  border: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
   border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--card) 70%, transparent);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 8px 30px -6px rgb(15 23 42 / 0.12);
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 0.35s var(--ease-soft),
+    transform 0.35s var(--ease-soft);
 }
-.hero-glow::before {
-  left: 4%;
-  top: -80px;
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary) 16%, transparent), transparent);
-  animation: glow-drift 14s ease-in-out infinite alternate;
+.landing-glass.is-floating {
+  opacity: 1;
+  transform: none;
 }
-.hero-glow::after {
-  right: 2%;
-  top: 140px;
-  width: 480px;
-  height: 480px;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--sun) 20%, transparent), transparent);
-  animation: glow-drift 17s ease-in-out infinite alternate-reverse;
-}
-[data-theme="dark"] .hero-glow {
-  opacity: 0.55;
-}
-@keyframes glow-drift {
-  to {
-    transform: translate(48px, 36px) scale(1.12);
-  }
-}
-
-/* Sapuan stabilo di bawah kata kunci judul, tergambar dari kiri */
-.hero-mark {
-  position: relative;
-  isolation: isolate;
-  white-space: nowrap;
-}
-.hero-mark::after {
-  content: "";
-  position: absolute;
-  inset: auto -0.08em 0.06em;
-  z-index: -1;
-  height: 0.3em;
-  border-radius: 9999px;
-  background: color-mix(in oklab, var(--primary) 22%, transparent);
-  transform-origin: left;
-  animation: mark-draw 0.6s var(--ease-soft) 0.5s backwards;
-}
-@keyframes mark-draw {
-  from {
-    transform: scaleX(0);
-  }
+[data-theme="dark"] .landing-glass {
+  background-color: color-mix(in oklab, var(--raised) 72%, transparent);
+  border-color: rgb(255 255 255 / 0.07);
+  box-shadow: 0 10px 32px -8px rgb(0 0 0 / 0.55);
 }
 
 /* Pratinjau aplikasi naik agak jauh saat halaman dibuka */
@@ -413,16 +386,6 @@ body {
 }
 .rise-in {
   animation: rise-in 0.6s var(--ease-soft) backwards;
-}
-
-/* Kartu kecil di sekitar pratinjau melayang naik-turun */
-@keyframes float {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-.float {
-  animation: float 5s ease-in-out infinite;
 }
 
 /* ---------- Maskot (src/components/Mascot.tsx) ----------
@@ -441,7 +404,7 @@ body {
   animation: mascot-shadow 3.6s ease-in-out infinite;
 }
 /* Tangan berputar dari bahunya */
-:is(.mascot-wave-arm, .mascot-cheer-arm, .mascot-eager, .mascot-pump, .mascot-trophy-arm, .mascot-thumb, .mascot-show, .mascot-open) {
+:is(.mascot-wave-arm, .mascot-cheer-arm, .mascot-eager, .mascot-pump, .mascot-trophy-arm, .mascot-thumb, .mascot-open) {
   transform-box: fill-box;
   transform-origin: 50% 85%;
 }
@@ -507,8 +470,8 @@ body {
 .mascot-thumb {
   animation: mascot-thumb 1.6s ease-in-out infinite;
 }
-.mascot-show {
-  animation: mascot-show 1.1s ease-in-out infinite alternate;
+.mascot-thumb-l {
+  animation-name: mascot-thumb-l;
 }
 /* Berpikir: melayang lebih pelan, mata melirik ke atas */
 .mascot-think :is(.mascot-body, .mascot-shadow) {
@@ -520,6 +483,20 @@ body {
 /* Membaca: mata menyusuri halaman buku */
 .mascot-read .mascot-look {
   animation: mascot-scan 2.6s ease-in-out infinite;
+}
+/* Duduk membaca (hero landing): badan diam menempel di buku, mata bergantian ke pembaca & ke buku,
+   telapak kaki berayun kecil bergantian */
+.mascot-sit .mascot-body {
+  animation: none;
+}
+.mascot-sit .mascot-look {
+  animation: mascot-peruse 7s ease-in-out infinite;
+}
+.mascot-sole {
+  animation: mascot-kick 1.6s ease-in-out infinite alternate;
+}
+.mascot-sole-2 {
+  animation-direction: alternate-reverse;
 }
 /* Angkat tangan: bergoyang tidak sabar; tinju: naik-turun */
 .mascot-eager {
@@ -620,14 +597,6 @@ body {
     transform: translate(-2.4px, 1.8px);
   }
 }
-@keyframes mascot-show {
-  from {
-    transform: rotate(-4deg);
-  }
-  to {
-    transform: rotate(3deg);
-  }
-}
 @keyframes mascot-thumb {
   0%,
   60%,
@@ -636,6 +605,16 @@ body {
   }
   75% {
     transform: rotate(-9deg);
+  }
+}
+@keyframes mascot-thumb-l {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  75% {
+    transform: rotate(9deg);
   }
 }
 @keyframes mascot-float {
@@ -756,6 +735,30 @@ body {
     transform: translate(1.3px, 1.4px);
   }
 }
+@keyframes mascot-peruse {
+  0%,
+  36%,
+  96%,
+  100% {
+    transform: none;
+  }
+  44%,
+  68% {
+    transform: translate(-1.3px, 1.5px);
+  }
+  64%,
+  88% {
+    transform: translate(1.3px, 1.5px);
+  }
+}
+@keyframes mascot-kick {
+  from {
+    transform: translateY(-0.5px);
+  }
+  to {
+    transform: translateY(0.6px);
+  }
+}
 @keyframes mascot-eager {
   from {
     transform: rotate(-7deg);
@@ -873,12 +876,6 @@ body {
   }
 }
 
-/* Ikon di kartu yang baru muncul ikut memantul (setelah kartunya) */
-:is(.fade-up, .stagger) .reveal-pop {
-  animation: pop-in 0.45s var(--ease-soft) backwards;
-  animation-delay: calc(var(--stagger-i, 0) * 40ms + 150ms);
-}
-
 /* Jawaban FAQ memudar saat dibuka */
 details[open] > .faq-answer {
   animation: fade-up 0.3s var(--ease-soft);
@@ -892,16 +889,12 @@ details[open] > .faq-answer {
     --pop-from: 1;
     --pop-over: 1;
   }
-  .hero-mark::after,
   .rise-in {
     animation-name: page-in;
   }
   .flicker,
   .level-progress::after,
   .animate-bounce,
-  .hero-glow::before,
-  .hero-glow::after,
-  .float,
   .mascot *,
   .mascot-face,
   .mascot-face * {
@@ -1078,6 +1071,42 @@ details[open] > .faq-answer {
 .prose h3 {
   font-weight: 700;
 }
+/* Artikel Pusat Bantuan (/bantuan/[slug]): subjudul lebih ringkas, daftar bernomor = langkah berlingkaran oranye */
+.help-prose h2 {
+  margin-top: 1.9em;
+  margin-bottom: 0.6em;
+  font-size: 1.25em;
+}
+.help-prose ol {
+  list-style: none;
+  counter-reset: step;
+  padding-left: 0;
+}
+.help-prose ol > li {
+  position: relative;
+  counter-increment: step;
+  margin-block: 0.85em;
+  padding-left: 2.4em;
+}
+.help-prose ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.12em;
+  display: grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 9999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.help-prose table {
+  margin-block: 1.2em;
+}
+
 /* Teks bacaan (ringkasan, jawaban AI) memakai ukuran dari Pengaturan Tampilan, termasuk yang ber-class prose-sm.
    URL/kata panjang dipatahkan agar tidak melebar keluar layar HP. */
 .prose {

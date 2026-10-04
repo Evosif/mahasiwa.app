@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Clock, Compass, GraduationCap, Heart, HeartHandshake, Lightbulb, MessageCircle, PencilLine, X, type LucideIcon } from "lucide-react";
 import { Button, ErrorText, IconChip } from "@/components/ui";
@@ -8,53 +9,97 @@ import { Mascot } from "@/components/Mascot";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 import { CampusField } from "@/components/CampusField";
+import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import {
   DAILY, EXAM_TYPES, FIELDS, GOALS, HAS_SEMESTER, INTERESTS, LEVELS, SEMESTERS, STRUGGLES, STUDY_TIMES, STYLES, TONES,
 } from "@/lib/onboarding";
+import { answersBody, clearDraft, guestId, loadDraft, resetGuestId, saveDraft, trackGuest, type Answers, type StepKey } from "@/lib/onboarding-draft";
 
-type Answers = {
-  name: string;
-  university: string;
-  universityCode: string;
-  program: string;
-  level: string;
-  semester: string;
-  field: string;
-  goals: string[];
-  examTypes: string[];
-  struggles: string[];
-  interests: string[];
-  dailyMinutes: number;
-  studyTime: string;
-  styles: string[];
-  tone: string;
-};
 type Multi = "goals" | "examTypes" | "struggles" | "interests" | "styles";
-
-type StepKey =
-  | "welcome" | "name" | "level" | "semester" | "field" | "goals" | "exam" | "struggles" | "interests" | "daily" | "time" | "styles" | "tone" | "plan";
 
 /** Pertanyaan yang boleh dilewati (tombolnya jadi "Lewati" selama belum ada yang dipilih). */
 const OPTIONAL: Partial<Record<StepKey, Multi>> = { exam: "examTypes", struggles: "struggles", interests: "interests" };
 
+/** Tamu menutup dengan layar "account" (buat akun); pengguna yang sudah masuk berhenti di "plan". */
+function stepsFor(a: Answers, edit: boolean, guest: boolean): StepKey[] {
+  return [
+    ...(edit ? [] : (["welcome"] as StepKey[])),
+    "name", "level",
+    ...(HAS_SEMESTER.includes(a.level) ? (["semester"] as StepKey[]) : []),
+    "field", "goals", "exam", "struggles", "interests", "daily", "time", "styles", "tone", "plan",
+    ...(guest ? (["account"] as StepKey[]) : []),
+  ];
+}
+
 /**
- * Kenalan (onboarding) ala Duolingo: satu pertanyaan per layar, pilihan tunggal langsung lanjut. Jawabannya jadi profil
+ * Kenalan (onboarding) ala Duolingo: satu pertanyaan per layar; memilih jawaban tidak otomatis pindah layar (pengguna menekan Lanjut). Jawabannya jadi profil
  * murid untuk semua fitur AI (`preferencesPrompt` di src/lib/onboarding.ts). `edit` = diubah dari Profil.
+ * `guest` = belum punya akun (mis. dari tautan Instagram): jawaban disimpan sementara di perangkat (`onboarding-draft.ts`),
+ * lalu akun dibuat di layar terakhir dan jawabannya dikirim ke server.
+ * `google` = tombol "Lanjutkan dengan Google" tersedia di layar akun (akun Google → kembali ke /onboarding sebagai pengguna
+ * masuk, draf di perangkat tetap dipakai). `notice` = galat dari perjalanan ke Google yang gagal.
  */
-export function Onboarding({ initial, edit, next: after }: { initial: Answers; edit: boolean; next?: string }) {
+export function Onboarding({ initial, edit, guest = false, next: after, google = false, notice = "" }: { initial: Answers; edit: boolean; guest?: boolean; next?: string; google?: boolean; notice?: string }) {
   const router = useRouter();
   const [i, setI] = useState(0);
   const [a, setA] = useState<Answers>(initial);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const college = HAS_SEMESTER.includes(a.level);
-  const steps: StepKey[] = [
-    ...(edit ? [] : (["welcome"] as StepKey[])),
-    "name", "level",
-    ...(college ? (["semester"] as StepKey[]) : []),
-    "field", "goals", "exam", "struggles", "interests", "daily", "time", "styles", "tone", "plan",
-  ];
+  const [error, setError] = useState(notice);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [restored, setRestored] = useState(edit); // draf sudah dibaca (mode ubah tidak memakai draf)
+  const settled = useRef(false); // sudah tersimpan/berpindah halaman: jangan tulis draf lagi
+  const steps = stepsFor(a, edit, guest);
   const step = steps[Math.min(i, steps.length - 1)];
+
+  // Lanjutkan dari draf (refresh, browser Instagram tertutup, atau kembali dari halaman Masuk). localStorage baru bisa
+  // dibaca setelah hydration (server tidak punya draf), jadi state diisi di sini, bukan di nilai awal useState.
+  useEffect(() => {
+    if (edit) return;
+    const draft = loadDraft();
+    if (draft) {
+      const list = stepsFor(draft.a, false, guest);
+      const at = list.indexOf((draft.step === "account" && !guest ? "plan" : draft.step) as StepKey);
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setA(draft.a);
+      setI(Math.max(at, 0));
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+    setRestored(true);
+  }, [edit, guest]);
+
+  useEffect(() => {
+    if (edit || !restored || settled.current || i === 0) return;
+    saveDraft(a, step);
+  }, [a, step, i, edit, restored]);
+
+  // Analisa admin (/admin/onboarding): tamu dilaporkan tiap pindah layar (langsung) dan tiap jawaban berubah (ditunda
+  // 1,5 dtk supaya ketikan nama tidak dikirim per huruf). Pengguna yang sudah masuk tidak dilacak di sini.
+  const tracking = guest && !edit && restored;
+  const latest = useRef({ a, step });
+  useEffect(() => {
+    latest.current = { a, step };
+  });
+  const sent = useRef("");
+  const report = useCallback((event: "open" | "step") => {
+    const { a: answers, step: current } = latest.current;
+    const snapshot = current + JSON.stringify(answers);
+    if (event === "step" && snapshot === sent.current) return;
+    sent.current = snapshot;
+    trackGuest(event, { step: current, answers });
+  }, []);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!tracking || settled.current) return;
+    report(opened.current ? "step" : "open");
+    opened.current = true;
+  }, [tracking, step, report]);
+  useEffect(() => {
+    if (!tracking || settled.current) return;
+    const timer = setTimeout(() => report("step"), 1500);
+    return () => clearTimeout(timer);
+  }, [tracking, a, report]);
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((s) => ({ ...s, [k]: v }));
   const toggle = (k: Multi, v: string) => setA((s) => ({ ...s, [k]: s[k].includes(v) ? s[k].filter((x) => x !== v) : [...s[k], v] }));
@@ -74,26 +119,54 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
     styles: a.styles.length > 0,
     tone: !!a.tone,
     plan: true,
+    account: /^\S+@\S+\.\S+$/.test(email.trim()) && password.length >= 8 && confirm.length > 0,
   };
 
   const next = () => setI((n) => n + 1);
-  // Pilihan tunggal langsung lanjut, seperti Duolingo.
-  const pick = <K extends keyof Answers>(k: K, v: Answers[K]) => {
-    set(k, v);
-    setTimeout(next, 220);
-  };
-
   async function finish() {
     setSaving(true);
     setError("");
     try {
-      await api("/api/onboarding", { json: { ...a, semester: college ? a.semester : null } });
-      router.replace(after ?? "/dashboard");
+      // Kenalan tamu yang mendaftar lewat Google selesai di sini (bukan di layar akun): `gid` menautkan catatan tamunya
+      const gid = !edit && loadDraft() ? guestId() : undefined;
+      await api("/api/onboarding", { json: { ...answersBody(a), gid } });
+      settled.current = true;
+      clearDraft();
+      if (gid) resetGuestId();
+      // Diubah dari Profil → kembali ke Profil
+      router.replace(after ?? (edit ? "/profil" : "/dashboard"));
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
       setSaving(false);
     }
+  }
+
+  /** Tamu: buat akun, lalu kirim jawaban kenalan ke akun barunya. */
+  async function createAccount() {
+    // Email belum diverifikasi saat daftar, jadi salah ketik kata sandi = akun terkunci; minta diketik dua kali
+    if (password !== confirm) return setError("Ulangi kata sandi dengan sama persis.");
+    setSaving(true);
+    setError("");
+    trackGuest("account-attempt", { step: "account" });
+    try {
+      await api("/api/auth/register", { json: { email, password } });
+    } catch (err) {
+      trackGuest("account-error", { error: (err as Error).message });
+      setError((err as Error).message);
+      setSaving(false);
+      return;
+    }
+    // Akun sudah jadi. Bila jawabannya gagal tersimpan, lanjutkan di halaman kenalan (draf tetap ada, kini dengan sesi).
+    // `gid` menautkan catatan tamu ini (analisa admin) ke akun barunya.
+    const saved = await api("/api/onboarding", { json: { ...answersBody(a), gid: guestId() } }).then(() => true, () => false);
+    settled.current = true;
+    if (saved) {
+      clearDraft();
+      resetGuestId();
+    }
+    router.replace(saved ? (after ?? "/dashboard") : after ? `/onboarding?next=${encodeURIComponent(after)}` : "/onboarding");
+    router.refresh();
   }
 
   const progress = (Math.min(i, steps.length - 1) / (steps.length - 1)) * 100;
@@ -104,7 +177,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
   const bubble: Record<StepKey, string> = {
     welcome: "Hai! Aku teman belajarmu di mahasiswa.app.",
     name: "Jawab beberapa pertanyaan singkat dulu ya (±2 menit), biar caraku menjelaskan pas buat kamu. Pertama, aku panggil kamu siapa?",
-    level: `Salam kenal, ${first}! Sekarang kamu di jenjang apa?`,
+    level: `Wah, nama yang bagus, ${first}! Salam kenal ya. Sekarang kamu di jenjang apa?`,
     semester: "Sekarang semester berapa?",
     field: "Kamu belajar di bidang apa?",
     goals: "Apa yang ingin kamu capai? Boleh pilih lebih dari satu.",
@@ -116,6 +189,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
     styles: "Kamu paling cepat paham kalau dijelaskan dengan cara apa? Pilih semua yang cocok.",
     tone: "Terakhir, kamu mau aku ngobrol dengan gaya seperti apa?",
     plan: `Mantap, ${first}! Ini rencana belajarmu.`,
+    account: `Tinggal satu langkah, ${first}! Buat akun gratis supaya rencana belajarmu tersimpan.`,
   };
 
   return (
@@ -135,7 +209,15 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
           </button>
         )}
         {step === "welcome" ? (
-          <span className="flex-1" />
+          guest ? (
+            <div className="flex flex-1 justify-end">
+              <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-ink pointer-coarse:min-h-[44px]">
+                Sudah punya akun? Masuk
+              </Link>
+            </div>
+          ) : (
+            <span className="flex-1" />
+          )
         ) : (
           <div className="h-3 flex-1 overflow-hidden rounded-full bg-raised">
             <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
@@ -197,7 +279,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
         {step === "level" && (
           <Options>
             {LEVELS.map((o) => (
-              <Option key={o.key} emoji={o.emoji} label={o.label} selected={a.level === o.key} onClick={() => pick("level", o.key)} />
+              <Option key={o.key} emoji={o.emoji} label={o.label} selected={a.level === o.key} onClick={() => set("level", o.key)} />
             ))}
           </Options>
         )}
@@ -205,7 +287,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
         {step === "semester" && (
           <Options>
             {SEMESTERS.map((o) => (
-              <Option key={o.key} emoji={o.emoji} label={o.label} desc={o.desc} selected={a.semester === o.key} onClick={() => pick("semester", o.key)} />
+              <Option key={o.key} emoji={o.emoji} label={o.label} desc={o.desc} selected={a.semester === o.key} onClick={() => set("semester", o.key)} />
             ))}
           </Options>
         )}
@@ -213,7 +295,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
         {step === "field" && (
           <Options grid>
             {FIELDS.map((o) => (
-              <Option key={o.key} emoji={o.emoji} label={o.label} selected={a.field === o.key} onClick={() => pick("field", o.key)} />
+              <Option key={o.key} emoji={o.emoji} label={o.label} selected={a.field === o.key} onClick={() => set("field", o.key)} />
             ))}
           </Options>
         )}
@@ -276,7 +358,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
                 label={o.label}
                 desc={`${o.desc} · target ${o.xp} XP`}
                 selected={a.dailyMinutes === o.minutes}
-                onClick={() => pick("dailyMinutes", o.minutes)}
+                onClick={() => set("dailyMinutes", o.minutes)}
               />
             ))}
           </Options>
@@ -285,7 +367,7 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
         {step === "time" && (
           <Options>
             {STUDY_TIMES.map((o) => (
-              <Option key={o.key} emoji={o.emoji} label={o.label} desc={o.desc} selected={a.studyTime === o.key} onClick={() => pick("studyTime", o.key)} />
+              <Option key={o.key} emoji={o.emoji} label={o.label} desc={o.desc} selected={a.studyTime === o.key} onClick={() => set("studyTime", o.key)} />
             ))}
           </Options>
         )}
@@ -301,12 +383,71 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
         {step === "tone" && (
           <Options>
             {TONES.map((o) => (
-              <Option key={o.key} emoji={o.emoji} label={o.label} desc={o.desc} selected={a.tone === o.key} onClick={() => pick("tone", o.key)} />
+              <Option key={o.key} emoji={o.emoji} label={o.label} desc={o.desc} selected={a.tone === o.key} onClick={() => set("tone", o.key)} />
             ))}
           </Options>
         )}
 
         {step === "plan" && <Plan a={a} />}
+
+        {step === "account" && (
+          <form
+            id="account-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (valid.account && !saving) createAccount();
+            }}
+            className="space-y-4"
+          >
+            {google && (
+              <>
+                <GoogleButton from="/onboarding" next={after} />
+                <OrDivider>atau daftar dengan email</OrDivider>
+              </>
+            )}
+            <input
+              autoFocus={!google}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
+              required
+              className="w-full rounded-2xl border border-line bg-card px-5 py-4 text-[16px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15"
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Kata sandi (minimal 8 karakter)"
+              aria-label="Kata sandi"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              className="w-full rounded-2xl border border-line bg-card px-5 py-4 text-[16px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15"
+            />
+            <input
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Ulangi kata sandi"
+              aria-label="Ulangi kata sandi"
+              autoComplete="new-password"
+              required
+              className="w-full rounded-2xl border border-line bg-card px-5 py-4 text-[16px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15"
+            />
+            <p className="text-sm leading-relaxed text-muted">
+              Dengan mendaftar, kamu menyetujui{" "}
+              <Link href="/ketentuan" target="_blank" className="font-semibold text-ink hover:underline">Ketentuan Layanan</Link> dan{" "}
+              <Link href="/privasi" target="_blank" className="font-semibold text-ink hover:underline">Kebijakan Privasi</Link>.
+            </p>
+            <p className="text-sm text-muted">
+              Sudah punya akun?{" "}
+              <Link href="/login" className="font-semibold text-primary hover:underline">Masuk</Link>
+            </p>
+          </form>
+        )}
         <div className="mt-4">
           <ErrorText>{error}</ErrorText>
         </div>
@@ -322,9 +463,17 @@ export function Onboarding({ initial, edit, next: after }: { initial: Answers; e
             className="h-12 w-full text-base sm:w-60 pointer-coarse:h-12"
             disabled={!valid[step]}
             loading={saving}
-            onClick={step === "plan" ? finish : next}
+            type={step === "account" ? "submit" : "button"}
+            form={step === "account" ? "account-form" : undefined}
+            onClick={step === "account" ? undefined : step === "plan" && !guest ? finish : next}
           >
-            {step === "welcome" ? "Ayo mulai" : step === "plan" ? (edit ? "Simpan" : "Mulai belajar") : skipping ? "Lewati" : "Lanjut"}
+            {step === "welcome"
+              ? "Ayo mulai"
+              : step === "account"
+                ? "Buat akun & mulai belajar"
+                : step === "plan" && !guest
+                  ? edit ? "Simpan" : "Mulai belajar"
+                  : skipping ? "Lewati" : "Lanjut"}
           </Button>
         </div>
       </footer>

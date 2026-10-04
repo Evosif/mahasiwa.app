@@ -3,7 +3,7 @@
  * bersih & bisa dijumlahkan per bagian. Alamat di luar daftar = "lainnya".
  */
 const MATERIAL_PARTS = ["mindmap", "istilah", "tutor", "flashcard", "kuis", "prediksi", "ringkasan", "dokumen", "cetak"];
-const TOP = ["dashboard", "ujian", "mata-kuliah", "streak", "leaderboard", "profil", "cari", "flashcard", "materi"];
+const TOP = ["dashboard", "ujian", "mata-kuliah", "streak", "level", "leaderboard", "profil", "cari", "flashcard", "materi"];
 
 export function sectionOf(path: string) {
   const parts = path.split("?")[0].split("/").filter(Boolean);
@@ -17,7 +17,7 @@ export function sectionOf(path: string) {
   return parts[0] && TOP.includes(parts[0]) ? parts[0] : "lainnya";
 }
 
-export const SECTION_LABEL: Record<string, string> = {
+const SECTION_LABEL: Record<string, string> = {
   dashboard: "Dashboard",
   "daftar-materi": "Daftar materi",
   materi: "Halaman materi",
@@ -34,6 +34,7 @@ export const SECTION_LABEL: Record<string, string> = {
   simulasi: "Simulasi Ujian (lama)",
   "mata-kuliah": "Mata Kuliah",
   streak: "Streak",
+  level: "Level",
   leaderboard: "Leaderboard",
   profil: "Profil",
   cari: "Cari",

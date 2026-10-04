@@ -5,6 +5,7 @@ import { createSession } from "@/lib/auth";
 import { DAILY, EXAM_TYPES, FIELDS, GOALS, HAS_SEMESTER, INTERESTS, LEVELS, SEMESTERS, STRUGGLES, STUDY_TIMES, STYLES, TONES, cleanProgram } from "@/lib/onboarding";
 import { User } from "@/models/User";
 import { campusByCode, resolveCampus } from "@/lib/campuses";
+import { linkGuest } from "@/lib/guest-onboarding";
 
 const keys = <T extends { key: string }>(list: readonly T[]) => list.map((x) => x.key) as [string, ...string[]];
 
@@ -28,7 +29,16 @@ const Body = z.object({
 });
 
 export const POST = withAuth(async (req, session) => {
-  const parsed = Body.safeParse(await req.json());
+  const raw = await req.json().catch(() => null);
+  // Draf dari kenalan tanpa akun (`keepExisting`): akun yang sudah selesai kenalan tidak boleh tertimpa
+  if (raw?.keepExisting) {
+    const existing = await User.findById(session.userId).select("onboarded").lean();
+    if (existing?.onboarded) {
+      await linkGuest(raw.gid, session.userId, false); // catatan tamunya ditandai "masuk ke akun lama" untuk analisa admin
+      return NextResponse.json({ ok: true, skipped: true });
+    }
+  }
+  const parsed = Body.safeParse(raw);
   if (!parsed.success) return jsonError(parsed.error.issues[0].message);
   const { name, university, universityCode, ...rest } = parsed.data;
   const program = cleanProgram(rest.program);
@@ -50,6 +60,8 @@ export const POST = withAuth(async (req, session) => {
     onboarded: true,
   });
   if (!user) return jsonError("Akun tidak ditemukan", 404);
+  // Hanya kenalan pertama yang berasal dari tamu (bukan ubah profil dari Profil) yang ditautkan ke catatan tamu
+  if (!user.onboarded) await linkGuest(raw?.gid, session.userId, true);
   // Perbarui nama di sesi (dipakai sebagai nama penulis di komunitas).
   await createSession({ userId: session.userId, name });
   return NextResponse.json({ ok: true });

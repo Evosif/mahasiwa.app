@@ -1,5 +1,5 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Types } from "mongoose";
 import { getSession } from "./auth";
 import { connectDB } from "./db";
@@ -20,8 +20,10 @@ export async function requireAdmin() {
   const session = await getSession();
   if (!session) notFound();
   await connectDB();
-  const user = await User.findById(session.userId).select("email name streak lastActiveDate").lean();
+  const user = await User.findById(session.userId).select("email name streak lastActiveDate sessionVersion").lean();
   if (!user || !isAdmin(user.email)) notFound();
+  // Sesi lama (kata sandi diganti / paksa keluar) tidak boleh membuka dasbor admin, sama seperti requireUser
+  if ((user.sessionVersion ?? 0) !== (session.sv ?? 0)) redirect("/api/auth/logout");
   return user;
 }
 

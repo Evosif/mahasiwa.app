@@ -1,25 +1,24 @@
 import { NextResponse } from "next/server";
 import { withAuth, jsonError } from "@/lib/api";
-import { demoteHeadings, joinChapters, splitChapters } from "@/lib/chapters";
-import { rewriteChapter } from "@/lib/study";
+import { rewriteChapter, saveChapterBody } from "@/lib/study";
 import { track } from "@/lib/track";
-import { Material } from "@/models/Material";
 
 export const maxDuration = 180;
 
-/** Simpan isi satu bab yang diedit pengguna (Markdown dari editor), lalu susun ulang ringkasan. */
+/**
+ * Simpan isi satu bab yang diedit pengguna (Markdown dari editor). `title` = judul bab yang sedang dibuka: bila daftar
+ * bab sudah diubah di tab lain (nomor ini kini bab lain), penyimpanan ditolak supaya tidak menimpa bab yang salah.
+ */
 export const PATCH = withAuth<{ id: string; n: string }>(async (req, session, { id, n }) => {
-  const body = await req.json();
+  const body = await req.json().catch(() => ({}));
   if (typeof body.body !== "string") return jsonError("Isi bab tidak valid");
   if (body.body.length > 100_000) return jsonError("Isi bab terlalu panjang");
-  const m = await Material.findOne({ _id: id, userId: session.userId, status: "ready" }).select("summary");
-  if (!m) return jsonError("Materi tidak ditemukan", 404);
-  const { intro, chapters } = splitChapters(m.summary);
   const index = Number(n);
-  if (!Number.isInteger(index) || !chapters[index]) return jsonError("Bab tidak ditemukan", 404);
-  chapters[index] = { ...chapters[index], body: demoteHeadings(body.body) };
-  m.summary = joinChapters(intro, chapters);
-  await m.save();
+  if (!Number.isInteger(index) || index < 0) return jsonError("Bab tidak ditemukan", 404);
+  const saved = await saveChapterBody(id, session.userId, index, typeof body.title === "string" ? body.title : undefined, body.body);
+  if (saved === "missing") return jsonError("Bab tidak ditemukan", 404);
+  if (saved === "moved") return jsonError("Daftar bab sudah berubah. Muat ulang halaman lalu coba lagi.", 409);
+  if (saved === "busy") return jsonError("Catatan sedang diperbarui. Coba lagi.", 503);
   return NextResponse.json({ ok: true });
 });
 

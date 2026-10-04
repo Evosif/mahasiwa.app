@@ -264,8 +264,11 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
   );
 }
 
-/** Hapus akun permanen (semua materi, catatan, kartu, kuis, riwayat). Konfirmasi dengan kata sandi + ketik HAPUS. */
-export function DeleteAccount({ email }: { email: string }) {
+/**
+ * Hapus akun permanen (semua materi, catatan, kartu, kuis, riwayat). Konfirmasi dengan kata sandi + ketik HAPUS;
+ * akun Google tanpa kata sandi (`hasPassword` false) mengetik emailnya sendiri sebagai gantinya.
+ */
+export function DeleteAccount({ email, hasPassword }: { email: string; hasPassword: boolean }) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [word, setWord] = useState("");
@@ -277,7 +280,7 @@ export function DeleteAccount({ email }: { email: string }) {
     setBusy(true);
     setError("");
     try {
-      await api("/api/profile", { method: "DELETE", json: { password } });
+      await api("/api/profile", { method: "DELETE", json: hasPassword ? { password } : { email: password } });
       window.location.replace("/");
     } catch (err) {
       setError((err as Error).message);
@@ -308,8 +311,12 @@ export function DeleteAccount({ email }: { email: string }) {
           <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
           <div className="mt-5 space-y-4">
             <div>
-              <label htmlFor="del-pw" className="mb-1.5 block text-sm font-semibold">Kata sandi</label>
-              <input id="del-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={200} autoFocus className={input} />
+              <label htmlFor="del-pw" className="mb-1.5 block text-sm font-semibold">{hasPassword ? "Kata sandi" : "Ketik email akunmu"}</label>
+              {hasPassword ? (
+                <input id="del-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={200} autoFocus className={input} />
+              ) : (
+                <input id="del-pw" type="email" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={email} autoComplete="off" required maxLength={200} autoFocus className={input} />
+              )}
             </div>
             <div>
               <label htmlFor="del-word" className="mb-1.5 block text-sm font-semibold">

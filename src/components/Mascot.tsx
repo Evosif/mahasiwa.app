@@ -23,10 +23,12 @@ import { cn } from "@/lib/utils";
  * - think: tangan di dagu, mata ke atas (tidak ada istilah/bab, pratinjau tidak tersedia)
  * - greet: membuka kedua tangan lebar menyambut sambil melompat kecil (sambutan onboarding)
  * - note: memegang papan klip & pensil kecil, mencatat jawabanmu (pertanyaan onboarding)
- * - deal: mata senang, tangan kiri mengangkat kalender rencana, tangan kanan jempol (rencana belajar di akhir onboarding)
+ * - deal: mata senang, kedua tangan mengacungkan jempol, simetris (rencana belajar di akhir onboarding)
+ * - sit: duduk di atas buku sambil membaca, telapak kaki menghadap pembaca, mata bergantian ke buku & ke pembaca
+ *   (khusus hero landing page)
  *
  * Ukuran lewat `size` (responsif): sm = ikon kecil di baris, md = layar kosong, lg = layar utama (404,
- * materi diproses). Animasi di globals.css (bagian "Maskot"). Pose yang tidak dikenal jatuh ke "wave".
+ * materi diproses), fill = selebar pembungkus (ilustrasi landing). Animasi di globals.css (bagian "Maskot"). Pose yang tidak dikenal jatuh ke "wave".
  */
 export type MascotPose =
   | "wave"
@@ -45,14 +47,17 @@ export type MascotPose =
   | "think"
   | "greet"
   | "note"
-  | "deal";
+  | "deal"
+  | "sit";
 
-export type MascotSize = "sm" | "md" | "lg" | "xl";
+export type MascotSize = "sm" | "md" | "lg" | "xl" | "fill";
 const SIZES: Record<MascotSize, string> = {
   sm: "size-12",
   md: "size-20 sm:size-[88px]",
   lg: "size-[88px] sm:size-28",
   xl: "size-32 sm:size-40",
+  // Mengisi lebar pembungkusnya (adegan ilustrasi landing page, src/components/landing/Art.tsx)
+  fill: "aspect-square w-full",
 };
 
 type Eyes = "open" | "happy" | "wink";
@@ -82,12 +87,15 @@ const SKIN = "#F97316";
 const INK = "#1C263A";
 const BODY = "M24 16c10.8 0 19 7.6 19 17.2V40c0 7.4-6 11.8-13.2 11.8H18.2C11 51.8 5 47.4 5 40v-6.8C5 23.6 13.2 16 24 16Z";
 
-/** Tangan dari bahu (x, y) yang mengarah ke atas lalu diputar `a` derajat searah jarum jam. */
-function Arm({ x, y, a, len = 12, className, children }: { x: number; y: number; a: number; len?: number; className?: string; children?: React.ReactNode }) {
+/**
+ * Tangan dari bahu (x, y) yang mengarah ke atas lalu diputar `a` derajat searah jarum jam.
+ * Sengaja pendek & gemuk tanpa bola di ujung: batang panjang kurus + bola ditolak "kepanjangan dan jelek".
+ */
+function Arm({ x, y, a, len = 8, className, children }: { x: number; y: number; a: number; len?: number; className?: string; children?: React.ReactNode }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${a})`}>
       <g className={className}>
-        <rect x="-3" y={2 - len} width="6" height={len} rx="3" fill={SKIN} />
+        <rect x="-3.6" y={2 - len} width="7.2" height={len} rx="3.6" fill={SKIN} />
         {children}
       </g>
     </g>
@@ -105,8 +113,36 @@ function TossCard({ fill, x, y, r, className }: { fill: string; x: number; y: nu
   );
 }
 
-const armDownLeft = <Arm x={6.2} y={40} a={210} len={11} />;
-const armDownRight = <Arm x={41.8} y={40} a={150} len={11} />;
+/** Buku terbuka yang dibaca (pose read & sit). */
+const openBook = (
+  <>
+    <path fill="#3B82F6" d="M24 40.2c-3.7-1.9-8.5-2.4-13-1.6v10c4.5-.8 9.3-.3 13 1.6 3.7-1.9 8.5-2.4 13-1.6v-10c-4.5-.8-9.3-.3-13 1.6Z" />
+    <path fill="#fff" d="M23.3 39.4c-3.3-1.7-7.4-2.1-11.3-1.5v9.4c3.9-.6 8-.2 11.3 1.5Zm1.4 0c3.3-1.7 7.4-2.1 11.3-1.5v9.4c-3.9-.6-8-.2-11.3 1.5Z" />
+    <path stroke="#CBD5E1" strokeWidth=".8" strokeLinecap="round" d="M14.5 41.2c2-.2 4.4 0 6.5.8M14.5 43.8c2-.2 4.4 0 6.5.8M27 42c2.1-.8 4.5-1 6.5-.8M27 44.6c2.1-.8 4.5-1 6.5-.8" />
+    <Hand x={11.5} y={44.5} />
+    <Hand x={36.5} y={44.5} />
+  </>
+);
+/** Telapak kaki menghadap depan (duduk); menutupi kaki bawaan di belakang badan. */
+function Sole({ x, className }: { x: number; className?: string }) {
+  return (
+    <g className={className}>
+      <ellipse cx={x} cy="52.8" rx="5.3" ry="3.7" fill="#EA580C" />
+      <ellipse cx={x} cy="53.3" rx="3.1" ry="2" fill="#FB923C" />
+    </g>
+  );
+}
+/** Buku tertutup tempat duduk, sisi halamannya menghadap depan (warna sampul = topi). */
+const seatBook = (
+  <g transform="rotate(1.5 24 54)">
+    <rect x="-1.5" y="50.6" width="51" height="7" rx="1.4" fill="#2A3550" stroke="#3A4666" strokeWidth=".6" />
+    <path fill="#fff" d="M1.2 51.8h48.3v4.6H1.2Z" />
+    <path stroke="#CBD5E1" strokeWidth=".45" d="M1.2 53.3h48.3M1.2 54.9h48.3" />
+  </g>
+);
+
+const armDownLeft = <Arm x={6.6} y={40} a={214} len={9.5} />;
+const armDownRight = <Arm x={41.4} y={40} a={146} len={9.5} />;
 
 /** Piala; titik tengahnya (46.5, 39.2) supaya mudah dipindah & diperbesar. */
 const trophy = (
@@ -126,26 +162,26 @@ const podium = (
     <path stroke="#FACC15" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M23.2 57.9l1.4-1.1v4.3" />
   </>
 );
+/** Kepalan dengan ibu jari tegak (bentuk tangan kanan; tangan kiri memakai versi cermin). */
+const thumbFist = (
+  <>
+    <rect x="-2.9" y="-8.8" width="3.4" height="7.4" rx="1.7" fill={SKIN} />
+    <rect x="-4" y="-3.6" width="8" height="7.2" rx="2.8" fill={SKIN} />
+    <path stroke="#EA580C" strokeOpacity=".55" strokeWidth=".7" strokeLinecap="round" d="M.4 -1.4h2.6M.4 .6h2.6M.4 2.4h2.2" />
+  </>
+);
 const SCENES: Record<MascotPose, Scene> = {
   wave: {
     back: (
       <>
-        <Arm x={6.2} y={37} a={-40} className="mascot-wave-arm" />
+        <Arm x={6.6} y={36} a={-42} len={11.5} className="mascot-wave-arm" />
         {armDownRight}
       </>
     ),
   },
   read: {
     mouth: "smile",
-    front: (
-      <>
-        <path fill="#3B82F6" d="M24 40.2c-3.7-1.9-8.5-2.4-13-1.6v10c4.5-.8 9.3-.3 13 1.6 3.7-1.9 8.5-2.4 13-1.6v-10c-4.5-.8-9.3-.3-13 1.6Z" />
-        <path fill="#fff" d="M23.3 39.4c-3.3-1.7-7.4-2.1-11.3-1.5v9.4c3.9-.6 8-.2 11.3 1.5Zm1.4 0c3.3-1.7 7.4-2.1 11.3-1.5v9.4c-3.9-.6-8-.2-11.3 1.5Z" />
-        <path stroke="#CBD5E1" strokeWidth=".8" strokeLinecap="round" d="M14.5 41.2c2-.2 4.4 0 6.5.8M14.5 43.8c2-.2 4.4 0 6.5.8M27 42c2.1-.8 4.5-1 6.5-.8M27 44.6c2.1-.8 4.5-1 6.5-.8" />
-        <Hand x={11.5} y={44.5} />
-        <Hand x={36.5} y={44.5} />
-      </>
-    ),
+    front: openBook,
   },
   present: {
     front: (
@@ -165,7 +201,7 @@ const SCENES: Record<MascotPose, Scene> = {
     back: (
       <>
         {armDownLeft}
-        <Arm x={41.5} y={36} a={18} len={20} className="mascot-eager" />
+        <Arm x={40.6} y={34} a={20} len={15} className="mascot-eager" />
       </>
     ),
   },
@@ -211,8 +247,8 @@ const SCENES: Record<MascotPose, Scene> = {
     back: (
       <>
         {armDownLeft}
-        <Arm x={41.5} y={37} a={24} len={15} className="mascot-pump">
-          <circle cx="0" cy="-10.4" r="3.6" fill={SKIN} />
+        <Arm x={41.2} y={36} a={32} len={12.5} className="mascot-pump">
+          <path stroke="#EA580C" strokeOpacity=".55" strokeWidth=".7" strokeLinecap="round" d="M-1.6 -8.6h3.2M-1.6 -6.8h3.2" />
         </Arm>
       </>
     ),
@@ -235,7 +271,7 @@ const SCENES: Record<MascotPose, Scene> = {
     back: (
       <>
         {armDownLeft}
-        <Arm x={41.8} y={38} a={60} len={11} />
+        <Arm x={41.6} y={38} a={60} len={8.4} />
       </>
     ),
     front: (
@@ -258,8 +294,8 @@ const SCENES: Record<MascotPose, Scene> = {
     mouth: "grin",
     back: (
       <>
-        <Arm x={6.2} y={37} a={-40} className="mascot-cheer-arm" />
-        <Arm x={41.8} y={37} a={40} className="mascot-cheer-arm mascot-cheer-arm-2" />
+        <Arm x={6.6} y={36} a={-42} len={11.5} className="mascot-cheer-arm" />
+        <Arm x={41.4} y={36} a={42} len={11.5} className="mascot-cheer-arm mascot-cheer-arm-2" />
       </>
     ),
     front: (
@@ -278,9 +314,9 @@ const SCENES: Record<MascotPose, Scene> = {
     back: (
       <>
         {armDownLeft}
-        <Arm x={41} y={36} a={25} len={13} className="mascot-trophy-arm">
-          <g transform="translate(-46.5 -24.4)">{trophy}</g>
-          <circle cx="0" cy="-8" r="2.9" fill={SKIN} />
+        <Arm x={41.2} y={36} a={34} len={12.5} className="mascot-trophy-arm">
+          <g transform="translate(0 -9.4) rotate(-34) translate(-46.5 -43.6)">{trophy}</g>
+          <circle cx="0" cy="-9.2" r="3.6" fill={SKIN} />
         </Arm>
       </>
     ),
@@ -339,19 +375,15 @@ const SCENES: Record<MascotPose, Scene> = {
   think: {
     mouth: "o",
     back: armDownLeft,
-    mid: <Arm x={40} y={44} a={-68.6} len={14} />,
+    mid: <Arm x={39.4} y={45.6} a={-60} len={12.5} />,
   },
   greet: {
     eyes: "happy",
     mouth: "grin",
     back: (
       <>
-        <Arm x={6.4} y={38} a={-56} len={12} className="mascot-open">
-          <circle cx="0" cy="-9.4" r="3" fill={SKIN} />
-        </Arm>
-        <Arm x={41.6} y={38} a={56} len={12} className="mascot-open mascot-open-2">
-          <circle cx="0" cy="-9.4" r="3" fill={SKIN} />
-        </Arm>
+        <Arm x={6.6} y={37} a={-58} len={11.5} className="mascot-open" />
+        <Arm x={41.4} y={37} a={58} len={11.5} className="mascot-open mascot-open-2" />
       </>
     ),
   },
@@ -377,35 +409,31 @@ const SCENES: Record<MascotPose, Scene> = {
       </>
     ),
   },
+  // Simetris (pemilik menolak kalender di kiri + jempol di kanan: "jelek, gak simetris"): kedua tangan mengacungkan jempol
   deal: {
     eyes: "happy",
     mouth: "grin",
     back: (
       <>
-        {/* Kiri: mengangkat kalender rencana (tegak lagi di ujung tangan) */}
-        <Arm x={6.4} y={38} a={-38} len={13} className="mascot-show">
-          <g transform="translate(0 -11) rotate(38)">
-            <rect x="-6" y="-12.4" width="12" height="12" rx="1.8" fill="#fff" stroke="#CBD5E1" strokeWidth=".6" />
-            <path fill="#F97316" d="M-6 -10.6a1.8 1.8 0 0 1 1.8-1.8h8.4a1.8 1.8 0 0 1 1.8 1.8v2.2H-6Z" />
-            <path stroke="#64748B" strokeWidth="1" strokeLinecap="round" d="M-3 -13.4v2.2M3 -13.4v2.2" />
-            <g fill="#CBD5E1">
-              <circle cx="-3.4" cy="-5.6" r=".7" />
-              <circle cx="-.6" cy="-5.6" r=".7" />
-              <circle cx="2.2" cy="-5.6" r=".7" />
-              <circle cx="-3.4" cy="-2.8" r=".7" />
-            </g>
-            <path stroke="#16A34A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" d="M-1.4 -2.8l1 1 2.2-2.4" />
-            <circle cx="0" cy="0" r="3.1" fill={SKIN} />
-          </g>
+        <Arm x={6.6} y={37} a={-40} len={11} className="mascot-thumb mascot-thumb-l">
+          <g transform="translate(0 -8.6) rotate(40) scale(-1 1)">{thumbFist}</g>
         </Arm>
-        {/* Kanan: jempol (kepalan + ibu jari, tegak) */}
-        <Arm x={41.6} y={38} a={40} len={13} className="mascot-thumb">
-          <g transform="translate(0 -10.6) rotate(-40)">
-            <rect x="-2.9" y="-8.8" width="3.4" height="7.4" rx="1.7" fill={SKIN} />
-            <rect x="-4" y="-3.6" width="8" height="7.2" rx="2.8" fill={SKIN} />
-            <path stroke="#EA580C" strokeOpacity=".55" strokeWidth=".7" strokeLinecap="round" d="M.4 -1.4h2.6M.4 .6h2.6M.4 2.4h2.2" />
-          </g>
+        <Arm x={41.4} y={37} a={40} len={11} className="mascot-thumb">
+          <g transform="translate(0 -8.6) rotate(-40)">{thumbFist}</g>
         </Arm>
+      </>
+    ),
+  },
+  // Hero landing: duduk di atas buku (bukan berdiri), buku di pangkuan, wajah menghadap pembaca. Badan diam supaya
+  // tetap menempel di buku; yang bergerak hanya mata (buku ↔ pembaca) dan telapak kaki yang berayun kecil.
+  sit: {
+    shadow: false,
+    under: seatBook,
+    front: (
+      <>
+        <g transform="translate(0 -1.2)">{openBook}</g>
+        <Sole x={16.5} className="mascot-sole" />
+        <Sole x={31.5} className="mascot-sole mascot-sole-2" />
       </>
     ),
   },

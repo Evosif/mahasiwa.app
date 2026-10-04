@@ -15,7 +15,7 @@ export const PATCH = withAuth<{ id: string }>(async (req, session, { id }) => {
   const card = await Flashcard.findOneAndUpdate(
     { _id: id, userId: session.userId },
     { front, back, topic: String(body.topic ?? "").slice(0, 200) },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (!card) return jsonError("Kartu tidak ditemukan", 404);
   return NextResponse.json({ card: toDeckCard(card) });

@@ -97,6 +97,7 @@ export function ChatBox({
     setBusy(true);
     onSent?.(message);
     setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
+    let streaming = false;
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -114,6 +115,7 @@ export function ChatBox({
         onThreadCreated?.(newId);
         if (threadUrlPrefix) window.history.replaceState(null, "", threadUrlPrefix + newId);
       }
+      streaming = true;
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       for (;;) {
@@ -129,7 +131,13 @@ export function ChatBox({
       if (replyThread) onReplied?.(replyThread);
     } catch (err) {
       setError((err as Error).message);
-      setMessages((m) => m.slice(0, -1));
+      if (streaming) {
+        setMessages((m) => (m[m.length - 1]?.content ? m : m.slice(0, -1)));
+      } else {
+        // Belum terkirim (mis. batas permintaan): pertanyaan kembali ke kolom supaya bisa dikirim ulang
+        setMessages((m) => m.slice(0, -2));
+        setInput((v) => v || message);
+      }
     } finally {
       setBusy(false);
     }

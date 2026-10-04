@@ -1,0 +1,15 @@
+---
+paths:
+  - "src/components/Sidebar.tsx"
+  - "src/components/AppShell.tsx"
+  - "src/components/FocusTimer.tsx"
+  - "src/components/NoteIcons.tsx"
+  - "src/lib/nav.ts"
+---
+
+# Sidebar, Timer Fokus & menu Materi
+
+> Dipindahkan dari `AGENTS.md` (2026-09-30); aturan umum proyek tetap di sana.
+
+- **Sidebar desktop** (`src/components/Sidebar.tsx`, lebar 240px): logo diberi jarak 14px dari tulisan mahasiswa.app dan ruang atas 15px, label kecil "MENU", daftar ikon + teks (tinggi 40px, teks 14px, ikon 18px, sudut 16px). Latar memakai `paper` di semua halaman. Menu aktif memakai latar oranye muda dan teks oranye, tanpa garis/outline. Di bawah garis pemisah ada: **Timer Fokus**, Bantuan (tautan ke `/bantuan`), Disematkan (ciutkan sidebar jadi rail ikon 62px yang melebar saat hover), Mode Gelap/Terang. **Timer fokus** (2026-09-28; pemilik bingung karena timer dulu berpindah-pindah dan pil mengambang menutupi isi): **tidak ada pil mengambang lagi**. Desktop = baris "Timer Fokus 25:00" di sidebar di **semua halaman** (saat berjalan: ikon cincin progres + "Fokus/Istirahat/Dijeda" + hitung mundur oranye; rail = cincinnya saja), klik → panel di samping sidebar (`.focus-panel`: kartu solid `border-2 border-line bg-card` seperti kartu aplikasi, bukan kaca; tanpa latar gelap; isinya: chip ikon + judul Quicksand, pilihan bersegmen seperti tab Flashcards, cincin berwarna tema, `Button size="lg"` + tombol ikon bergaris). HP/tablet = baris di laci ☰ → bottom sheet; saat sesi aktif tombol ☰ diberi lencana cincin progres kecil. "Mulai" menutup panel; sesi selesai membuka panel lagi. Status dibagi lewat store modul di `FocusTimer.tsx` (`useFocusTimer`, `TimerIcon`, `openFocusTimer`); host `<FocusTimer />` di layout. Jangan menambah aturan posisi timer per halaman. **Tombol Keluar di sidebar desktop/HP dihapus atas permintaan pemilik**; keluar akun tetap di Profil. Menu (urutan 2026-09-28: belajar → progres → akun): Dashboard, Mata Kuliah, Ujian, Leaderboard, Streak, Profil. **Bantuan Tugas** (`/tugas`) dan **Alat AI** (`/alat`) **dihapus** atas permintaan pemilik (2026-09-27); jangan ditambahkan lagi.
+- **Menu Materi** (judul "MATERI" di sidebar saat membuka satu materi, `MATERIAL_NAV` di `src/lib/nav.ts`): urutan mengikuti alur belajar (2026-09-28), **bukan** meniru pelajarin.ai: pahami dulu (Bab, Mind Map, Istilah, Chat), lalu latihan dari yang ringan sampai siap ujian (Flashcards, Kuis, Soal Ujian `prediksi`, Ringkasan Kilat), **Dokumen selalu terakhir** (hanya pratinjau file yang diunggah; pemilik menolak Dokumen di tengah), dengan ikon ala pelajarin.ai di `src/components/NoteIcons.tsx`. Tiap bagian punya halaman sendiri (`/materi/[id]/flashcard|kuis|prediksi|ringkasan|tutor|mindmap|istilah|dokumen|cetak`); di HP/tablet menu ini ada di laci ☰ (judul "MATERI"). Baris chip Bab/Flashcards/Kuis/Chat di atas judul halaman (`MaterialNav`) **dihapus** karena dianggap berantakan (2026-09-27); jangan dipasang lagi. Halaman yang dibuka dari dalam materi **harus** tetap di bawah `/materi/[id]/…` supaya menu Materi di sidebar tidak hilang (mis. mengerjakan kuis = `/materi/[id]/kuis/[quizId]`; alamat lama `/kuis/[id]` hanya redirect).

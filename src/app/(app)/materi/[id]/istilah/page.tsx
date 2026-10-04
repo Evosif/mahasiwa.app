@@ -17,10 +17,17 @@ export default async function MaterialTermsPage({ params }: { params: Promise<{ 
   track(user._id, "buka:istilah");
   const chapters = splitChapters(m.summary ?? "").chapters.map((c) => ({ title: c.title, text: plainText(c.body) }));
 
+  // Slug jadi id elemen & kunci daftar: istilah yang slugnya sama ("C" dan "C++") diberi akhiran supaya tidak bentrok
+  const used = new Map<string, number>();
   const base = (m.keyTerms ?? [])
     .map((k) => ({ term: (k.term ?? "").trim(), definition: (k.definition ?? "").trim() }))
     .filter((k) => k.term)
-    .map((k) => ({ ...k, key: keyOf(k.term), slug: slugOf(k.term) }));
+    .map((k) => {
+      const slug = slugOf(k.term);
+      const n = (used.get(slug) ?? 0) + 1;
+      used.set(slug, n);
+      return { ...k, key: keyOf(k.term), slug: n > 1 ? `${slug}-${n}` : slug };
+    });
 
   const terms: Term[] = base
     .map((k) => {

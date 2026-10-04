@@ -6,7 +6,7 @@ import { ChatIcon, DokumenIcon, ExportIcon, FlashcardsIcon, KuisIcon, MindMapIco
 import { loadMaterial } from "@/lib/material";
 import { cn } from "@/lib/utils";
 import { briefText, isBrief, splitChapters, wordCount } from "@/lib/chapters";
-import { shortenOverview } from "@/lib/study";
+import { publicProcessError, shortenOverview } from "@/lib/study";
 import { StatusPoller } from "@/components/StatusPoller";
 import { MaterialActions } from "./MaterialActions";
 import { ErrorRetry } from "./ErrorRetry";
@@ -39,7 +39,7 @@ export default async function MaterialPage({ params, searchParams }: { params: P
       <>
         {back}
         <h1 className="mb-6 text-[26px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[30px]">{m.title}</h1>
-        {m.status === "processing" ? <StatusPoller id={id} /> : <ErrorRetry id={id} error={m.error ?? ""} />}
+        {m.status === "processing" ? <StatusPoller id={id} /> : <ErrorRetry id={id} error={publicProcessError(m.error)} />}
       </>
     );
   }

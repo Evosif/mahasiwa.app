@@ -35,7 +35,7 @@ export default async function MaterialPredictionPage({ params }: { params: Promi
       const at = p.chapter ? chapters.findIndex((t) => t.toLowerCase() === p.chapter!.toLowerCase()) : -1;
       return {
         question: p.question ?? "",
-        level: OLD_TYPES[type] ?? type ?? "memahami",
+        level: OLD_TYPES[type] ?? (type || "memahami"),
         likelihood: p.likelihood === "tinggi" ? "tinggi" : "sedang",
         reason: p.reason ?? "",
         hint: p.hint ?? "",

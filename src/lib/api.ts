@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
 import { apiSession, sessionBlock, type Session } from "./auth";
+import { publicMessage } from "./errors";
 import { rateLimit } from "./rate-limit";
 
 export function jsonError(message: string, status = 400) {
@@ -40,8 +41,9 @@ export function withAuth<P extends Record<string, string> = Record<string, strin
     try {
       return await handler(req, session, params);
     } catch (err) {
+      // Rincian hanya di log server: pesan galat mentah bisa memuat nama layanan/model yang dipakai.
       console.error(err);
-      return jsonError(err instanceof Error ? err.message : "Terjadi kesalahan", 500);
+      return jsonError(publicMessage(err), 500);
     }
   };
 }

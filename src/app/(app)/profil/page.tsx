@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookOpen, CalendarCheck, Flame, GraduationCap, Layers, Lightbulb, Mail, Pencil, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { bestStreak, levelFromXp, liveStreak } from "@/lib/xp";
+import { bestStreak, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { MASTERED_DAYS, STUDY_CARDS } from "@/lib/flashcards";
 import { resolveCampus } from "@/lib/campuses";
 import { DAILY, EXAM_TYPES, FIELDS, GOALS, HAS_SEMESTER, INTERESTS, LEVELS, SEMESTERS, STRUGGLES, STUDY_TIMES, STYLES, TONES } from "@/lib/onboarding";
@@ -12,7 +12,6 @@ import { Material } from "@/models/Material";
 import { QuizAttempt } from "@/models/Quiz";
 import { Flashcard } from "@/models/Flashcard";
 import { Activity } from "@/models/Activity";
-import { User } from "@/models/User";
 import { AccountActions, AvatarPicker, BoardVisibility, DeleteAccount, PasswordChange, ProfileForm } from "./ProfileClient";
 import { DisplaySettings } from "./DisplaySettings";
 
@@ -59,7 +58,7 @@ function Stat({ icon: Icon, tone, label, value, unit, sub, href }: StatProps) {
 
 export default async function ProfilPage() {
   const user = await requireUser();
-  const [materials, quizAgg, cards, mastered, acts, ahead, ranked] = await Promise.all([
+  const [materials, quizAgg, cards, mastered, acts, board] = await Promise.all([
     Material.find({ userId: user._id }).select("readChapters explainedChapters").lean(),
     QuizAttempt.aggregate<{ n: number; avg: number | null }>([
       { $match: { userId: user._id } },
@@ -68,8 +67,7 @@ export default async function ProfilPage() {
     Flashcard.countDocuments({ userId: user._id, ...STUDY_CARDS }),
     Flashcard.countDocuments({ userId: user._id, ...STUDY_CARDS, interval: { $gte: MASTERED_DAYS } }),
     Activity.find({ userId: user._id, xp: { $gt: 0 } }).select("date xp").lean(),
-    User.countDocuments({ onboarded: true, xp: { $gt: user.xp } }),
-    User.countDocuments({ onboarded: true, xp: { $gt: 0 } }),
+    xpRank(user.xp),
   ]);
   const lvl = levelFromXp(user.xp);
   const p = user.preferences;
@@ -88,7 +86,7 @@ export default async function ProfilPage() {
   const stats: StatProps[] = [
     { icon: Flame, tone: "primary", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak(activeDays), streak))} hari`, href: "/streak" },
     { icon: Zap, tone: "sun", label: "Total XP", value: user.xp, sub: `+${formatNumber(weekXp)} XP 7 hari terakhir` },
-    { icon: Trophy, tone: "info", label: "Peringkat", value: user.xp > 0 ? "#" + formatNumber(ahead + 1) : "—", sub: user.xp > 0 ? `dari ${formatNumber(ranked)} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
+    { icon: Trophy, tone: "info", label: "Peringkat", value: board.rank ? "#" + formatNumber(board.rank) : "—", sub: board.rank ? `dari ${formatNumber(Math.max(board.total, board.rank))} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
     { icon: CalendarCheck, tone: "success", label: "Hari aktif", value: activeDays.size, unit: "hari", sub: `Sejak ${formatDate(user.createdAt)}` },
     { icon: BookOpen, tone: "primary", label: "Materi", value: materials.length, sub: `${formatNumber(chaptersRead)} bab selesai dibaca` },
     { icon: Target, tone: "info", label: "Kuis dikerjakan", value: quiz?.n ?? 0, sub: quiz?.avg != null ? `Rata-rata nilai ${Math.round(quiz.avg * 100)}` : "Belum ada kuis" },
@@ -131,9 +129,9 @@ export default async function ProfilPage() {
             <span className="truncate">{user.email}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-sun-soft px-2.5 py-1 text-sun">
+            <Link href="/level" className="rounded-full bg-sun-soft px-2.5 py-1 text-sun transition hover:brightness-95">
               Level {lvl.level} · {lvl.title}
-            </span>
+            </Link>
             {user.university && (
               <span className="flex min-w-0 max-w-full items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-muted" title={user.university}>
                 <GraduationCap className="size-3.5 shrink-0" /> <span className="truncate">{user.university}</span>
@@ -143,7 +141,7 @@ export default async function ProfilPage() {
           <div className="mt-4 max-w-md">
             <div className="flex justify-between gap-3 text-xs text-muted">
               <span className="tabular-nums">{formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP</span>
-              <span>{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</span>
+              <Link href="/level" className="hover:text-primary">{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</Link>
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-raised">
               <div className="level-progress bar-grow h-full rounded-full" style={{ width: `${Math.max(lvl.progress * 100, 2)}%` }} />
@@ -201,8 +199,14 @@ export default async function ProfilPage() {
           <Row title="Bergabung sejak" desc="Tanggal akun kamu dibuat">
             <p className="font-medium sm:text-right">{formatDate(user.createdAt)}</p>
           </Row>
-          <Row title="Kata sandi" desc="Ganti kata sandi yang dipakai untuk masuk">
-            <PasswordChange email={user.email} />
+          <Row title="Kata sandi" desc={user.passwordHash ? "Ganti kata sandi yang dipakai untuk masuk" : "Akunmu masuk lewat Google"}>
+            {user.passwordHash ? (
+              <PasswordChange email={user.email} />
+            ) : (
+              <p className="text-sm leading-relaxed text-muted sm:text-right">
+                Belum ada kata sandi. Untuk bisa masuk dengan email juga, keluar lalu pakai “Lupa kata sandi?” di halaman Masuk.
+              </p>
+            )}
           </Row>
           <Row title="Tampil di Leaderboard" desc="Nama, foto, kampus, XP, dan streak-mu terlihat pengguna lain di peringkat">
             <BoardVisibility initial={!user.boardOptOut} />
@@ -211,7 +215,7 @@ export default async function ProfilPage() {
             <AccountActions />
           </Row>
           <Row title="Hapus akun" desc="Hapus akun beserta semua materi & riwayat belajarmu secara permanen">
-            <DeleteAccount email={user.email} />
+            <DeleteAccount email={user.email} hasPassword={!!user.passwordHash} />
           </Row>
         </div>
       </section>

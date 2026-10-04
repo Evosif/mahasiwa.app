@@ -3,6 +3,7 @@ import { Types, type Collection } from "mongoose";
 import { User } from "@/models/User";
 import { Activity } from "@/models/Activity";
 import { startOfDayWIB, todayWIB } from "./date";
+import { ON_BOARD } from "./moderation";
 
 export const XP = {
   upload: 10,
@@ -14,22 +15,7 @@ export const XP = {
   essay: 5, // menjawab prediksi soal dengan nilai ≥ 60 (sekali per soal)
 } as const;
 
-const TITLES: [number, string][] = [
-  [1, "Pemula"],
-  [2, "Pelajar Rajin"],
-  [4, "Pelajar Konsisten"],
-  [6, "Pejuang Ilmu"],
-  [9, "Cendekia"],
-  [13, "Maestro"],
-];
-
-export function levelFromXp(xp: number) {
-  const level = Math.floor(Math.sqrt(xp / 50)) + 1;
-  const curr = 50 * (level - 1) ** 2;
-  const next = 50 * level ** 2;
-  const title = [...TITLES].reverse().find(([min]) => level >= min)?.[1] ?? "Pemula";
-  return { level, title, progress: (xp - curr) / (next - curr), current: xp - curr, needed: next - curr, next };
-}
+export { levelFromXp } from "./levels";
 
 /** Maksimal dokumen per hari (materi / prediksi) yang memberi XP, supaya XP tidak bisa "digiling" dengan upload berulang. */
 const DAILY_XP_DOCS = 5;
@@ -48,20 +34,43 @@ export async function awardXpOnce(collection: Collection, docId: unknown, userId
   return true;
 }
 
-/** Tambah XP, perbarui streak harian, dan catat aktivitas hari ini. */
+/**
+ * Tambah XP, perbarui streak harian, dan catat aktivitas hari ini. Satu update atomik (pipeline, lewat driver) supaya
+ * dua pemberian XP yang bersamaan (mis. bab selesai + "Jelaskan" dinilai) tidak saling menimpa.
+ */
 export async function awardXp(userId: string, amount: number) {
-  const user = await User.findById(userId);
-  if (!user) return;
   const today = todayWIB();
-  if (user.lastActiveDate !== today) {
-    user.streak = user.lastActiveDate === todayWIB(1) ? user.streak + 1 : 1;
-    user.lastActiveDate = today;
-    user.dailyXp = 0;
-  }
-  user.xp += amount;
-  user.dailyXp += amount;
-  await user.save();
+  const sameDay = { $eq: ["$lastActiveDate", today] };
+  const res = await User.collection.updateOne({ _id: new Types.ObjectId(userId) }, [
+    {
+      // Semua ekspresi dihitung dari dokumen sebelum diubah (lastActiveDate lama)
+      $set: {
+        streak: {
+          $cond: [sameDay, { $ifNull: ["$streak", 0] }, { $cond: [{ $eq: ["$lastActiveDate", todayWIB(1)] }, { $add: [{ $ifNull: ["$streak", 0] }, 1] }, 1] }],
+        },
+        dailyXp: { $cond: [sameDay, { $add: [{ $ifNull: ["$dailyXp", 0] }, amount] }, amount] },
+        xp: { $add: [{ $ifNull: ["$xp", 0] }, amount] },
+        lastActiveDate: today,
+      },
+    },
+  ]);
+  if (!res.matchedCount) return;
   await Activity.updateOne({ userId: new Types.ObjectId(userId), date: today }, { $inc: { xp: amount } }, { upsert: true });
+}
+
+/** Pengguna yang tampil di Leaderboard: sudah onboarding, tidak diblokir/disembunyikan, dan tidak memilih keluar. */
+export const BOARD_USERS = { onboarded: true, ...ON_BOARD };
+
+/**
+ * Peringkat XP total dengan aturan yang sama seperti Leaderboard (dipakai Dashboard & Profil supaya angkanya sama).
+ * `rank` kosong bila belum punya XP; `total` = jumlah mahasiswa di papan yang sudah punya XP.
+ */
+export async function xpRank(xp: number) {
+  const [ahead, total] = await Promise.all([
+    xp > 0 ? User.countDocuments({ ...BOARD_USERS, xp: { $gt: xp } }) : 0,
+    User.countDocuments({ ...BOARD_USERS, xp: { $gt: 0 } }),
+  ]);
+  return { rank: xp > 0 ? ahead + 1 : undefined, total };
 }
 
 /** Rekor streak (hari berturut-turut terpanjang) dari daftar tanggal aktif YYYY-MM-DD. */

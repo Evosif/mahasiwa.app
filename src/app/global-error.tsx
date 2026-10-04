@@ -17,7 +17,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
   return (
     <html lang="id" suppressHydrationWarning>
       <head>
-        <title>Terjadi kesalahan · mahasiswa.app</title>
+        <title>Terjadi kesalahan · Mahasiswa.app</title>
       </head>
       <body className="grid min-h-dvh place-items-center px-6 text-center font-sans">
         <div className="max-w-md">

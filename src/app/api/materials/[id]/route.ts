@@ -6,6 +6,7 @@ import { awardXp, XP } from "@/lib/xp";
 import { track } from "@/lib/track";
 import { ensureCourse } from "@/lib/courses";
 import { isReadable, splitChapters } from "@/lib/chapters";
+import { STALE_MS, STALLED_ERROR, publicProcessError } from "@/lib/study";
 import { Material } from "@/models/Material";
 import { Chunk } from "@/models/Chunk";
 import { Flashcard } from "@/models/Flashcard";
@@ -15,9 +16,14 @@ import { MindMap } from "@/models/MindMap";
 import { TermInsight } from "@/models/TermInsight";
 
 export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
-  const m = await Material.findOne({ _id: id, userId: session.userId }).select("status error title progress").lean();
+  const m = await Material.findOne({ _id: id, userId: session.userId }).select("status error title progress updatedAt").lean();
   if (!m) return jsonError("Materi tidak ditemukan", 404);
-  return NextResponse.json({ status: m.status, error: m.error, title: m.title, progress: m.status === "processing" ? m.progress : undefined });
+  // Proses latar hilang (server dimulai ulang): tandai gagal supaya pengguna bisa "Coba lagi", bukan menunggu selamanya
+  if (m.status === "processing" && m.updatedAt && Date.now() - new Date(m.updatedAt).getTime() > STALE_MS) {
+    await Material.updateOne({ _id: id, status: "processing" }, { $set: { status: "error", error: STALLED_ERROR }, $unset: { progress: 1 } });
+    return NextResponse.json({ status: "error", error: STALLED_ERROR, title: m.title });
+  }
+  return NextResponse.json({ status: m.status, error: m.status === "error" ? publicProcessError(m.error) : undefined, title: m.title, progress: m.status === "processing" ? m.progress : undefined });
 });
 
 export const PATCH = withAuth<{ id: string }>(async (req, session, { id }) => {
