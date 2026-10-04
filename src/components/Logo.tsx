@@ -20,12 +20,13 @@ export function LogoMark({ className, variant = "auto" }: { className?: string; 
  * Logo = kepala maskot + tulisan "mahasiswa.app". Tulisannya teks HTML berfont Quicksand (font judul), BUKAN bagian
  * SVG: SVG lewat <img> tidak bisa memakai font web, sehingga dulu jatuh ke Arial Bold yang kaku.
  * Ukuran disetel pemilik di header landing: 17,5px (15,75px "kecil", 20px & 23px "kebesaran").
+ * `inverse` = di atas latar oranye (penutup landing page): tulisan putih + kepala versi latar gelap.
  */
-export function Logo({ href = "/", className }: { href?: string; className?: string }) {
+export function Logo({ href = "/", className, inverse }: { href?: string; className?: string; inverse?: boolean }) {
   return (
     <Link href={href} aria-label="mahasiswa.app" className={cn("inline-flex items-center gap-2", className)}>
-      <LogoMark className="size-8" />
-      <span className="font-display text-[17.5px] font-semibold leading-none tracking-[-0.01em] text-ink">
+      <LogoMark className="size-8" variant={inverse ? "dark" : "auto"} />
+      <span className={cn("font-display text-[17.5px] font-semibold leading-none tracking-[-0.01em]", inverse ? "text-on-primary" : "text-ink")}>
         mahasiswa.app
       </span>
     </Link>

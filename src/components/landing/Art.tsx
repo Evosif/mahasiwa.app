@@ -408,3 +408,112 @@ export function FormatBadge({ kind, className }: { kind: FormatKind; className?:
     </svg>
   );
 }
+
+/* ---------- Penutup: cekungan di tepi atas blok oranye (meniru bentuk penutup Duolingo) ---------- */
+
+// Tepi atas blok oranye BUKAN bukit, melainkan cekungan: rata di kiri-kanan, lalu melengkung turun di tengah seperti
+// mangkuk (dua tingkat: landasan lalu dasar). Maskot berdiri di dalam cekungan, benda-benda aplikasi melayang di
+// sekitarnya dan sebagian menimpa tepi oranye. Satu adegan berskala tetap (tidak direntangkan): satuan = px pada skala
+// 1, tengah x = 0, kanvas 3000 × 420, tepi bawah menyatu dengan blok kaki halaman.
+// Riwayat (lima versi BUKIT ditolak sebelum pemilik menemukan sebabnya: "yang kurang adalah bukit, coba lihat Duolingo
+// dia bagus"): lengkung polos, bukit tipis, bukit tinggi, bukit datar + benda bertumpuk, bukit + benda berjajar.
+// Jangan kembali ke bentuk cembung (bukit/gundukan).
+const BASIN =
+  "M-1500 110H-470C-410 110-368 126-332 168C-294 212-262 256-200 264C-150 270-120 284-84 312C-54 335-30 346 0 346C30 346 54 335 84 312C120 284 150 270 200 264C262 256 294 212 332 168C368 126 410 110 470 110H1500V420H-1500Z";
+
+/** Benda melayang: (x, y) = titik tengahnya, w × h = kotak gambarnya sebelum diskalakan k, rot = miring (derajat). */
+function Float({ x, y, k = 1, w, h, rot = 0, className, children }: { x: number; y: number; k?: number; w: number; h: number; rot?: number; className?: string; children: React.ReactNode }) {
+  return (
+    <g className={className} transform={`translate(${x} ${y}) rotate(${rot}) scale(${k}) translate(${-w / 2} ${-h / 2})`}>
+      {children}
+    </g>
+  );
+}
+
+/**
+ * Peralihan dari halaman ke blok kaki halaman oranye. Bendanya hal yang dikenali mahasiswa dari aplikasi ini, sama dengan
+ * ilustrasi bagian lain: lembar PDF, slide, buku catatan (materi & catatan, kiri) lalu papan mind map, sepasang kartu,
+ * lembar nilai A+ bermedali (hasil belajar, kanan). Lencana centang & api streak ditolak pemilik ("gak relevan"); jangan
+ * memakai simbol lepas seperti itu. HP hanya menampilkan yang dekat maskot (dua benda terluar disembunyikan).
+ */
+export function ClosingScene() {
+  return (
+    // --s = skala seluruh adegan per lebar layar
+    <div aria-hidden className="relative select-none [--s:0.6] sm:[--s:0.8] lg:[--s:1]">
+      <svg viewBox="-1500 0 3000 420" preserveAspectRatio="xMidYMax slice" fill="none" className="block h-[calc(420px*var(--s))] w-full">
+        <path d={BASIN} className="fill-[var(--primary-solid)]" />
+
+        {/* Kiri (materi & catatan): lembar PDF menimpa bahu cekungan, buku catatan di landasan, slide kuning melayang */}
+        <Float className="max-sm:hidden" x={-330} y={152} k={1.42} w={84} h={100} rot={-6}>
+          <PdfPage small x={10} y={8} rot={-9} />
+        </Float>
+        <Float x={-206} y={214} k={1.2} w={86} h={102}>
+          <g transform="rotate(-6 44 54)">
+            <rect x="14" y="20" width="62" height="80" rx="8" fill="#1D4ED8" />
+            <path fill="#F97316" d="M56 6h10v30l-5-5.5-5 5.5Z" />
+            <rect x="14" y="14" width="62" height="80" rx="8" fill="#3B82F6" />
+            <path fill="#2563EB" d="M22 14h5v80h-5a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z" />
+            <path fill="#EA580C" d="M56 14h10v14l-5-5.5-5 5.5Z" />
+            {[0, 1, 2, 3].map((i) => (
+              <rect key={i} x="8" y={25 + i * 17} width="13" height="5.5" rx="2.75" fill="#E2E8F0" />
+            ))}
+            <rect x="33" y="40" width="35" height="26" rx="6" fill="#fff" />
+            <Bar x={38.5} y={46.5} w={24} h={4.5} fill="#FB923C" />
+            <Bar x={38.5} y={55} w={16} h={4.5} />
+          </g>
+        </Float>
+        <Float x={-214} y={76} k={1.12} w={108} h={84} rot={-9}>
+          <Tile x={6} y={6} w={96} h={68} r={10} fill="#FDE68A" edge="#EAB308" line="none">
+            <Bar x={11} y={12} w={44} h={8} fill="#fff" opacity={0.9} />
+            <Bar x={11} y={29} w={32} h={5.5} fill="#fff" opacity={0.65} />
+            <Bar x={11} y={41} w={26} h={5.5} fill="#fff" opacity={0.65} />
+            <circle cx="72" cy="42" r="14" fill="#FB923C" />
+            <path fill="#fff" fillOpacity=".85" d="M72 42V28a14 14 0 0 1 13.3 18.3Z" />
+          </Tile>
+        </Float>
+
+        {/* Kanan (hasil belajar): papan mind map melayang, sepasang kartu di landasan, lembar A+ bermedali menimpa bahu */}
+        <Float x={214} y={76} k={1.1} w={112} h={92} rot={8}>
+          <Tile x={6} y={6} w={100} h={76} r={10}>
+            <path stroke="#3B82F6" strokeWidth="2.6" strokeLinecap="round" d="M40 38C50 38 48 18 58 18" />
+            <path stroke="#22C55E" strokeWidth="2.6" strokeLinecap="round" d="M40 38h18" />
+            <path stroke="#EAB308" strokeWidth="2.6" strokeLinecap="round" d="M40 38C50 38 48 58 58 58" />
+            <MapNode x={58} y={11} w={32} h={14} fill="#60A5FA" edge="#3B82F6" />
+            <MapNode x={58} y={31} w={32} h={14} fill="#4ADE80" edge="#22C55E" />
+            <MapNode x={58} y={51} w={32} h={14} fill="#FACC15" edge="#EAB308" />
+            <MapNode x={9} y={29} w={32} h={18} fill="#F97316" edge="#C2410C" />
+          </Tile>
+        </Float>
+        <Float x={210} y={214} k={1.16} w={100} h={100}>
+          <Tile x={8} y={14} w={50} h={66} r={9} rot={-14} fill="#FDE68A" edge="#EAB308" line="none">
+            <Bar x={9} y={12} w={32} h={5} fill="#fff" opacity={0.8} />
+            <Bar x={9} y={22} w={22} h={5} fill="#fff" opacity={0.8} />
+          </Tile>
+          <Tile x={40} y={22} w={50} h={66} r={9} rot={7} fill="#BFDBFE" edge="#60A5FA" line="none">
+            <text x="25" y="45" textAnchor="middle" fill="#3B82F6" fontSize="30" fontWeight="700" className="font-display">
+              ?
+            </text>
+          </Tile>
+        </Float>
+        <Float className="max-sm:hidden" x={338} y={150} k={1.3} w={104} h={106} rot={4}>
+          <Tile x={14} y={8} w={68} h={84} r={9} rot={8}>
+            <Bar x={11} y={12} w={30} h={5} />
+            <Bar x={11} y={22} w={46} h={5} />
+            <text x="30" y="62" textAnchor="middle" fill="#EA580C" fontSize="30" fontWeight="700" className="font-display">
+              A+
+            </text>
+          </Tile>
+          <path fill="#3B82F6" d="M77 80l-6 20 8-5 5 7 5-20Z" />
+          <path fill="#60A5FA" d="M90 80l6 20-8-5-5 7-5-20Z" />
+          <circle cx="83.5" cy="78" r="14" fill="#EAB308" />
+          <circle cx="83.5" cy="75" r="14" fill="#FACC15" />
+          <circle cx="83.5" cy="75" r="7.5" fill="#FDE68A" />
+        </Float>
+      </svg>
+      {/* Maskot berdiri di dalam cekungan: kaki (87% tinggi gambarnya) di y = 310 → 420 − 310 − 13% × 230 ≈ 80 */}
+      <div className="absolute bottom-[calc(80px*var(--s))] left-1/2 w-[calc(230px*var(--s))] -translate-x-1/2">
+        <Mascot pose="greet" size="fill" />
+      </div>
+    </div>
+  );
+}

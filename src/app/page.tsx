@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Mail, MapPin } from "lucide-react";
+import { ChevronDown, Mail, MapPin } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_EMAIL, siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
-import { Mascot } from "@/components/Mascot";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { Art, FormatBadge, type ArtName, type FormatKind } from "@/components/landing/Art";
+import { Art, ClosingScene, FormatBadge, type ArtName, type FormatKind } from "@/components/landing/Art";
 import { LandingNav } from "@/components/landing/LandingNav";
 
 export const metadata: Metadata = {
@@ -83,10 +82,10 @@ function Feature({ id, title, desc, note, art, flip }: { id?: string; title: str
   );
 }
 
-// Kaki halaman: judul kolom kapital kecil, tautan abu yang jadi oranye saat disorot
-const footHead = "text-[13px] font-semibold uppercase tracking-[0.06em] text-ink";
+// Kaki halaman (di dalam blok penutup oranye, teks putih): judul kolom kapital kecil, tautan bergaris bawah saat disorot
+const footHead = "text-[13px] font-bold uppercase tracking-[0.06em]";
 const footList = "mt-4 space-y-2.5 text-[14px]";
-const footLink = "text-muted transition-colors hover:text-primary";
+const footLink = "underline-offset-4 hover:underline";
 
 /** Ikon Instagram (lucide tidak lagi menyediakan ikon merek). */
 function InstagramIcon({ className }: { className?: string }) {
@@ -101,8 +100,11 @@ function InstagramIcon({ className }: { className?: string }) {
 
 export default async function Home() {
   const session = await getSession();
-  const cta = session ? "/dashboard" : "/register"; // daftar dulu (Google/email), kenalan sesudahnya; /onboarding khusus link Instagram
-  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar — Gratis";
+  // Halaman sama persis untuk yang sudah & belum masuk (permintaan pemilik): versi belum masuk (DUA tombol di hero) jadi
+  // patokan, yang beda hanya tombol di header dan TUJUAN tombol. Belum masuk → daftar dulu (Google/email), kenalan
+  // sesudahnya; /onboarding khusus link Instagram
+  const cta = session ? "/dashboard" : "/register";
+  const ctaLabel = "Mulai Belajar — Gratis";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -142,7 +144,8 @@ export default async function Home() {
 
       <LandingNav signedIn={!!session} />
 
-      {/* Hero gaya Duolingo: ilustrasi di kiri, di kanan judul di tengah + dua tombol bertumpuk sama lebar. Di desktop
+      {/* Hero gaya Duolingo: ilustrasi di kiri, di kanan judul di tengah + dua tombol bertumpuk sama lebar, tampil juga
+          saat sudah masuk (JANGAN dijadikan satu tombol: pemilik marah saat "Saya sudah punya akun" dibuang). Di desktop
           tingginya = sisa layar pertama (header 82px + pita format ±70px), jadi pita format tepat di tepi bawah layar.
           Judul sengaja sedang (34px): versi kiri-kanan berjudul 42–54px ditolak "kebesaran, kaya PPT" (backup/landing-v5/);
           hero di tengah dengan tiruan tampilan aplikasi ditolak "sangat jelek di desktop" (backup/landing-v6/) */}
@@ -162,14 +165,13 @@ export default async function Home() {
             </span>
           </p>
           <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "160ms" }}>
-            <Link href={cta} className="btn-3d group inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3 text-base font-semibold text-on-primary transition hover:brightness-105">
-              {ctaLabel} <ArrowRight className="size-[18px] transition-transform group-hover:translate-x-1" />
+            {/* Tanpa ikon panah, sama seperti tombol header & penutup (pemilik: tombol ber-"->" "aneh banget") */}
+            <Link href={cta} className="btn-3d inline-flex items-center justify-center rounded-2xl bg-primary px-6 py-3 text-base font-semibold text-on-primary transition hover:brightness-105">
+              {ctaLabel}
             </Link>
-            {!session && (
-              <Link href="/login" className="btn-3d-line inline-flex items-center justify-center rounded-2xl border-2 border-line bg-card px-5 py-3 text-base font-semibold transition-colors hover:border-primary/50">
-                Saya sudah punya akun
-              </Link>
-            )}
+            <Link href={session ? "/dashboard" : "/login"} className="btn-3d-line inline-flex items-center justify-center rounded-2xl border-2 border-line bg-card px-5 py-3 text-base font-semibold transition-colors hover:border-primary/50">
+              Saya sudah punya akun
+            </Link>
           </div>
         </div>
       </section>
@@ -203,16 +205,16 @@ export default async function Home() {
           id="cara-kerja"
           art="notes"
           title="Upload materi, langsung jadi catatan"
-          desc="Slide, PDF, foto catatan, atau video YouTube disusun AI jadi catatan per bab. Istilah dijelaskan dulu, lalu contoh nyata dengan bahasa yang lugas. Biasanya selesai dalam 1–2 menit."
+          desc="AI membagi materimu jadi beberapa bab. Tiap bab menjelaskan istilahnya dulu, lalu memberi contoh nyata dengan bahasa yang lugas. Biasanya selesai dalam 1–2 menit."
         />
         <Feature
           flip
+          id="fitur"
           art="active"
           title="Belajar aktif, bukan cuma baca ulang"
           desc="Membaca berkali-kali jarang membuat paham. Di sini kamu menjawab kuis, mengulang lewat flashcard, dan menjelaskan materi dengan kata-katamu sendiri sampai benar-benar mengerti."
         />
         <Feature
-          id="fitur"
           art="many"
           title="Satu materi, banyak cara belajar"
           desc="Lihat gambaran besarnya lewat mind map, tanya AI saat ada yang membingungkan, lalu baca ringkasan kilat sebelum ujian. Semuanya dibuat dari materimu sendiri."
@@ -222,7 +224,7 @@ export default async function Home() {
           id="ujian"
           art="exam"
           title="Siap UTS & UAS"
-          desc="Unggah soal ujian tahun lalu. AI membaca polanya, lalu menyusun prediksi soal lengkap dengan kunci jawaban untuk kamu latih sebelum hari ujian."
+          desc="Upload soal ujian tahun lalu. AI membaca polanya, lalu menyusun prediksi soal lengkap dengan kunci jawaban untuk kamu latih sebelum hari ujian."
           note="Prediksi dibuat dari pola soal dan materimu, bukan bocoran soal."
         />
         <Feature
@@ -265,38 +267,37 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* CTA akhir */}
-      <section className="px-5 pb-16 sm:pb-24">
-        <div data-reveal className="mx-auto max-w-5xl overflow-hidden rounded-[32px] bg-primary-soft px-6 py-10 sm:px-12 sm:py-12">
-          <div className="grid items-center gap-6 md:grid-cols-[1fr_auto] md:gap-10">
-            <div className="text-center md:text-left">
-              <h2 className="text-balance text-[28px] font-bold leading-tight text-primary sm:text-[36px]">Mulai dari satu materi hari ini.</h2>
-              <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted md:max-w-lg">
-                Upload materi yang paling bikin pusing. Catatan, kuis, dan flashcard-nya siap dalam hitungan menit.
-              </p>
-              <Link href={cta} className="btn-3d group mt-7 inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-4 text-lg font-semibold text-on-primary transition hover:brightness-105">
-                {session ? "Buka Dashboard" : "Mulai Gratis Sekarang"} <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
-              </Link>
-              {!session && <p className="mt-3 text-sm text-muted">Gratis · Tanpa kartu kredit · Hapus akun kapan saja</p>}
-            </div>
-            <Mascot pose="greet" size="xl" className="order-first mx-auto md:order-last md:mx-0" />
-          </div>
+      {/* Penutup meniru bentuk Duolingo: ajakan terakhir di atas latar halaman (judul & tombol oranye), lalu adegan cekungan
+          (ClosingScene: maskot + benda aplikasi di dalam lekukan tepi atas blok oranye), lalu kaki halaman di blok oranye.
+          Oranye = --primary-solid di kedua tema (label putih ±5:1). Blok kaki halaman `relative` + -mt-0.5 supaya MENIMPA
+          2px tepi bawah gambar: sambungannya tidak pernah terlihat sebagai garis (pernah terjadi di layar berskala 125%). */}
+      <section className="px-5 text-center">
+        <div data-reveal className="mx-auto max-w-2xl">
+          <h2 className="text-balance text-[28px] font-bold leading-tight text-primary sm:text-[36px] xl:text-[42px]">Mulai dari satu materi hari ini.</h2>
+          <p className="mx-auto mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">
+            Upload materi yang paling bikin pusing. Catatan, kuis, dan flashcard-nya siap dalam hitungan menit.
+          </p>
+          {/* Tanpa ikon panah dan tanpa baris "Gratis · Tanpa kartu kredit…" di bawahnya (dibuang atas permintaan pemilik) */}
+          <Link href={cta} className="btn-3d mt-7 inline-flex items-center rounded-2xl bg-primary px-8 py-4 text-lg font-semibold text-on-primary transition hover:brightness-105">
+            Mulai Gratis Sekarang
+          </Link>
         </div>
       </section>
-
-      {/* Selebar bilah nav paling atas (max-w-[110rem], lg:px-16) supaya logo footer sejajar logo nav; 4 kolom sama lebar,
-          latar sama dengan halaman. HP: Produk & Legal berdampingan */}
+      <ClosingScene />
+      <div className="relative -mt-0.5 bg-primary text-on-primary [&_:focus-visible]:outline-on-primary">
+      {/* Selebar bilah nav paling atas (max-w-[110rem], lg:px-16) supaya logo footer sejajar logo nav; 4 kolom sama lebar.
+          HP: Produk & Legal berdampingan */}
       <footer>
-        <div className="mx-auto max-w-[110rem] px-5 pb-8 pt-4 sm:pt-6 lg:px-16">
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
+        <div className="mx-auto max-w-[110rem] px-5 pb-8 lg:px-16">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 pt-6 sm:pt-8 lg:grid-cols-4">
             <div className="col-span-2 lg:col-span-1">
-              <Logo />
-              <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-muted">Teman belajar AI untuk mahasiswa Indonesia.</p>
+              <Logo inverse />
+              <p className="mt-3 max-w-xs text-[14px] leading-relaxed">Teman belajar AI untuk mahasiswa Indonesia.</p>
               <a
                 href={INSTAGRAM.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-2 rounded-full border-2 border-line bg-card px-3.5 py-1.5 text-sm font-semibold transition-colors hover:border-primary/50 hover:text-primary"
+                className="mt-5 inline-flex items-center gap-2 rounded-full border-2 border-on-primary/45 px-3.5 py-1.5 text-sm font-semibold transition-colors hover:bg-on-primary/15"
               >
                 <InstagramIcon className="size-[18px]" />
                 <span className="sr-only">Instagram</span>
@@ -330,7 +331,7 @@ export default async function Home() {
                   </a>
                 </li>
                 {/* Dua baris seperti alamat (kota / provinsi) supaya tidak terlipat sembarangan di kolom sempit */}
-                <li className="flex items-start gap-2.5 text-muted">
+                <li className="flex items-start gap-2.5">
                   <MapPin className="mt-[3px] size-4 shrink-0" strokeWidth={1.8} />
                   <span>
                     {LOCATION.city},
@@ -341,11 +342,12 @@ export default async function Home() {
               </ul>
             </div>
           </div>
-          <p className="mt-12 border-t border-line pt-6 text-center text-[13.5px] text-muted">
+          <p className="mt-12 border-t border-on-primary/25 pt-6 text-center text-[13.5px]">
             © {new Date().getFullYear()} mahasiswa.app. Seluruh hak cipta dilindungi.
           </p>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

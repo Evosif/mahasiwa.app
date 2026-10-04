@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Logo } from "@/components/Logo";
@@ -24,7 +23,7 @@ const scrolled = () => window.scrollY > 12;
 // Tinggi 38px + alas 3D 3px; mb-[3px] membuat tombol beserta alasnya tepat di tengah kapsul. after: memperluas area
 // sentuh jadi 44px tanpa membesarkan tampilan.
 const btn =
-  "relative mb-[3px] h-[38px] items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition after:absolute after:-inset-[3px] after:rounded-full";
+  "relative mb-[3px] h-[38px] items-center justify-center rounded-full text-[14px] font-semibold transition after:absolute after:-inset-[3px] after:rounded-full";
 const primaryBtn = cn(btn, "btn-3d inline-flex bg-primary text-on-primary hover:brightness-105");
 
 /**
@@ -71,21 +70,15 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
         </nav>
 
         <div className="flex flex-1 items-center justify-end gap-2">
-          {/* HP: mulai 360px (logo + tema + "Masuk" muat); tombol "Dashboard →" lebih panjang, jadi baru mulai 400px */}
+          {/* HP: mulai 360px (logo + tema + "Masuk" muat); tombol "Dashboard" lebih panjang, jadi baru mulai 400px */}
           <div className={signedIn ? "hidden min-[400px]:block" : "hidden min-[360px]:block"}>
             <ThemeToggle className="size-10 rounded-full text-muted transition-colors hover:bg-raised hover:text-ink" />
           </div>
-          {/* Satu tombol saja seperti pelajarin.ai; daftar lewat tombol besar di hero (halaman Masuk juga punya Google & tautan Daftar) */}
-          {signedIn ? (
-            <Link href="/dashboard" className={cn(primaryBtn, "pl-[18px] pr-3.5")}>
-              Dashboard
-              <ArrowRight className="size-4" strokeWidth={2.2} />
-            </Link>
-          ) : (
-            <Link href="/login" className={cn(primaryBtn, "px-5")}>
-              Masuk
-            </Link>
-          )}
+          {/* Satu tombol saja seperti pelajarin.ai; daftar lewat tombol besar di hero (halaman Masuk juga punya Google & tautan Daftar).
+              Tanpa ikon panah: "Dashboard →" dinilai pemilik "aneh banget"; tombol landing hanya berisi teks */}
+          <Link href={signedIn ? "/dashboard" : "/login"} className={cn(primaryBtn, "px-5")}>
+            {signedIn ? "Dashboard" : "Masuk"}
+          </Link>
         </div>
       </div>
     </header>
