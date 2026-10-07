@@ -78,7 +78,8 @@ catatan AI lintas jurusan).
 3. **Env wajib:** `AUTH_SECRET` (≥32 karakter acak), `APP_URL` (https), `NOUS_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`;
    disarankan `RESEND_API_KEY` + `EMAIL_FROM` dan `CONTACT_EMAIL`.
 4. **Build & jalan:** `npm ci && npm run build && npm start` di belakang HTTPS (reverse proxy seperti Caddy/Nginx; header
-   `X-Forwarded-For`/`Host` diteruskan). Batas unggah 100 MB per file: naikkan juga batas body di reverse proxy.
+   `X-Forwarded-For`/`Host` diteruskan). Batas unggah 100 MB per file (maks. 5 file per materi = 500 MB):
+   naikkan juga batas body di reverse proxy (mis. `client_max_body_size 512m;` di Nginx).
 5. **Setelah online:** buka `/admin` dengan akun admin (`ADMIN_EMAILS` di `src/lib/admin.ts`), tandai akun uji sebagai "akun uji",
    dan cek halaman `/privasi`, `/ketentuan`, `/lupa-sandi`, serta pratinjau tautan di WhatsApp.
 

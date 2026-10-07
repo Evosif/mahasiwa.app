@@ -393,7 +393,7 @@ Nilai 60 ke atas memberi XP (sekali per bab). Bagian yang perlu diluruskan bisa 
 - **Laptop**: klik **Timer Fokus** di bagian bawah sidebar.
 - **HP/tablet**: buka menu **☰**, lalu pilih **Timer Fokus**.
 
-Pilih durasi: **25/5**, **50/10**, atau **90/15** menit, atau atur sendiri. Klik **Mulai**, lalu belajar seperti biasa. Hitung mundurnya terus tampil di sidebar (di HP, sebagai lingkaran kecil di tombol menu). Saat sesi selesai, panel timer terbuka lagi dan mengajakmu istirahat.
+Pilih durasi: **25/5**, **50/10**, atau **90/15** menit, atau atur sendiri. Durasi awalnya mengikuti jawabanmu di Kenalan tentang waktu belajar per hari — bebas diubah kapan pun di pengaturan timer. Klik **Mulai**, lalu belajar seperti biasa. Hitung mundurnya terus tampil di sidebar (di HP, sebagai lingkaran kecil di tombol menu). Saat sesi selesai, panel timer terbuka lagi dan mengajakmu istirahat.
 
 > Pengaturan timer disimpan di perangkat yang kamu pakai.`,
   },
@@ -505,7 +505,7 @@ Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut di
     category: "progres",
     title: "Cara mendapatkan XP",
     desc: "Aktivitas yang memberi XP, cara naik level, dan aturan supaya tetap adil.",
-    keywords: "xp poin level naik gelar hadiah",
+    keywords: "xp poin level naik",
     body: `| Aktivitas | XP |
 | --- | --- |
 | Materi baru selesai diproses | 10 |
@@ -523,9 +523,9 @@ Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut di
 - Flashcard yang belum jatuh tempo tidak memberi XP.
 
 ## Level
-Level naik makin lama makin butuh banyak XP: Level 2 di 50 XP, Level 3 di 200 XP, Level 4 di 450 XP, dan seterusnya. Tiap level sampai Level 20 punya gelar sendiri, dari **Mahasiswa Baru** sampai **Legenda Kampus**, dibagi ke 5 tahap: Mulai, Rutin, Paham, Unggul, dan Puncak. Setelah Level 20, levelmu tetap naik dengan gelar Legenda Kampus.
+Level naik makin lama makin butuh banyak XP: Level 2 di 50 XP, Level 3 di 200 XP, Level 4 di 450 XP, dan seterusnya. Level tidak berhenti di Level 20 — kamu tetap bisa terus naik.
 
-Lihat semua level, gelar berikutnya, dan XP yang dibutuhkan di halaman [Level](/level) (klik kartu Level di Dashboard).`,
+Level dan progres XP-mu terlihat di kartu Level di Dashboard.`,
   },
   {
     slug: "streak",
@@ -618,7 +618,7 @@ Perubahan preferensi berlaku untuk hasil AI berikutnya. Catatan yang sudah ada t
     keywords: "tema gelap terang dark mode ukuran huruf font teks animasi tampilan",
     body: `Buka bagian **Tampilan** di [Profil](/profil). Pengaturan ini disimpan **per perangkat**, jadi HP dan laptopmu bisa berbeda.
 
-- **Tema**: Otomatis (mengikuti HP/laptop), Terang, atau Gelap. Bisa juga lewat tombol **Mode Gelap/Terang** di sidebar.
+- **Tema**: Otomatis (mengikuti HP/laptop), Terang, atau Gelap. Bisa juga lewat tombol **Mode Gelap/Terang** di sidebar. Halaman depan selalu tampil terang.
 - **Ukuran teks bacaan**: perbesar bila mata cepat lelah saat membaca catatan.
 - **Lebar baris**: **Nyaman** (sekitar 70 huruf per baris, paling mudah diikuti mata) atau **Lebar**.
 - **Kurangi animasi**: mematikan semua gerakan dan transisi.`,

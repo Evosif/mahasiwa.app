@@ -93,12 +93,6 @@ function MapNode({ x, y, w, h, fill, edge }: { x: number; y: number; w: number; 
     </>
   );
 }
-/** Cabang peta (biru, hijau, kuning): posisi cabang dan daun-daunnya di dalam papan. */
-const MAP = [
-  { y: 24, fill: "#60A5FA", edge: "#3B82F6", light: "#BFDBFE", soft: "#93C5FD", leaves: [12, 42] },
-  { y: 100, fill: "#4ADE80", edge: "#22C55E", light: "#BBF7D0", soft: "#86EFAC", leaves: [103] },
-  { y: 176, fill: "#FACC15", edge: "#EAB308", light: "#FDE68A", soft: "#FCD34D", leaves: [164, 194] },
-];
 
 type Scene = {
   w: number;
@@ -111,7 +105,7 @@ type Scene = {
   front?: React.ReactNode;
 };
 
-export const ART = {
+const ART = {
   // Hero: maskot duduk membaca di tengah; kiri = materi yang diunggah (PDF, slide), kanan = hasilnya (kartu, soal)
   hero: {
     w: 480,
@@ -256,41 +250,6 @@ export const ART = {
     ),
   },
 
-  // Banyak cara belajar: papan mind map + panel tanya-jawab kecil, maskot mengangkat tangan mau bertanya
-  many: {
-    w: 440,
-    h: 360,
-    mascot: { pose: "raise", x: 8, y: 112, w: 236 },
-    back: (
-      <>
-        <Tile x={22} y={24} w={140} h={84} r={14} rot={-6}>
-          <rect x="54" y="12" width="74" height="22" rx="11" fill="#FFEDD5" />
-          <Bar x={64} y={19.5} w={54} fill="#FB923C" />
-          <circle cx="23" cy="57" r="10" fill="#FB923C" />
-          <circle cx="19.6" cy="55.6" r="1.7" fill="#1C263A" />
-          <circle cx="26.4" cy="55.6" r="1.7" fill="#1C263A" />
-          <Bar x={40} y={47} w={86} />
-          <Bar x={40} y={61} w={58} />
-        </Tile>
-        <Tile x={186} y={26} w={236} h={226} rot={3}>
-          {MAP.map((b) => (
-            <g key={b.y}>
-              <path stroke={b.edge} strokeWidth="3.5" strokeLinecap="round" d={`M80 113C100 113 92 ${b.y + 13} 112 ${b.y + 13}`} />
-              {b.leaves.map((ly) => (
-                <g key={ly}>
-                  <path stroke={b.soft} strokeWidth="2.5" strokeLinecap="round" d={`M170 ${b.y + 13}C179 ${b.y + 13} 177 ${ly + 10} 186 ${ly + 10}`} />
-                  <MapNode x={186} y={ly} w={38} h={20} fill={b.light} edge={b.soft} />
-                </g>
-              ))}
-              <MapNode x={112} y={b.y} w={58} h={26} fill={b.fill} edge={b.edge} />
-            </g>
-          ))}
-          <MapNode x={14} y={96} w={66} h={34} fill="#F97316" edge="#C2410C" />
-        </Tile>
-      </>
-    ),
-  },
-
   // Personal: tiga pilihan seperti saat kenalan (yang tengah terpilih), maskot mencatat di papan klip
   personal: {
     w: 440,
@@ -328,7 +287,7 @@ export function Art({ name, className }: { name: ArtName; className?: string }) 
   const s: Scene = ART[name];
   const layer = "absolute inset-0 size-full overflow-visible";
   return (
-    <div aria-hidden className={cn("relative mx-auto w-full select-none", className)} style={{ aspectRatio: `${s.w} / ${s.h}` }}>
+    <div aria-hidden className={cn("landing-art relative mx-auto w-full select-none", className)} style={{ aspectRatio: `${s.w} / ${s.h}` }}>
       {s.back && (
         <svg viewBox={`0 0 ${s.w} ${s.h}`} fill="none" className={layer}>
           {s.back}

@@ -479,6 +479,7 @@ function LinkForm({ editor, onClose }: { editor: Editor; onClose: () => void }) 
     >
       <input
         autoFocus
+        autoComplete="off"
         value={href}
         onChange={(e) => setHref(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
@@ -537,6 +538,7 @@ function MathDialog({ editor, edit, onClose }: { editor: Editor; edit: MathEdit;
       )}
       <textarea
         autoFocus
+        autoComplete="off"
         value={latex}
         onChange={(e) => setLatex(e.target.value)}
         onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && save()}

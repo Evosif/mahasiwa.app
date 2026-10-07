@@ -279,6 +279,7 @@ export function SelectionMenu({
               <input
                 autoFocus
                 type="url"
+                autoComplete="off"
                 value={href}
                 onChange={(e) => setHref(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && setMode("menu")}
@@ -321,6 +322,7 @@ export function SelectionMenu({
                 className="mt-2 flex items-center gap-1.5 rounded-full border-2 border-line bg-card py-1 pl-3.5 pr-1 focus-within:border-primary/60"
               >
                 <input
+                  autoComplete="off"
                   value={custom}
                   onChange={(e) => setCustom(e.target.value)}
                   maxLength={300}

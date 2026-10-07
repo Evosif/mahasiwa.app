@@ -141,6 +141,17 @@ export const AI_EVENTS: [string, string][] = [
   ["buat-soal", "Membuat soal ujian"],
 ];
 
+/** Fitur yang token AI-nya dicatat langsung dari respons penyedia (model AiUsage, lihat recordUsage di ai.ts).
+ *  Dipakai halaman /admin/konten untuk memantau biaya per fitur; chat (stream) berupa taksiran dari panjang teks. */
+export const AI_FEATURES: [string, string][] = [
+  ...AI_EVENTS,
+  ["buat-flashcard", "Membuat flashcard"],
+  ["kunci-soal", "Contoh jawaban prediksi"],
+  ["prediksi-ujian", "Prediksi dari soal ujian lama"],
+  ["perbaiki-deskripsi", "Memperbaiki deskripsi materi"],
+  ["lainnya", "Lainnya"],
+];
+
 /** Deret per hari (untuk grafik tren) dari peta tanggal → nilai. */
 export const series = (days: string[], map: Map<string, number>) => days.map((d) => map.get(d) ?? 0);
 

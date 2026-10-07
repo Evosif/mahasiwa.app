@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db": "node scripts/start-db.mjs",
     "setup:db": "node scripts/setup-db.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@tiptap/extension-code-block-lowlight": "^3.31.3",
@@ -57,6 +58,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

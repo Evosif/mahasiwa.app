@@ -22,10 +22,11 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           {/* Tiap kategori: judul di kiri, daftar artikel polos di kanan (HP: bertumpuk) */}
           {HELP_CATEGORIES.map((c) => (
-            <section key={c.id} id={c.id} aria-labelledby={`judul-${c.id}`} className="scroll-mt-24 border-t border-line py-10 first:border-t-0 sm:py-12">
+            <section key={c.id} id={c.id} aria-labelledby={`judul-${c.id}`} className="scroll-mt-28 border-t border-line py-10 first:border-t-0 sm:py-12">
               <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
                 <div data-reveal>
-                  <div className="lg:sticky lg:top-24">
+                  {/* top-28: kapsul header berakhir di 90px dari tepi atas */}
+                  <div className="lg:sticky lg:top-28">
                     <h2 id={`judul-${c.id}`} className="text-[22px] font-bold sm:text-2xl">
                       {c.title}
                     </h2>

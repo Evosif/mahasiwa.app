@@ -18,6 +18,7 @@ import { SEGMENTS, lifecycle } from "@/lib/admin-segments";
 import { duration } from "@/lib/usage";
 import { Visit } from "@/models/Visit";
 import { AdminHeader, Empty, Pager, Pill, Section, Segmented, Table } from "../ui";
+import { LineInput } from "@/components/LineInput";
 import { LinkSelect } from "../LinkSelect";
 
 export const metadata = { title: "Admin · Pengguna" };
@@ -97,13 +98,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             {sort !== "baru" && <input type="hidden" name="urut" value={sort} />}
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <input
+              <LineInput
                 name="q"
-                type="search"
                 defaultValue={q}
                 placeholder="Cari nama, email, atau kampus"
                 aria-label="Cari pengguna"
-                className="h-11 w-full rounded-2xl border-2 border-line bg-paper/60 pl-11 pr-3 text-[16px] outline-none transition-colors focus:border-primary sm:text-sm"
+                enterKeyHint="search"
+                submitOnEnter
+                className="h-11 leading-11 w-full rounded-2xl border-2 border-line bg-paper/60 pl-11 pr-3 text-[16px] outline-none transition-colors focus:border-primary sm:text-sm"
               />
             </div>
             <button type="submit" className="btn-3d shrink-0 rounded-2xl bg-primary px-5 text-sm font-semibold text-on-primary">Cari</button>

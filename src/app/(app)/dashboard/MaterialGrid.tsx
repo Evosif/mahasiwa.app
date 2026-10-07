@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon, LayoutGrid, List, Loader2, Search, Type, X } from "lucide-react";
 import { EmptyState } from "@/components/ui";
+import { LineInput } from "@/components/LineInput";
 import { Dropdown } from "@/components/Dropdown";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { SampleMaterialButton } from "@/components/SampleMaterialButton";
@@ -57,7 +58,7 @@ export function MaterialGrid({ items }: { items: MaterialCard[] }) {
       <div className="fade-up mb-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap" style={{ animationDelay: "200ms" }}>
         <div className="relative col-span-2 min-w-0 sm:min-w-60 sm:flex-1">
           <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-          <input
+          <LineInput
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -69,7 +70,7 @@ export function MaterialGrid({ items }: { items: MaterialCard[] }) {
             }}
             enterKeyHint="search"
             placeholder="Cari materi atau konsep…"
-            className={cn(control, "w-full pl-12", q && "pr-12")}
+            className={cn(control, "w-full leading-11 pl-12", q && "pr-12")}
           />
           {q && (
             <button

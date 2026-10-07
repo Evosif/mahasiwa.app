@@ -91,7 +91,7 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
               {user.hideFromBoard && <Pill tone="sun">Disembunyikan dari peringkat</Pill>}
               {adminAccount && <Pill tone="info">Admin</Pill>}
               {!adminAccount && user.internal && <Pill tone="info">Akun uji (tidak dihitung di analisa)</Pill>}
-              <Pill tone="muted">Level {lvl.level} · {lvl.title}</Pill>
+              <Pill tone="muted">Level {lvl.level}</Pill>
               {(campus || user.university) && <Pill tone="muted">{campus?.name ?? user.university}</Pill>}
               {!user.onboarded && <Pill tone="danger">Belum onboarding</Pill>}
             </div>

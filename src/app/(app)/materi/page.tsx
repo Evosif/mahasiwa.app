@@ -3,6 +3,7 @@ import { FileText, Loader2, Plus, TriangleAlert } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { LineInput } from "@/components/LineInput";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { Material } from "@/models/Material";
 
@@ -31,9 +32,11 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
       />
 
       <form className="mb-4 mt-8">
-        <input
+        <LineInput
           name="q"
           defaultValue={q}
+          enterKeyHint="search"
+          submitOnEnter
           placeholder="Cari materi…"
           className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[16px] sm:text-sm outline-none focus:border-primary sm:w-72"
         />

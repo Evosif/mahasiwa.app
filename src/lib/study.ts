@@ -14,6 +14,7 @@ import { QuizAttempt } from "@/models/Quiz";
 import { MindMap } from "@/models/MindMap";
 import { TermInsight } from "@/models/TermInsight";
 import { preferencesPrompt } from "./onboarding";
+import { STALLED_ERROR } from "./maintenance";
 import { chapterRange, noteSettingsPrompt, type NoteSettings } from "./note-settings";
 import { BRIEF_MAX, chapterTitle, demoteHeadings, isBrief, joinChapters, leadText, normalizeMath, plainText, splitChapters, type Chapter } from "./chapters";
 import { cleanTree, type MindNode } from "./mindmap";
@@ -77,7 +78,7 @@ async function summarizeLong(materialId: string, title: string, text: string) {
           role: "user",
           content: `Buat catatan poin-poin padat (bagian ${i + 1}/${segments.length}) dari materi "${title}". Pertahankan definisi, rumus, angka penting.\n\n${seg}`,
         },
-      ], { fast: true }),
+      ], { fast: true, feature: "unggah" }),
     );
   }
   return partials.join("\n\n");
@@ -149,7 +150,7 @@ async function setProgress(materialId: string, progress: string) {
  * masih "processing" tanpa kemajuan selama ini dianggap terhenti (sama dengan batas "macet" di /admin).
  */
 export const STALE_MS = 30 * 60_000;
-export const STALLED_ERROR = "Proses terhenti di tengah jalan. Klik Coba lagi.";
+export { STALLED_ERROR };
 
 /**
  * Pesan gagal proses untuk pengguna. `error` yang tersimpan adalah galat mentah (bisa memuat nama layanan/model AI),
@@ -189,6 +190,8 @@ async function writeChapter(o: {
   source: string;
   profile: string;
   current?: string;
+  /** Label fitur untuk pencatatan token AI (lihat recordUsage di ai.ts): "unggah" atau "revisi-bab". */
+  feature: string;
   /** Laporan pengguna ("Laporkan kesalahan") yang harus diperbaiki saat menulis ulang. */
   feedback?: string;
 }) {
@@ -207,7 +210,7 @@ ${o.source}`,
       },
     ],
     // Groq supaya cepat (permintaan pemilik), DeepSeek cadangan. Batas token longgar: catatan tidak dipotong.
-    { temperature: 0.5, maxTokens: 12000, fast: true },
+    { temperature: 0.5, maxTokens: 12000, fast: true, feature: o.feature },
   );
   return cleanNote(raw, o.title);
 }
@@ -249,7 +252,7 @@ Aturan: ${chapterRange(note.settings?.mode)} bab mengikuti alur logis materi (da
 MATERI:
 ${source}`,
       },
-    ], { fast: true, maxTokens: 6000 });
+    ], { fast: true, maxTokens: 6000, feature: "unggah" });
 
     const titles = outline.chapters.map((c) => chapterTitle(c.title) || "Bab");
     let done = 0;
@@ -265,6 +268,7 @@ ${source}`,
           others: titles.filter((_, j) => j !== i),
           source: await chapterSource(materialId, m.text, `${titles[i]} ${c.points.join(" ")}`),
           profile,
+          feature: "unggah",
         });
       } catch (err) {
         // Satu bab gagal tidak menggagalkan semuanya: pakai poin kerangka (bisa ditulis ulang dari halaman bab).
@@ -336,6 +340,7 @@ export async function rewriteChapter(materialId: string, userId: string, index: 
     profile: (await userProfilePrompt(userId)) + (await noteSettingsOf(materialId)).prompt,
     current: chapter.body,
     feedback,
+    feature: "revisi-bab",
   });
   // AI butuh beberapa detik: simpan ke ringkasan TERBARU supaya suntingan bab lain selama menunggu tidak hilang
   const saved = await saveChapterBody(materialId, userId, index, chapter.title, body);
@@ -375,7 +380,7 @@ CATATAN BAB (konteks):
 ${c.body.slice(0, 12_000)}`,
       },
     ],
-    { temperature: 0.4, maxTokens: 2500 },
+    { temperature: 0.4, maxTokens: 2500, feature: "ubah-seleksi" },
   );
   return cleanNote(raw, c.title);
 }
@@ -423,7 +428,7 @@ CATATAN BAB:
 ${notes}`,
       },
     ],
-    { temperature: 0.3, maxTokens: 7000, fast: true },
+    { temperature: 0.3, maxTokens: 7000, fast: true, feature: "ringkasan-kilat" },
   );
   const md = cleanMarkdown(out);
   await Material.collection.updateOne({ _id: raw._id }, { $set: { cheatSheet: { hash, md, at: new Date() } } });
@@ -487,7 +492,7 @@ export async function generateQuiz(
   const base = `dari catatan bab materi "${m?.title ?? ""}" di bawah, tingkat kesulitan "${o.difficulty}". Sebarkan soal ke semua bab yang diberikan dan isi "chapter" dengan NOMOR bab asal soal (angka setelah "Bab"). Soal menguji pemahaman (makna, sebab-akibat, penerapan), bukan sekadar hafalan kata. Semua jawaban harus bisa dipastikan dari catatan; periksa ulang kunci sebelum menulis JSON. Semua rumus, notasi, dan simbol matematika/logika/himpunan (mis. $A \\cap B$, $\\{1, 2, 3\\}$, $\\emptyset$, $\\frac{x}{y}$) WAJIB LaTeX di dalam $...$ di soal, opsi, dan pembahasan; jangan menulis perintah LaTeX tanpa $ dan jangan memakai simbol Unicode (∩, ∪, ∅, ∈) untuk notasi. Karena ini JSON, tiap backslash LaTeX ditulis ganda (\\\\cap, \\\\frac). Kode program, tag HTML/XML, atribut, nama berkas, dan perintah BUKAN rumus: tulis dalam backtick (mis. \`<head>\`, \`target="_blank"\`), jangan di dalam $...$ dan jangan diberi backslash.`;
   const tail = `\n\nCATATAN BAB:\n${notes}`;
   const toIndex = (c?: number) => (typeof c === "number" && Number.isInteger(c) && all[c - 1] ? c - 1 : undefined);
-  const opts = { think: true, fast: true };
+  const opts = { think: true, fast: true, feature: "buat-kuis" };
 
   if (o.type === "bs") {
     const { questions } = await chatJSON(
@@ -598,7 +603,9 @@ Format JSON: {"cards":[{"front":"...","back":"...","topic":"judul bab"}]}
 MATERI:
 ${ctx.text}`,
     },
-  ]);
+  ],
+  { feature: "buat-flashcard" },
+  );
   return cards.slice(0, count).map((c) => ({ front: c.front, back: c.back, topic: matchTopic(c.topic, chapters) }));
 }
 
@@ -662,7 +669,7 @@ ${c.body.slice(0, 24_000)}`,
           },
         ],
         // Groq (dengan penalaran) supaya peta cepat muncul; DeepSeek jadi cadangan
-        { temperature: 0.3, maxTokens: 3000, fast: true },
+        { temperature: 0.3, maxTokens: 3000, fast: true, feature: "mindmap" },
       );
       const tree = cleanTree({ label: c.title, note: leadText(c.body, 220), children });
       await MindMap.updateOne(
@@ -727,7 +734,7 @@ PENJELASAN MAHASISWA:
 ${text}`,
       },
     ],
-    { think: true, temperature: 0.2, maxTokens: 1500 },
+    { think: true, temperature: 0.2, maxTokens: 1500, feature: "jelaskan" },
   );
   return {
     ...out,
@@ -789,7 +796,7 @@ Format JSON: {"simple":"...","example":"...","why":"...","confusion":"..."}
 ${chapter ? `CATATAN BAB "${chapter.title}" (konteks):\n${chapter.body.slice(0, 8000)}` : ""}`,
       },
     ],
-    { temperature: 0.4, maxTokens: 1200 },
+    { temperature: 0.4, maxTokens: 1200, feature: "pahami-istilah" },
   );
   await TermInsight.updateOne({ materialId, userId, term: key }, { $set: data }, { upsert: true });
   return data;
@@ -845,7 +852,7 @@ ${notes}`,
       },
     ],
     // Groq dulu supaya cepat (permintaan pemilik), DeepSeek otomatis jadi cadangan bila Groq gagal
-    { temperature: 0.5, maxTokens: 2500, fast: true },
+    { temperature: 0.5, maxTokens: 2500, fast: true, feature: "buat-soal" },
   );
   return items;
 }
@@ -915,7 +922,7 @@ Tulis contoh jawaban bernilai A dalam Markdown, 150–250 kata: paragraf yang me
 ${chapter ? `\nCATATAN BAB "${chapter.title}":\n${chapter.body.slice(0, 12_000)}` : ""}`,
       },
     ],
-    { think: p.type === "menghitung", temperature: 0.4, maxTokens: 1500 },
+    { think: p.type === "menghitung", temperature: 0.4, maxTokens: 1500, feature: "kunci-soal" },
   );
   const answer = cleanMarkdown(raw);
   await Material.collection.updateOne(
@@ -973,7 +980,7 @@ Aturan penilaian:
 Format JSON: {"score":0,"summary":"...","covered":["..."],"missing":["..."],"tip":"..."}`,
       },
     ],
-    { think: p.type === "menghitung", temperature: 0.2, maxTokens: 1500 },
+    { think: p.type === "menghitung", temperature: 0.2, maxTokens: 1500, feature: "jawab-soal" },
   );
   return { ...out, score: Math.round(out.score), covered: out.covered.slice(0, 4), missing: out.missing.slice(0, 3) };
 }
@@ -1018,7 +1025,7 @@ Bab: ${chapters.map((c) => c.title).join("; ")}
 Pengantar lama: ${leadText(intro || chapters[0].body, 600)}`,
         },
       ],
-      { temperature: 0.3, maxTokens: 120 },
+      { temperature: 0.3, maxTokens: 120, feature: "perbaiki-deskripsi" },
     );
     const text = plainText(raw.split("\n").find((l) => l.trim()) ?? "").replace(/^(deskripsi\s*:\s*)/i, "").replace(/^["'“”\s]+|["'“”\s]+$/g, "");
     if (text.length < 10 || text.length > BRIEF_MAX + 40) return;
@@ -1046,7 +1053,7 @@ export async function chatTitle(message: string) {
         },
         { role: "user", content: message.slice(0, 2000) },
       ],
-      { temperature: 0.3, maxTokens: 40 },
+      { temperature: 0.3, maxTokens: 40, feature: "chat" },
     );
     return raw.split("\n")[0].replace(/^judul\s*:\s*/i, "").replace(/^["'“”*\s]+|["'“”*.\s]+$/g, "").slice(0, 60);
   } catch {
@@ -1127,7 +1134,7 @@ ${p.notes ? `\nCATATAN DARI MAHASISWA (kisi-kisi/pesan dosen, prioritaskan):\n${
 SOAL UJIAN LAMA:
 ${p.text.slice(0, 45_000)}${material ? `\n\nMATERI PENDUKUNG ("${material.title}"):\n${material.text}` : ""}`,
       },
-    ], { think: true, maxTokens: 16000 });
+    ], { think: true, maxTokens: 16000, feature: "prediksi-ujian" });
     // updateOne (bukan save) agar tidak melempar error bila prediksi dihapus saat AI masih bekerja.
     const saved = await ExamPrediction.updateOne({ _id: p._id }, { analysis: result.analysis, items: result.items, status: "ready", $unset: { error: 1 } });
     if (saved.matchedCount) await awardXpOnce(ExamPrediction.collection, p._id, String(p.userId), XP.examPrediction);

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { ChevronDown, Mail, MapPin } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_EMAIL, siteUrl } from "@/lib/site";
@@ -8,6 +9,7 @@ import { Logo } from "@/components/Logo";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Art, ClosingScene, FormatBadge, type ArtName, type FormatKind } from "@/components/landing/Art";
 import { LandingNav } from "@/components/landing/LandingNav";
+import { LightOnly } from "@/components/landing/LightOnly";
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -39,9 +41,11 @@ const FAQS: { q: string; a: string; link?: { href: string; label: string } }[] =
     q: "Format file apa saja yang didukung?",
     a: "PDF, Word (DOCX), PowerPoint (PPTX), teks (TXT/MD), dan foto/scan (JPG, PNG) hingga 100 MB. Tulisan di foto dan PDF hasil scan juga bisa dibaca. Kamu juga bisa menempel tautan video YouTube yang punya subtitle.",
   },
+  // Menggantikan "Apa bedanya dengan chatbot AI biasa?" (pemilik: "tidak relevan"). FAQ landing = mendorong pendaftaran:
+  // tiap jawaban menghilangkan keraguan, jangan memasang pertanyaan yang membuat ragu ("Apakah catatan AI selalu benar?" ditolak keras)
   {
-    q: "Apa bedanya dengan chatbot AI biasa?",
-    a: `Chatbot menjawab pertanyaan satu per satu. ${SITE_NAME} mengubah materimu sendiri menjadi alur belajar utuh: catatan per bab, kuis, flashcard berjarak, prediksi soal, dan progres yang tercatat, jadi kamu tidak perlu menyusun perintah sendiri.`,
+    q: "Bagaimana cara mulainya?",
+    a: "Daftar gratis, lalu upload satu materi kuliahmu. Catatan per bab, kuis, dan flashcard-nya siap dalam hitungan menit, tanpa perlu menginstal apa pun.",
   },
   { q: "Bisa dipakai di HP?", a: "Bisa. Tampilannya menyesuaikan HP, tablet, dan laptop, dan bisa ditambahkan ke layar utama seperti aplikasi." },
   {
@@ -105,6 +109,7 @@ export default async function Home() {
   // sesudahnya; /onboarding khusus link Instagram
   const cta = session ? "/dashboard" : "/register";
   const ctaLabel = "Mulai Belajar — Gratis";
+  const nonce = (await headers()).get("x-nonce"); // skrip inline JSON-LD butuh nonce CSP (src/proxy.ts)
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -139,8 +144,9 @@ export default async function Home() {
 
   return (
     <div className="min-h-dvh bg-card">
+      <LightOnly />
       <ScrollReveal />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" nonce={nonce ?? undefined} dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <LandingNav signedIn={!!session} />
 
@@ -199,7 +205,8 @@ export default async function Home() {
         </ul>
       </div>
 
-      {/* Lima bagian selang-seling dengan bentuk yang sama (etalase fitur interaktif berlatar abu ditolak: "beda sendiri") */}
+      {/* Empat bagian selang-seling dengan bentuk yang sama (etalase fitur interaktif berlatar abu ditolak: "beda sendiri").
+          "Belajar aktif" dan "Satu materi, banyak cara belajar" digabung supaya halaman tidak terlalu panjang di HP */}
       <div className="py-4 sm:py-6">
         <Feature
           id="cara-kerja"
@@ -212,15 +219,9 @@ export default async function Home() {
           id="fitur"
           art="active"
           title="Belajar aktif, bukan cuma baca ulang"
-          desc="Membaca berkali-kali jarang membuat paham. Di sini kamu menjawab kuis, mengulang lewat flashcard, dan menjelaskan materi dengan kata-katamu sendiri sampai benar-benar mengerti."
+          desc="Membaca berkali-kali jarang membuat paham. Di sini kamu menjawab kuis, mengulang lewat flashcard, dan menjelaskan materi dengan kata-katamu sendiri. Masih bingung? Lihat gambaran besarnya di mind map atau tanya AI."
         />
         <Feature
-          art="many"
-          title="Satu materi, banyak cara belajar"
-          desc="Lihat gambaran besarnya lewat mind map, tanya AI saat ada yang membingungkan, lalu baca ringkasan kilat sebelum ujian. Semuanya dibuat dari materimu sendiri."
-        />
-        <Feature
-          flip
           id="ujian"
           art="exam"
           title="Siap UTS & UAS"
@@ -228,6 +229,7 @@ export default async function Home() {
           note="Prediksi dibuat dari pola soal dan materimu, bukan bocoran soal."
         />
         <Feature
+          flip
           art="personal"
           title="AI yang kenal cara belajarmu"
           desc="Jawab beberapa pertanyaan singkat saat mendaftar. Setelah itu contoh, gaya penjelasan, dan bentuk soal menyesuaikan jurusan dan caramu belajar, dari kedokteran sampai sastra."
@@ -277,9 +279,10 @@ export default async function Home() {
           <p className="mx-auto mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">
             Upload materi yang paling bikin pusing. Catatan, kuis, dan flashcard-nya siap dalam hitungan menit.
           </p>
-          {/* Tanpa ikon panah dan tanpa baris "Gratis · Tanpa kartu kredit…" di bawahnya (dibuang atas permintaan pemilik) */}
+          {/* Label sama dengan tombol hero (satu aksi, satu label). Tanpa ikon panah dan tanpa baris "Gratis · Tanpa kartu
+              kredit…" di bawahnya (dibuang atas permintaan pemilik) */}
           <Link href={cta} className="btn-3d mt-7 inline-flex items-center rounded-2xl bg-primary px-8 py-4 text-lg font-semibold text-on-primary transition hover:brightness-105">
-            Mulai Gratis Sekarang
+            {ctaLabel}
           </Link>
         </div>
       </section>

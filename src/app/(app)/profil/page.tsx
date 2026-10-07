@@ -129,9 +129,7 @@ export default async function ProfilPage() {
             <span className="truncate">{user.email}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-            <Link href="/level" className="rounded-full bg-sun-soft px-2.5 py-1 text-sun transition hover:brightness-95">
-              Level {lvl.level} · {lvl.title}
-            </Link>
+            <span className="rounded-full bg-sun-soft px-2.5 py-1 text-sun">Level {lvl.level}</span>
             {user.university && (
               <span className="flex min-w-0 max-w-full items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-muted" title={user.university}>
                 <GraduationCap className="size-3.5 shrink-0" /> <span className="truncate">{user.university}</span>
@@ -141,7 +139,7 @@ export default async function ProfilPage() {
           <div className="mt-4 max-w-md">
             <div className="flex justify-between gap-3 text-xs text-muted">
               <span className="tabular-nums">{formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP</span>
-              <Link href="/level" className="hover:text-primary">{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</Link>
+              <span>{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</span>
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-raised">
               <div className="level-progress bar-grow h-full rounded-full" style={{ width: `${Math.max(lvl.progress * 100, 2)}%` }} />

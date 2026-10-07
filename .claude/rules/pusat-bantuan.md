@@ -4,8 +4,16 @@ paths:
   - "src/lib/help.ts"
 ---
 
-# Pusat Bantuan (/bantuan)
+# Help Center (/bantuan)
 
-> Dipindahkan dari `AGENTS.md` (2026-09-30); aturan umum proyek tetap di sana.
+> Moved out of `AGENTS.md` (2026-09-30); project-wide rules stay there.
 
-- **Pusat Bantuan** (`/bantuan`, 2026-09-29; menggantikan popup "Bantuan belajar" di sidebar): halaman publik tanpa sidebar (bisa dibuka tanpa akun; `/bantuan` & `/bantuan/*` di `PUBLIC` `src/proxy.ts`, masuk sitemap). **Sengaja polos seperti dokumentasi**: versi pertama (ubin kategori berikon warna, kartu artikel, badge "Pusat Bantuan" di header, pil "Sering dicari", bercak cahaya latar, kotak kontak berlatar oranye, label "N menit baca") **ditolak** pemilik ("slop", "gak perlu card dan badge"). Jangan dipasang lagi. Isinya: header `HelpHeader` (logo, tautan Memulai/Materi/Latihan/Akun, tema, Masuk/Dashboard; polos di puncak lalu pil mengambang hampir solid saat digulir), judul "Ada yang bisa kami bantu?" + kolom cari (judul, ringkasan, kata kunci, isi; `?q=`), lalu tiap kategori = judul di kiri + **daftar teks berpemisah garis tipis** di kanan (`ArticleRow`/`ArticleList` di `ui.tsx`; hover: judul oranye + panah); artikel `/bantuan/[slug]` (jalur navigasi, judul, isi Markdown `ArticleBody`: daftar bernomor = langkah berlingkaran `.help-prose`, `>` = catatan bergaris kiri oranye, `> **Penting:**` = garis kuning; daftar sekategori di kanan desktop; "Baca juga" berupa daftar); bagian "Masih butuh bantuan?" tanpa kotak (email `CONTACT_EMAIL`, tanpa itu → Laporkan kesalahan). Semua isi di `src/lib/help.ts`. **Setiap menambah/mengubah/menghapus fitur, perbarui artikel yang membahasnya** (angka batas, label tombol, alur) supaya bantuan tidak menyesatkan.
+- **What it is:** `/bantuan` (2026-09-29; replaced the "Bantuan belajar" popup in the sidebar) is a public page without a sidebar. It works without an account: `/bantuan` and `/bantuan/*` are in `PUBLIC` in `src/proxy.ts` and in the sitemap.
+- **Deliberately plain, like documentation.** The first version was **rejected** ("slop", "no need for cards and badges"): category tiles with colored icons, article cards, a "Pusat Bantuan" badge in the header, a "Sering dicari" pill, glow blobs, an orange contact box, "N menit baca" labels. Do not bring them back.
+- **Header:** `HelpHeader` = **the landing page header component** (`LandingNav` with props `links` / `home` / `theme`; 2026-10-04, owner: "the navbar is buggy, make it the same as the landing page"). Logo; links Memulai / Materi / Latihan / Akun in the middle (from `lg`); theme button; Masuk/Dashboard. A transparent full-width bar at the top that becomes a glass capsule on scroll.
+  - The old self-made header (a `bg-card/95` pill) was dropped: its capsule margin leaked into the sticky header and the blur sat on an element whose size was being transitioned. **Do not build a separate header again.**
+  - Because the capsule ends 90px below the top edge, sticky category titles and the side list use `top-28`, and sections with ids use `scroll-mt-28`.
+- **Index page:** title "Ada yang bisa kami bantu?" + search box (searches title, summary, keywords, body; `?q=`). Each category = title on the left + a **text list separated by thin lines** on the right (`ArticleRow` / `ArticleList` in `ui.tsx`; hover: orange title + arrow).
+- **Article page** `/bantuan/[slug]`: breadcrumbs, title, Markdown body `ArticleBody` (numbered list = circled steps `.help-prose`; `>` = note with an orange left border; `> **Penting:**` = yellow line); a list of same-category articles on the right on desktop; "Baca juga" as a list.
+- **"Masih butuh bantuan?"** section has no box: email `CONTACT_EMAIL`; without it, point to "Laporkan kesalahan".
+- **Content** lives entirely in `src/lib/help.ts`. **Whenever you add, change, or remove a feature, update the articles that cover it** (limits, button labels, flow) so help never misleads.

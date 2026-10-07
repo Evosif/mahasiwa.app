@@ -6,7 +6,7 @@ export function ContactCard() {
   const email = process.env.CONTACT_EMAIL?.trim();
   const button = "btn-3d inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-on-primary transition hover:brightness-105";
   return (
-    <section id="kontak" className="mx-auto mt-16 max-w-5xl scroll-mt-24 px-4 sm:mt-20 sm:px-6">
+    <section id="kontak" className="mx-auto mt-16 max-w-5xl scroll-mt-28 px-4 sm:mt-20 sm:px-6">
       <div className="flex flex-col gap-5 border-t border-line pt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <div className="max-w-xl">
           <h2 className="text-xl font-bold sm:text-2xl">Masih butuh bantuan?</h2>

@@ -10,6 +10,9 @@ export const SITE_TITLE = `${SITE_NAME} - Pahami Materi Kuliah dengan AI, Siap U
 export const SITE_DESCRIPTION =
   "Ubah PDF, slide, atau foto catatan kuliah jadi ringkasan per bab, kuis, flashcard, dan prediksi soal UTS/UAS dengan AI. Gratis untuk mahasiswa semua jurusan.";
 
+/** Nama maskot: dipakai saat ia memperkenalkan diri (layar sambutan Kenalan). Ganti di sini saja. */
+export const MASCOT_NAME = "Maha";
+
 /** Akun Instagram resmi (kaki landing page, JSON-LD). */
 export const INSTAGRAM = { handle: "@mahasiswa.app", url: "https://www.instagram.com/mahasiswa.app/" };
 

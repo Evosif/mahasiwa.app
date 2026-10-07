@@ -57,7 +57,7 @@ export default async function HelpArticlePage({ params }: Props) {
 
           {/* Artikel sekategori (desktop); di HP diganti "Baca juga" */}
           <aside className="hidden lg:block">
-            <div className="sticky top-24">
+            <div className="sticky top-28">
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{cat.title}</p>
               <ul className="border-l border-line">
                 {siblings.map((s) => {

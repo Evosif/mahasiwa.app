@@ -5,6 +5,7 @@ import { track } from "@/lib/track";
 import { plainText, sentenceAround, splitChapters } from "@/lib/chapters";
 import { escapeRegex } from "@/lib/utils";
 import { EmptyState, PageHeader } from "@/components/ui";
+import { LineInput } from "@/components/LineInput";
 import { Highlight } from "@/components/Highlight";
 import { BabIcon } from "@/components/NoteIcons";
 import { Material } from "@/models/Material";
@@ -56,12 +57,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Cari di Catatan" description="Temukan di bab mana sebuah konsep dibahas, di semua materimu." />
       <form action="/cari" className="relative mb-6">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-        <input
+        <LineInput
           name="q"
           defaultValue={q}
           autoFocus={!q}
+          enterKeyHint="search"
+          submitOnEnter
           placeholder="Mis. elastisitas, Orde Baru, hukum Ohm…"
-          className="h-12 w-full rounded-2xl border-2 border-line bg-card pl-11 pr-4 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm"
+          className="h-12 leading-12 w-full rounded-2xl border-2 border-line bg-card pl-11 pr-4 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm"
         />
       </form>
 

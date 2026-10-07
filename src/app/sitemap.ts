@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/register`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/onboarding`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/bantuan`, changeFrequency: "monthly", priority: 0.6 },
     ...HELP_ARTICLES.map((a) => ({ url: `${base}/bantuan/${a.slug}`, changeFrequency: "monthly" as const, priority: 0.4 })),
     { url: `${base}/privasi`, changeFrequency: "yearly", priority: 0.3 },

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Poppins, Quicksand } from "next/font/google";
 import "katex/dist/katex.min.css"; // rumus LaTeX di catatan, chat, dan prediksi
 import "./globals.css";
@@ -35,6 +36,10 @@ export const viewport: Viewport = {
 };
 
 // Pasang pengaturan tampilan (src/lib/display.ts) sebelum halaman tampil agar tidak berkedip.
+// HANYA halaman depan (/) yang selalu terang (ilustrasinya digambar untuk latar putih; versi gelap dinilai pemilik
+// "jelek"): data-theme-lock="light" mengalahkan pilihan tema. Saat dimuat kuncinya dipasang di sini, saat pindah halaman
+// tanpa muat ulang oleh LightOnly (src/components/landing/LightOnly.tsx). Jangan mengunci halaman lain: Masuk & Daftar
+// sempat ikut dikunci lalu ditolak pemilik ("kenapa tidak ikut tema otomatis", "krisis identitas produk").
 const themeScript = `
 try {
   var root = document.documentElement;
@@ -42,6 +47,7 @@ try {
   var pref = function (k, d) {
     try { return localStorage.getItem(k) || d; } catch (e) { return d; }
   };
+  if (location.pathname === "/") root.dataset.themeLock = "light";
   var syncThemeColor = function () {
     var color = root.dataset.theme === "dark" ? "#101219" : "#f7f7f8";
     document.head.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
@@ -49,7 +55,7 @@ try {
     });
   };
   window.__mhsApplyDisplay = function () {
-    var theme = pref("theme", "system");
+    var theme = root.dataset.themeLock || pref("theme", "system");
     root.dataset.theme = theme === "light" || theme === "dark" ? theme : darkOS.matches ? "dark" : "light";
     root.dataset.text = pref("mhs_text", "md");
     root.dataset.width = pref("mhs_width", "nyaman");
@@ -86,11 +92,13 @@ try {
 } catch (e) {}
 `;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Nonce CSP dari src/proxy.ts; memakai headers() membuat semua halaman dirender dinamis (syarat nonce).
+  const nonce = (await headers()).get("x-nonce");
   return (
     <html lang="id" className={`${poppins.variable} ${quicksand.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce ?? undefined} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full font-sans">{children}</body>
     </html>

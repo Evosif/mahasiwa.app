@@ -23,6 +23,7 @@ const idle = "text-muted hover:bg-raised hover:text-ink focus-visible:bg-raised 
 const on = "bg-primary-soft font-medium text-primary";
 // Teks yang disembunyikan saat sidebar diciutkan (muncul lagi saat di-hover)
 const label = "transition-opacity duration-200 collapsed:opacity-0 collapsed:group-hover/side:opacity-100";
+const brand = "flex shrink-0 items-center gap-[14px] whitespace-nowrap px-[18px] pt-4 font-display text-[17px] font-bold text-ink";
 
 /** Ikon panel: bagian kiri terisi saat disematkan, garis saja saat diciutkan. */
 function PinIcon() {
@@ -139,13 +140,19 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
   return (
     <>
       {/* Desktop — bisa diciutkan jadi ikon saja, melebar lagi saat di-hover */}
-      <aside className="app-sidebar group/side fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col overflow-hidden border-r border-line bg-paper transition-[width,box-shadow] duration-200 lg:flex collapsed:w-[62px] collapsed:hover:w-[240px] collapsed:hover:shadow-2xl">
-        <Link href={adminArea ? "/admin" : "/dashboard"} className={cn("flex shrink-0 items-center gap-[14px] whitespace-nowrap px-[18px] pt-4 font-display text-[17px] font-bold text-ink", adminArea ? "pb-8" : "pb-10")}>
-          <LogoMark className="size-7 shrink-0" />
-          <span className={label}>
-            mahasiswa.app
-          </span>
-        </Link>
+      <aside className="app-sidebar group/side fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col overflow-hidden border-r border-line bg-paper transition-[width] duration-200 lg:flex collapsed:w-[62px] collapsed:hover:w-[240px]">
+        {/* Di aplikasi pengguna logo hanya tampilan (tidak bisa diklik); di area admin tetap tautan ke /admin */}
+        {adminArea ? (
+          <Link href="/admin" className={cn(brand, "pb-8")}>
+            <LogoMark className="size-7 shrink-0" />
+            <span className={label}>mahasiswa.app</span>
+          </Link>
+        ) : (
+          <div className={cn(brand, "cursor-default select-none pb-10")}>
+            <LogoMark className="size-7 shrink-0" />
+            <span className={label}>mahasiswa.app</span>
+          </div>
+        )}
         {adminArea ? (
           <div className="sidebar-scroll min-h-0 flex-1 overflow-x-hidden px-[6px] pb-2">
             <AdminNav active={adminActive} counts={adminCounts} rail />
@@ -249,7 +256,7 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
         inert={!open}
       >
         <div className={cn("flex items-center justify-between px-5 pt-5", adminArea ? "pb-6" : "pb-8")}>
-          <Logo href={adminArea ? "/admin" : "/dashboard"} className="text-base" />
+          <Logo href={adminArea ? "/admin" : null} className="text-base" />
           <button onClick={() => setOpen(false)} aria-label="Tutup menu" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink">
             <X className="size-5" />
           </button>

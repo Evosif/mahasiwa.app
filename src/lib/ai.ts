@@ -1,6 +1,10 @@
 import "server-only";
 import OpenAI, { toFile } from "openai";
 import type { z } from "zod";
+import { connectDB } from "./db";
+import { todayWIB } from "./date";
+import { extractJSON } from "./json";
+import { AiUsage } from "@/models/AiUsage";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -61,7 +65,29 @@ function withRules(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((m, j) => (j === i ? { ...m, content: m.content + RULES } : m));
 }
 
-type Opts = { temperature?: number; maxTokens?: number; think?: boolean; fast?: boolean };
+type Opts = { temperature?: number; maxTokens?: number; think?: boolean; fast?: boolean; feature?: string };
+
+/** Pemakaian token dari respons penyedia (semuanya OpenAI-compatible). */
+type Usage = { prompt_tokens?: number; completion_tokens?: number };
+
+/**
+ * Catat pemakaian AI per fitur per hari ke model AiUsage (untuk /admin/konten). Tidak perlu ditunggu dan kegagalannya
+ * diabaikan: ini hanya statistik, tidak boleh menggagalkan fitur. Stream tidak punya angka resmi → taksiran (est).
+ */
+function recordUsage(feature: string | undefined, usage: Usage | null | undefined, est?: { in: number; out: number }) {
+  connectDB()
+    .then(() =>
+      AiUsage.updateOne(
+        { day: todayWIB(), feature: feature || "lainnya" },
+        {
+          $inc: { calls: 1, tokensIn: usage?.prompt_tokens ?? est?.in ?? 0, tokensOut: usage?.completion_tokens ?? est?.out ?? 0 },
+          $set: { lastAt: new Date() },
+        },
+        { upsert: true },
+      ),
+    )
+    .catch(() => {});
+}
 
 function params(p: Provider, messages: ChatMessage[], opts: Opts, defaults: { temperature: number; maxTokens: number }) {
   const extra = p.reasoning(!!opts.think);
@@ -111,31 +137,9 @@ export async function chat(messages: ChatMessage[], opts: Opts = {}) {
     const res = await p.client.chat.completions.create(params(p, messages, opts, { temperature: 0.4, maxTokens: 6000 }));
     const text = res.choices[0]?.message?.content?.trim() ?? "";
     if (!text) throw new Error("Jawaban AI kosong");
+    recordUsage(opts.feature, res.usage);
     return text;
   });
-}
-
-// Perintah LaTeX yang huruf awalnya kebetulan escape JSON sah (\n, \t, \r, \b, \f), mis. "\neg" → baris baru + "eg".
-const LATEX_ESCAPE_LIKE = new Set(
-  "neg ne neq nu nabla not notin ni nmid nsubseteq times to tau theta text textbf textit tan tanh top triangle therefore tilde right rightarrow rho rfloor rceil rangle rvert beta bar bmod binom bot bigcup bigcap bullet backslash frac forall flat frown".split(" "),
-);
-
-/**
- * AI sering lupa menggandakan backslash LaTeX di dalam string JSON (\cap, \{, \,); perbaiki sebelum di-parse.
- * Escape JSON sah (\n, \t, é, …) dibiarkan, kecuali perintah LaTeX di LATEX_ESCAPE_LIKE.
- */
-function fixLatexEscapes(json: string) {
-  return json.replace(/(?<!\\)((?:\\\\)*)\\(u[0-9a-fA-F]{4}|[a-zA-Z]+|[^"\\/])/g, (m, pre: string, name: string) =>
-    /^u[0-9a-fA-F]{4}$/.test(name) || ("ntrbf".includes(name[0]) && !LATEX_ESCAPE_LIKE.has(name)) ? m : `${pre}\\\\${name}`,
-  );
-}
-
-function extractJSON(raw: string) {
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = fixLatexEscapes(fenced ? fenced[1] : raw);
-  const start = body.search(/[[{]/);
-  const end = Math.max(body.lastIndexOf("}"), body.lastIndexOf("]"));
-  return JSON.parse(start >= 0 && end > start ? body.slice(start, end + 1) : body);
 }
 
 /** Minta output JSON lalu validasi dengan zod; ulangi bila formatnya salah. */
@@ -149,6 +153,7 @@ export async function chatJSON<T>(schema: z.ZodType<T>, messages: ChatMessage[],
         response_format: { type: "json_object" },
       });
       const raw = res.choices[0]?.message?.content ?? "";
+      recordUsage(opts.feature, res.usage); // tiap percobaan menghabiskan token, walau formatnya salah
       try {
         return schema.parse(extractJSON(raw));
       } catch (err) {
@@ -188,6 +193,11 @@ export async function chatStream(messages: ChatMessage[], onDone?: (full: string
         console.error("[ai] stream terputus:", err instanceof Error ? err.message : err);
         controller.enqueue(encoder.encode("\n\n[Jawaban terputus karena gangguan. Coba kirim ulang pertanyaanmu.]"));
       } finally {
+        // Stream tidak melaporkan token resmi: taksiran ±4 karakter per token, cukup untuk statistik biaya.
+        recordUsage(opts.feature, null, {
+          in: Math.round(messages.reduce((a, m) => a + m.content.length, 0) / 4),
+          out: Math.round(full.length / 4),
+        });
         controller.close();
       }
     },

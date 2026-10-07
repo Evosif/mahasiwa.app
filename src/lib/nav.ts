@@ -18,7 +18,6 @@ const PARENT: Record<string, string> = {
   "/materi": "/dashboard",
   "/kuis": "/dashboard",
   "/flashcard": "/dashboard",
-  "/level": "/dashboard",
 };
 
 export function activeHref(pathname: string) {

@@ -7,9 +7,42 @@ const PUBLIC = ["/", "/login", "/register", "/onboarding", "/lupa-sandi", "/rese
 // Catatan yang dibagikan lewat tautan (/b/[token]) dan artikel Pusat Bantuan bisa dibaca tanpa akun
 const isPublic = (path: string) => PUBLIC.includes(path) || path.startsWith("/b/") || path.startsWith("/bantuan/");
 
+// --- Content Security Policy berbasis nonce (lihat docs Next: guides/content-security-policy) ---
+// Nonce baru tiap permintaan; Next otomatis memasangnya pada semua skrip miliknya, skrip lain diblokir browser.
+// Memakai nonce membuat semua halaman dirender dinamis (halaman statis tidak punya nonce) — sesuai arsitektur
+// deploy satu instance tanpa CDN. `style-src` tetap 'unsafe-inline': atribut style React tidak bisa bernonce.
+const isDev = process.env.NODE_ENV === "development";
+function csp(nonce: string) {
+  return [
+    "default-src 'self'",
+    // 'strict-dynamic': skrip yang dimuat oleh skrip tepercaya (navigasi klien Next) ikut dipercaya.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    // Ikon kampus (favicon Google) & thumbnail video YouTube dimuat sebagai <img> biasa dari luar.
+    "img-src 'self' data: blob: https://www.google.com https://i.ytimg.com",
+    "font-src 'self' data:",
+    `connect-src 'self'${isDev ? " ws:" : ""}`,
+    // Iframe materi: video YouTube (tanpa cookie) dan penampil dokumen Office di halaman Dokumen.
+    "frame-src 'self' https://www.youtube-nocookie.com https://view.officeapps.live.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+
 // Pengecekan optimis: arahkan ke /login bila belum punya sesi valid.
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // Nonce CSP dibuat sebelum render; header permintaan (x-nonce + CSP) dibaca Next saat merender skripnya.
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const policy = csp(nonce);
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", policy);
+
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   const secret = authSecret(); // di luar try: AUTH_SECRET kosong di produksi harus gagal jelas
   let valid = false;
@@ -27,9 +60,20 @@ export async function proxy(req: NextRequest) {
   if (valid && (pathname === "/login" || pathname === "/register")) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
-  return NextResponse.next();
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
+  res.headers.set("Content-Security-Policy", policy);
+  return res;
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\.(?:png|svg|jpg|ico)$).*)"],
+  // Prefetch (payload RSC, tanpa skrip) tidak perlu nonce, jadi dilewati.
+  matcher: [
+    {
+      source: "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|svg|jpg|ico)$).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };

@@ -8,9 +8,80 @@ paths:
   - "public/favicon.svg"
 ---
 
-# Logo & maskot
+# Logo & mascot
 
-> Dipindahkan dari `AGENTS.md` (2026-09-30); aturan umum proyek tetap di sana.
+> Moved out of `AGENTS.md` (2026-09-30); project-wide rules stay there. Quotes are the owner's reactions in translation; they explain *why* something was rejected, so don't repeat it.
 
-- **Logo** (2026-09-28, v6): **kepala maskot** bulat oranye bertopi toga. v6 memperbaiki v5 (pemilik minta saran & redesain): kepala lebih besar memenuhi bingkai, topi lebih kecil dan **duduk di kepala** (di v5 topi terlihat melayang di mode gelap), mata lebih besar dengan kilau putih **di tengah** (kilau di kanan dianggap aneh, terlihat melirik), bayangan oranye bawah lewat clipPath, jarak ke tulisan lebih rapat. Maskot **berbadan penuh** yang melambai ada di layar kosong Chat (`src/components/Mascot.tsx`); pemilik minta logo & maskot tidak kembar (versi maskot Chat berpose lain ditolak "jelek banget"). File `public/logo-mark-*.svg`, `logo-*.svg`, `favicon.svg` (viewBox `4 5.75 40 40`), ikon PNG `src/lib/app-icon.tsx` (latar #FFF1E6); versi gelap topinya lebih terang + tepi terang. Logo sebelumnya: `backup/logo-v5/` (kepala v1), `backup/logo-v4/` (maskot badan penuh), `backup/logo-v3/` (kertas terlipat + wajah tersenyum), `backup/logo-v2/`, `backup/logo-lama/`; cara mengembalikan di README-nya. Desain lencana oranye berisi buku + kilau AI **ditolak** ("terlalu slop"). **Komponen `Logo`** (`src/components/Logo.tsx`, 2026-10-02) = `LogoMark` (gambar kepala) + tulisan "mahasiswa.app" sebagai **teks HTML** Quicksand semibold (`font-display`), bukan `logo-*.svg`: SVG lewat `<img>` tidak bisa memakai font web sehingga tulisannya jatuh ke Arial Bold (pemilik: "kok bold gitu, pakai font khas dia seperti pelajarin.ai"). Ukuran satu untuk semua: kepala 30px + tulisan 17,5px (disetel pemilik di header landing). `logo-light/dark.svg` tetap ada untuk keperluan di luar halaman. Setiap mengganti logo, naikkan `?v=` di `src/app/layout.tsx` & `src/components/Logo.tsx` (kini `?v=10`).
-- **Maskot di seluruh web** (2026-09-28): `<Mascot pose size>` (`src/components/Mascot.tsx`, client; id clipPath unik lewat `useId`; pose tak dikenal jatuh ke `wave`, pose lama yang dihapus pun aman). **Ukuran lewat `size`, bukan class `size-*`**: `sm` 48px (di baris), `md` 80/88px (bawaan, layar kosong & Chat), `lg` 88/112px (404, materi diproses). Pemilik minta "biar gak polos", lalu menolak maskot yang sama di semua tempat ("tangan kiri ke atas semua, terlalu template") dan partikel/kilau/aura/confetti ("slop"). Jadi tiap halaman punya **adegan sendiri**: Chat = `wave`; onboarding punya adegan sendiri (2026-09-28; emoji burung hantu 🦉 "Maha" diganti; wajah bulat `MascotFace` ditolak "jelek masa bulat", memakai ulang `wave`/`present` ditolak "template"): sambutan = `greet` (kedua tangan terbuka menyambut + lompat kecil; versi melepas topi ditolak karena tanpa topi jadi gumpalan polos), tiap pertanyaan = `note` (papan klip + pensil, mata bergantian ke papan & ke pengguna) (2026-09-30: pose senang `joy` untuk layar Jenjang setelah nama diisi, tangan terkepal diangkat V + melompat, dicoba lalu **ditolak** "jelek" dan dihapus; layar itu tetap `note`, hanya gelembungnya "Wah, nama yang bagus, X!" yang dipertahankan, sengaja netral gender; jangan buat pose perayaan lagi tanpa diminta), rencana belajar = `deal` (kedua tangan mengacungkan jempol, **simetris**; versi kalender di kiri + jempol di kanan ditolak 2026-09-30: "jelek, gak simetris"); tata letak ala Duolingo: sambutan & rencana = maskot `xl` di tengah dengan gelembung di atasnya (progress bar disembunyikan di sambutan), pertanyaan = maskot kecil kiri + gelembung; layar rencana memakai kartu aplikasi + `IconChip`, bukan daftar emoji. Cek bentuk pose baru dengan merender SVG-nya ke PNG (sharp) sebelum menyerahkan; Dashboard/Materi kosong = `read`; Ujian kosong = `present` (lembar A+); Kuis kosong = `raise` (angkat tangan); Soal Ujian materi kosong = `fight`; menyusun prediksi = `write` (**avatar** di baris ringkas 45px "Membaca catatan tiap bab…", 2026-09-29 setelah dua kali ditolak: dada ke atas dalam lingkaran `fill-primary-soft` supaya wajahnya besar, kepala & topi keluar dari atas lingkaran, kertas di bawah, tangan kanan dengan lengan dari bawah menulis pakai pensil kuning tanpa penghapus [penghapus pink terlihat seperti pipi kedua]; badan & mata diam, hanya pensil bergerak; lewat `Scene.view` [viewBox rapat] + `Scene.badge`. Ditolak: pensil dipeluk + lidah dan maskot di balik meja navy, keduanya jadi kecil & ramai di 45px. Tata letak barisnya sudah benar, jangan diubah. Pose untuk ukuran kecil: render di tiruan baris ukuran asli 1× & 2× sebelum menyerahkan); Mata Kuliah kosong = `peek` (dari balik map); Flashcards = `cards` / `cards-cheer`; Leaderboard kosong = `podium`; hasil kuis **tanpa maskot** (dulu `proud`/`clap`/`read`, dihapus 2026-09-28: "terlalu dipaksa", biar fokus ke mahasiswa; pose `proud`/`clap` sudah dibuang dari kode); tidak ditemukan = `search` (kaca pembesar, mata besar); materi diproses = `laptop`; 404 = `map`; istilah/bab kosong & pratinjau tidak ada = `think`; **hero landing = `sit`** (2026-10-04, pemilik: "kamu bisa buat maskot nya untuk landing page"): duduk di atas buku tertutup (sisi halaman menghadap depan, sampul navy = warna topi, digambar di `under`), buku terbuka di pangkuan dipegang dua tangan (simetris), telapak kaki menghadap pembaca (`Sole`, menutupi kaki bawaan), mulut terbuka; badan diam, mata bergantian ke pembaca & ke buku (`mascot-peruse`), telapak kaki berayun kecil (`mascot-kick`). Kini dipasang di adegan hero gaya Duolingo (`Art.tsx`, `size="fill"` = mengisi pembungkus; dikelilingi lembar PDF, slide, kartu, dan panel soal datar). Landing memakai satu adegan per bagian (`laptop`, `cards`, `raise`, `present`, `note`, lalu `greet` di CTA), jadi di halaman itu boleh lebih dari satu maskot asal posenya berbeda. Ditolak: maskot kecil di atas judul dengan tiruan tampilan aplikasi di bawahnya (`backup/landing-v6/`) dan adegan besar di atas tumpukan buku ("kaya PPT", `backup/landing-v5/`). Dicoba lalu dibuang saat prototipe: kedua tangan di pipi (lengan jadi gumpalan di sisi badan) dan telunjuk ke atas (mirip `raise`). Semua animasi maskot ada di satu blok "Maskot" di `globals.css`; "Kurangi gerakan" mematikan semuanya lewat `.mascot *`. Adegan baru harus beda pose, bukan sekadar ganti benda; satu maskot per layar. Gaya gambar **datar** dipertahankan: versi dipoles bervolume (bayangan kanan-bawah, kilau melengkung, perut lebih rendah, lengan meruncing) ditolak 2026-10-01 "malah jelek". **Tangan** (2026-10-03): pendek & gemuk (`Arm` lebar 7,2, panjang 8–15) tanpa bola tangan di ujung; tangan lama batang kurus panjang + bola ditolak "kepanjangan dan jelek" (cadangan `backup/maskot-tangan-panjang/`). Jangan memanjangkan tangan lagi.
+## Logo (v6, 2026-09-28)
+- **What it is:** the **mascot's head**, a round orange head with a graduation cap. v6 fixed v5 (the owner asked for advice & a redesign): a bigger head filling the frame, a smaller cap that **sits on the head** (in v5 the cap looked like it floated in dark mode), bigger eyes with the white highlight **in the center** (a right-side highlight looked odd, as if glancing), an orange bottom shadow through a clipPath, a tighter gap to the text.
+- **Not twins:** the **full-body** waving mascot lives on the empty Chat screen (`src/components/Mascot.tsx`). The owner wants the logo and mascot not to be twins (a version of the Chat mascot with another pose was rejected: "really ugly").
+- **Files:** `public/logo-mark-*.svg`, `logo-*.svg`, `favicon.svg` (viewBox `4 5.75 40 40`), PNG icons `src/lib/app-icon.tsx` (background #FFF1E6). The dark version has a lighter cap + a light edge.
+- **Previous logos:** `backup/logo-v5/` (head v1), `backup/logo-v4/` (full-body mascot), `backup/logo-v3/` (folded paper + smiling face), `backup/logo-v2/`, `backup/logo-lama/`; how to restore is in their README.
+- **Rejected:** an orange badge with a book + AI sparkle ("too slop").
+- **`Logo` component** (`src/components/Logo.tsx`, 2026-10-02) = `LogoMark` (the head image) + the "mahasiswa.app" text as **HTML text** in Quicksand semibold (`font-display`), **not** `logo-*.svg`: an SVG loaded through `<img>` can't use web fonts, so the text fell back to Arial Bold (owner: "why bold like that, use its own font like pelajarin.ai"). One size for all: head 30px + text 17.5px (tuned by the owner in the landing header). `logo-light/dark.svg` stay for uses outside pages.
+- **Whenever you change the logo,** bump `?v=` in `src/app/layout.tsx` and `src/components/Logo.tsx` (currently `?v=10`).
+
+## Mascot across the site (2026-09-28)
+`<Mascot pose size>` (`src/components/Mascot.tsx`, client; unique clipPath ids via `useId`; an unknown pose falls back to `wave`, so removed old poses are safe).
+- **Size through `size`, not a `size-*` class:** `sm` 48px (inline), `md` 80/88px (default; empty screens & Chat), `lg` 88/112px (404, material processing).
+- **Principles:** the owner asked "so it isn't plain", then rejected the same mascot everywhere ("left hand up everywhere, too template") and particles/sparkles/aura/confetti ("slop"). So **every page has its own scene**. New scenes must have a different *pose*, not just different objects; **one mascot per screen**.
+- **Flat drawing style stays:** a polished volumetric version (bottom-right shadow, curved highlight, lower belly, tapered arms) was rejected 2026-10-01 ("got worse").
+- **Arms** (2026-10-03): short & chubby (`Arm` width 7.2, length 8–15) without a hand ball at the end; the old thin long arms + ball were rejected ("too long and ugly"; backup `backup/maskot-tangan-panjang/`). Don't lengthen arms again.
+- **Animations** all live in one "Maskot" block in `globals.css`; "Kurangi gerakan" disables all of them through `.mascot *`.
+- **Before handing over a new pose,** render its SVG to PNG (sharp) and check it. For small sizes: render in a mock of the real row at 1× & 2×.
+
+### Pose per page
+| Page / state | Pose |
+| --- | --- |
+| Chat | `wave` |
+| Dashboard / Materi empty | `read` |
+| Ujian empty | `present` (an A+ sheet) |
+| Kuis empty | `raise` (hand up) |
+| Soal Ujian of a material, empty | `fight` |
+| Preparing predictions | `write` (see below) |
+| Mata Kuliah empty | `peek` (from behind a folder) |
+| Flashcards | `cards` / `cards-cheer` |
+| Leaderboard empty | `podium` |
+| Quiz results | **no mascot** (see below) |
+| Not found (search) | `search` (magnifying glass, big eyes) |
+| Material processing | `laptop` |
+| 404 | `map` |
+| Empty terms/chapters & missing preview | `think` |
+| Landing hero | `sit` (see below) |
+| Landing other sections | `laptop`, `cards`, `raise`, `present`, `note`, then `greet` in the CTA |
+| Masuk & Daftar | **none** (see below) |
+
+### Onboarding (2026-09-28)
+- The owl emoji 🦉 "Maha" was replaced; the round `MascotFace` was rejected ("ugly, why round"); reusing `wave`/`present` was rejected ("template").
+- Welcome = `salam` (2026-10-05; owner asked for a different pose, **not** a new mascot style: one hand on the chest like introducing itself, the other arm relaxed at the side, happy eyes + grin, small hop; the chest arm is drawn in `mid` so it sits in front of the body). It replaced `greet` (both hands open welcoming) on this screen; `greet` itself stays for the landing CTA. Each question = `note` (clipboard + pencil, eyes alternating between the board and the user; 2026-10-05 the pencil's pink eraser was removed — same lesson as `write`, it read like a second cheek). Study plan = `deal` (both hands giving a thumbs-up, **symmetric**; a version with a calendar on the left + a thumb on the right was rejected 2026-09-30: "ugly, not symmetric").
+- 2026-09-30: a happy pose `joy` for the Jenjang screen after the name is entered (clenched fist raised in a V + jumping) was tried and **rejected** ("ugly") and deleted; that screen stays `note`, and only its bubble "Wah, nama yang bagus, X!" was kept (deliberately gender-neutral). **Do not make celebration poses again unless asked.**
+- Layout like Duolingo: welcome & plan = an `xl` mascot centered with a bubble above it (a bigger one, ≈ 200px, was rejected 2026-10-05: "too big"; the welcome has no logo and no progress bar); questions = a small mascot on the left + a bubble. The plan screen uses stat boxes + a card with solid icon tiles (redone 2026-10-05, see `onboarding.md`), not an emoji list.
+- **Name:** the mascot introduces itself as "Maha" in the welcome bubble (`MASCOT_NAME` in `src/lib/site.ts`, 2026-10-05; picked by the agent when the owner asked for a name, not yet confirmed by the owner).
+
+### `write` pose — avatar for "preparing predictions"
+In the compact 45px row "Membaca catatan tiap bab…" (2026-09-29, after two rejections):
+- From the chest up inside a `fill-primary-soft` circle so the face is big; head & cap stick out above the circle; paper at the bottom; the right hand with the arm coming from below writes with a yellow pencil without an eraser (a pink eraser looked like a second cheek).
+- Body & eyes are still; only the pencil moves; done through `Scene.view` (tight viewBox) + `Scene.badge`.
+- **Rejected:** a hugged pencil + tongue, and the mascot behind a navy desk — both became small & busy at 45px. The row's layout is correct; don't change it.
+
+### Quiz results — no mascot
+Previously `proud` / `clap` / `read`, removed 2026-09-28: "too forced", keep the focus on the student. The poses `proud` / `clap` were deleted from the code.
+
+### Landing hero `sit` (2026-10-04, owner: "can you make the mascot for the landing page")
+- Sits on a closed book (page edge facing the front, navy cover = the cap color, drawn in `under`), an open book in the lap held with two hands (symmetric), soles facing the reader (`Sole`, covering the default feet), open mouth. The body is still; the eyes alternate between the reader and the book (`mascot-peruse`); the soles swing slightly (`mascot-kick`).
+- Now used in the Duolingo-style hero scene (`Art.tsx`, `size="fill"` = fills its wrapper; surrounded by a PDF sheet, a slide, cards, and a question panel, all flat).
+- The landing uses one scene per section (`laptop`, `cards`, `raise`, `present`, `note`, then `greet` in the CTA), so on that page more than one mascot is fine as long as the poses differ.
+- **Rejected:** a small mascot above the title with an app-look mockup below it (`backup/landing-v6/`) and a big scene on a pile of books ("like a PPT", `backup/landing-v5/`). Tried and dropped in prototypes: both hands on the cheeks (arms became lumps at the sides of the body) and an index finger up (looks like `raise`).
+
+### Masuk & Daftar — no illustration and no mascot (2026-10-04, `AuthForm`)
+Just a centered form. Six Masuk illustrations were rejected; the owner chose "Hapus ilustrasi", then pointed at Daftar "which still has a mascot", so the Daftar illustration (`raise` + a student card) was removed too. The scenes `login` / `register` and the poses `key` / `welcome` / `lock` were deleted from the code. **Do not add an illustration or mascot to these two pages unless asked.** Not on phone & tablet either (a small mascot above the title on phones was rejected: "mobile doesn't need to change").
+
+**Masuk history, do not repeat** (owner: "I asked for a login mascot that is relevant to login"):
+1. `wave` + a chapter-list sheet → "improve the login mascot to be relevant" (the arm was covered by the sheet, the mascot just looked like standing).
+2. The same sheet + a mascot holding a key → "doesn't connect, I asked you to remake it" (the objects weren't related to each other).
+3. The mascot in an open doorway → "even worse".
+4. A key + padlock + password → "already good", but the small key at the end of one raised arm was rejected: the hand is "not consistent with the other mascots" (an arm with a grip ball at the end), the key is "dingy" (small, thick outline), and the pose equals `raise` in Daftar ("how can the mascot in register raise a hand the same way").
+5. A big key lying across the body held with two hands + a big padlock → "really ugly … change the reference" (a long object across the body covers it and looks messy; a held object must be compact in front of the lower body).
+6. Three login-form tiles in the `personal` scene style + a mascot hugging a padlock → the tiles "already good", the mascot "better delete it"; tiles alone without a mascot were not used either — the owner finally chose no illustration.
+
+**Lessons:** all objects in a scene must be about **the same thing as the page**; held objects use `Hand` like other poses, not an arm + a ball; **Masuk and Daftar must use different poses**; draw under a temporary name first and check the PNG render before wiring it in (the owner sees pages straight from the dev server).

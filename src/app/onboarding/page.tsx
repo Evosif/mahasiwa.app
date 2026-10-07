@@ -5,7 +5,11 @@ import { googleErrorMessage } from "@/lib/google-errors";
 import { EMPTY_ANSWERS } from "@/lib/onboarding-draft";
 import { Onboarding } from "./Onboarding";
 
-export const metadata = { title: "Kenalan dulu yuk" };
+export const metadata = {
+  title: "Kenalan dulu yuk",
+  description: "Isi kenalan singkat supaya catatan, kuis, dan flashcard dibuat sesuai jurusan dan cara belajarmu.",
+  alternates: { canonical: "/onboarding" },
+};
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string; next?: string; error?: string }> }) {
   const params = await searchParams;

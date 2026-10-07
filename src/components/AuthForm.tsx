@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Brain, CheckCircle2, FileText, Layers } from "lucide-react";
 import { Button, ErrorText, Input, Label } from "./ui";
 import { Logo } from "./Logo";
 import { GoogleButton, OrDivider } from "./GoogleButton";
@@ -11,7 +10,16 @@ import { api } from "@/lib/fetcher";
 import { googleErrorMessage } from "@/lib/google-errors";
 import { applyDraft } from "@/lib/onboarding-draft";
 
-/** `google` = "Masuk dengan Google" sudah dikonfigurasi di server (GOOGLE_CLIENT_ID/SECRET). */
+/**
+ * Halaman Masuk & Daftar. Ikut tema pengguna (terang/gelap) seperti halaman lain; hanya landing yang selalu terang.
+ * - HP & tablet: tampilan lama, JANGAN diubah (pemilik: "untuk mobile itu tidak perlu diubah"): logo, lalu satu kolom
+ *   form rata kiri.
+ * - Desktop (lg): logo di tempat yang sama dengan header landing, form di tengah halaman, judul di tengah dengan satu
+ *   kata oranye. TANPA ilustrasi/maskot di kedua halaman: enam versi ilustrasi Masuk ditolak pemilik lalu dihapus,
+ *   ilustrasi Daftar ikut dihapus supaya keduanya sama. Jangan dipasang lagi tanpa diminta.
+ * Kolom isian & tombol = komponen standar aplikasi (Input, Button), supaya tampilannya satu bahasa dengan aplikasi.
+ * `google` = "Masuk dengan Google" sudah dikonfigurasi di server (GOOGLE_CLIENT_ID/SECRET).
+ */
 export function AuthForm({ mode, google = false }: { mode: "login" | "register"; google?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -46,14 +54,30 @@ export function AuthForm({ mode, google = false }: { mode: "login" | "register";
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
-      {/* Form Daftar (3 kolom + Google) harus muat satu layar laptop tanpa menggulir: padding tipis, subjudul satu baris
-          (lebar max-w-md), kolom isian tinggi standar. Hitung ulang tingginya bila menambah elemen. */}
-      <div className="flex flex-col bg-card px-6 py-6 sm:px-12">
+    <div className="flex min-h-dvh flex-col bg-card px-6 py-6 sm:px-12 lg:px-0 lg:py-0">
+      {/* Desktop: baris 82px selebar layar seperti header landing (max-w-[110rem], lg:px-16), jadi logo tidak bergeser
+          saat pindah dari landing ke sini */}
+      <header className="flex shrink-0 items-center lg:mx-auto lg:h-[82px] lg:w-full lg:max-w-[110rem] lg:px-16">
         <Logo />
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-6">
-          <h1 className="text-3xl font-bold">{isRegister ? "Buat akun gratis" : "Selamat datang kembali!"}</h1>
-          <p className="mt-2 text-muted">
+      </header>
+
+      {/* Form Daftar (3 kolom + Google) harus muat satu layar laptop tanpa menggulir: padding tipis, subjudul satu baris,
+          kolom isian tinggi standar. Hitung ulang tingginya bila menambah elemen. */}
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-6 lg:max-w-[25rem] lg:pb-8 lg:pt-0">
+        <div>
+          {/* Desktop: judul di tengah dengan satu kata oranye, seperti judul hero landing */}
+          <h1 className="text-3xl font-bold lg:text-center">
+            {isRegister ? (
+              <>
+                Buat akun <span className="lg:text-primary">gratis</span>
+              </>
+            ) : (
+              <>
+                Selamat datang <span className="lg:text-primary">kembali!</span>
+              </>
+            )}
+          </h1>
+          <p className="mt-2 text-muted lg:text-center">
             {isRegister ? "Daftar untuk mulai belajar dari materi kuliahmu." : "Masuk untuk melanjutkan belajarmu."}
           </p>
           {google && (
@@ -113,30 +137,7 @@ export function AuthForm({ mode, google = false }: { mode: "login" | "register";
             </Link>
           </p>
         </div>
-      </div>
-
-      <div className="relative hidden overflow-hidden bg-primary p-12 text-on-primary lg:flex lg:flex-col lg:justify-center">
-        <div className="absolute -right-24 -top-24 size-96 rounded-full bg-white/10" />
-        <div className="absolute -bottom-32 -left-16 size-80 rounded-full bg-white/10" />
-        <div className="relative max-w-md">
-          <h2 className="text-4xl font-bold leading-tight">Kuliah lebih ringan, nilai lebih tenang.</h2>
-          <ul className="mt-8 space-y-4 text-lg">
-            {[
-              { i: FileText, t: "Ringkasan materi dalam hitungan detik" },
-              { i: Layers, t: "Flashcard & kuis dari materimu sendiri" },
-              { i: Brain, t: "AI Tutor yang menjelaskan sesuai gayamu" },
-              { i: CheckCircle2, t: "Mind map & prediksi soal ujian per bab" },
-            ].map(({ i: Icon, t }) => (
-              <li key={t} className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/20">
-                  <Icon className="size-5" />
-                </span>
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      </main>
     </div>
   );
 }

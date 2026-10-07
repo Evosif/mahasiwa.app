@@ -5,7 +5,8 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
  * `gid` = kode acak anonim di perangkat tamu. `stepAt` = kapan tiap layar PERTAMA kali dicapai (kunci = StepKey),
  * `answers` = jawaban terakhir (bentuknya sama dengan `Answers` di onboarding-draft.ts). Setelah tamu daftar/masuk,
  * `linked` + `userId` + `outcome` diisi oleh `POST /api/onboarding`. Yang tidak pernah punya akun dihapus otomatis
- * setelah 1 tahun (indeks TTL); data ikut terhapus saat akun tertaut dihapus (`deleteAccount`).
+ * setelah 90 hari (indeks TTL; sebelumnya 1 tahun, dipersingkat 2026-10-08); data ikut terhapus saat akun tertaut
+ * dihapus (`deleteAccount`). Indeks TTL lama yang masa berlakunya beda ditukar otomatis oleh `maintenance.ts`.
  */
 const GuestOnboardingSchema = new Schema({
   gid: { type: String, required: true, unique: true },
@@ -36,7 +37,9 @@ const GuestOnboardingSchema = new Schema({
 });
 GuestOnboardingSchema.index({ startedAt: -1 });
 GuestOnboardingSchema.index({ userId: 1 });
-GuestOnboardingSchema.index({ lastAt: 1 }, { expireAfterSeconds: 365 * 24 * 3600, partialFilterExpression: { linked: false } });
+/** Retensi catatan tamu yang tidak pernah jadi akun (hari). */
+export const GUEST_TTL_DAYS = 90;
+GuestOnboardingSchema.index({ lastAt: 1 }, { expireAfterSeconds: GUEST_TTL_DAYS * 24 * 3600, partialFilterExpression: { linked: false } });
 
 export const GuestOnboarding: Model<InferSchemaType<typeof GuestOnboardingSchema>> =
   models.GuestOnboarding || model("GuestOnboarding", GuestOnboardingSchema);

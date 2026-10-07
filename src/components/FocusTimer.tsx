@@ -48,6 +48,18 @@ function save(s: Settings) {
   listeners.forEach((fn) => fn());
 }
 
+/**
+ * Default awal mengikuti jawaban Kenalan "waktu belajar per hari": 10 menit → 10/3, 60 menit → 50/10, lainnya 25/5.
+ * Hanya berlaku selama user belum pernah menyimpan pengaturannya sendiri; setelah itu tidak pernah ditimpa.
+ */
+function seedFocusDefaults(dailyMinutes?: number | null) {
+  if (readRaw()) return;
+  const fokus = dailyMinutes === 10 ? 10 : dailyMinutes === 60 ? 50 : DEFAULTS.fokus;
+  const istirahat = dailyMinutes === 10 ? 3 : dailyMinutes === 60 ? 10 : DEFAULTS.istirahat;
+  if (fokus === DEFAULTS.fokus && istirahat === DEFAULTS.istirahat) return;
+  save({ ...DEFAULTS, fokus, istirahat });
+}
+
 // Hanya dipanggil dari event/timer, bukan saat render.
 const now = () => Date.now();
 
@@ -117,7 +129,7 @@ function Stepper({ label, value, step, max, onChange }: { label: string; value: 
 function Toggle({ on, onClick, icon, label, desc }: { on: boolean; onClick: () => void; icon: React.ReactNode; label: string; desc?: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-3 text-left">
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", on ? "bg-primary-soft text-primary" : "bg-raised text-muted")}>{icon}</span>
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", on ? "bg-primary-solid text-on-primary" : "bg-raised text-muted")}>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{label}</span>
         {desc && <span className="block text-xs text-muted">{desc}</span>}
@@ -196,10 +208,14 @@ export function TimerIcon({ t, className }: { t: FocusTimerState; className?: st
  * Panel Timer Fokus (Pomodoro), dipasang sekali di layout. Tidak punya tombol mengambang: dibuka dari baris
  * "Timer Fokus" di sidebar (desktop, panel di samping sidebar) atau laci ☰ (HP/tablet, bottom sheet).
  */
-export function FocusTimer() {
+export function FocusTimer({ dailyMinutes }: { dailyMinutes?: number | null }) {
   const t = useFocusTimer();
   const { settings } = t;
   const [perm, setPerm] = useState<string>("default");
+
+  useEffect(() => {
+    seedFocusDefaults(dailyMinutes);
+  }, [dailyMinutes]);
 
   useEffect(() => {
     if (t.endAt === null) return;
@@ -273,9 +289,7 @@ export function FocusTimer() {
           </span>
           <div className="min-w-0 flex-1">
             <p id="focus-title" className="font-display text-lg font-bold leading-tight">{t.view === "timer" ? "Timer Fokus" : "Pengaturan Timer"}</p>
-            <p className="truncate text-xs text-muted">
-              {t.view === "timer" ? `${settings.fokus} menit fokus · ${settings.istirahat} menit istirahat` : "Disimpan di perangkat ini"}
-            </p>
+            {t.view === "settings" && <p className="truncate text-xs text-muted">Disimpan di perangkat ini</p>}
           </div>
           <div className="-mr-1.5 flex items-center">
             <button
@@ -315,7 +329,16 @@ export function FocusTimer() {
                 </button>
               ))}
             </div>
-            {t.done && <p className="mt-3 rounded-2xl bg-primary-soft px-3.5 py-2.5 text-sm font-medium text-primary">{t.done}</p>}
+            {t.done && (
+              <p
+                className={cn(
+                  "mt-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium",
+                  t.mode === "fokus" ? "bg-primary-soft text-primary" : "bg-success-soft text-success",
+                )}
+              >
+                {t.done}
+              </p>
+            )}
             <div className="relative mx-auto mt-5 grid size-40 place-items-center" role="timer" aria-label={`${state}, sisa ${t.time}`}>
               <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
                 <circle cx="50" cy="50" r="45" fill="none" strokeWidth="7" stroke={`color-mix(in oklab, ${color} 16%, transparent)`} />

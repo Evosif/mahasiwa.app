@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { HelpIndexItem } from "@/lib/help";
 import { Mascot } from "@/components/Mascot";
+import { LineInput } from "@/components/LineInput";
 import { escapeRegex, fold } from "@/lib/utils";
 import { ArticleList, ArticleRow } from "./ui";
 
@@ -48,7 +49,7 @@ function Marked({ text, terms }: { text: string; terms: string[] }) {
  */
 export function HelpHome({ index, categories, initialQuery, children }: Props) {
   const [q, setQ] = useState(initialQuery);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const query = q.trim();
 
   // Kata kunci ikut tersimpan di alamat (?q=) supaya bisa dibagikan & kembali ke hasil yang sama
@@ -106,16 +107,15 @@ export function HelpHome({ index, categories, initialQuery, children }: Props) {
 
         <form role="search" onSubmit={(e) => e.preventDefault()} className="fade-up relative mx-auto mt-8 max-w-xl" style={{ animationDelay: "140ms" }}>
           <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
-          <input
+          <LineInput
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setQ("")}
             enterKeyHint="search"
-            autoComplete="off"
             placeholder="Cari artikel… (mis. flashcard, YouTube, kata sandi)"
             aria-label="Cari artikel bantuan"
-            className="h-14 w-full rounded-full border-2 border-line bg-card pl-13 pr-12 text-[16px] text-ink shadow-sm outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15"
+            className="h-14 leading-14 w-full rounded-full border-2 border-line bg-card pl-13 pr-12 text-[16px] text-ink shadow-sm outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15"
           />
           {q && (
             <button

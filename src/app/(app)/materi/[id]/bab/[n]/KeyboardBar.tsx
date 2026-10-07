@@ -166,6 +166,7 @@ export function KeyboardBar({ editor, ctx }: { editor: Editor; ctx: BlockContext
             autoFocus
             type="url"
             inputMode="url"
+            autoComplete="off"
             value={href}
             onChange={(e) => setHref(e.target.value)}
             placeholder="Tempel alamat tautan…"

@@ -6,7 +6,9 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
+type NavLink = { href: string; label: string };
+
+const LINKS: NavLink[] = [
   { href: "#cara-kerja", label: "Cara Kerja" },
   { href: "#fitur", label: "Fitur" },
   { href: "#ujian", label: "Soal Ujian" },
@@ -25,13 +27,25 @@ const scrolled = () => window.scrollY > 12;
 const btn =
   "relative mb-[3px] h-[38px] items-center justify-center rounded-full text-[14px] font-semibold transition after:absolute after:-inset-[3px] after:rounded-full";
 const primaryBtn = cn(btn, "btn-3d inline-flex bg-primary text-on-primary hover:brightness-105");
+const navLink = "rounded-full px-3 py-2 text-[14.5px] font-medium text-muted transition-colors hover:text-primary";
+
+type Props = {
+  signedIn: boolean;
+  /** Tautan di tengah (bawaan: bagian landing page) */
+  links?: NavLink[];
+  label?: string;
+  /** Tujuan logo */
+  home?: string;
+  /** Tombol tema. Landing tanpa tombol ini karena selalu terang (LightOnly); Pusat Bantuan memakainya */
+  theme?: boolean;
+};
 
 /**
  * Header landing page, meniru pelajarin.ai: di paling atas bilah transparan selebar layar; setelah digulir isinya menyusut
  * mulus ke tengah di atas kapsul kaca tembus (`.landing-nav` + `.landing-glass` di globals.css). Tautan tetap di tengah.
- * HP tanpa hamburger.
+ * HP tanpa hamburger. Dipakai juga oleh Pusat Bantuan (HelpHeader) dengan tautan kategori + tombol tema.
  */
-export function LandingNav({ signedIn }: { signedIn: boolean }) {
+export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", home = "/", theme }: Props) {
   const floating = useSyncExternalStore(subscribe, scrolled, () => false);
 
   return (
@@ -58,22 +72,31 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
       >
         {/* Kiri & kanan sama-sama flex-1 supaya tautan tepat di tengah (tidak bergeser saat berubah jadi kapsul) */}
         <div className="flex flex-1 items-center">
-          <Logo />
+          <Logo href={home} />
         </div>
 
-        <nav aria-label="Bagian halaman" className="hidden items-center gap-0.5 lg:flex">
-          {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="rounded-full px-3 py-2 text-[14.5px] font-medium text-muted transition-colors hover:text-primary">
-              {l.label}
-            </a>
-          ))}
+        <nav aria-label={label} className="hidden items-center gap-0.5 lg:flex">
+          {links.map((l) =>
+            // Tautan ke bagian di halaman yang sama = <a> biasa; ke halaman lain (kategori bantuan dari artikel) = Link
+            l.href.startsWith("#") ? (
+              <a key={l.href} href={l.href} className={navLink}>
+                {l.label}
+              </a>
+            ) : (
+              <Link key={l.href} href={l.href} className={navLink}>
+                {l.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="flex flex-1 items-center justify-end gap-2">
           {/* HP: mulai 360px (logo + tema + "Masuk" muat); tombol "Dashboard" lebih panjang, jadi baru mulai 400px */}
-          <div className={signedIn ? "hidden min-[400px]:block" : "hidden min-[360px]:block"}>
-            <ThemeToggle className="size-10 rounded-full text-muted transition-colors hover:bg-raised hover:text-ink" />
-          </div>
+          {theme && (
+            <div className={signedIn ? "hidden min-[400px]:block" : "hidden min-[360px]:block"}>
+              <ThemeToggle className="size-10 rounded-full text-muted transition-colors hover:bg-raised hover:text-ink" />
+            </div>
+          )}
           {/* Satu tombol saja seperti pelajarin.ai; daftar lewat tombol besar di hero (halaman Masuk juga punya Google & tautan Daftar).
               Tanpa ikon panah: "Dashboard →" dinilai pemilik "aneh banget"; tombol landing hanya berisi teks */}
           <Link href={signedIn ? "/dashboard" : "/login"} className={cn(primaryBtn, "px-5")}>

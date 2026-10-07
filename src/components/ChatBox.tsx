@@ -164,6 +164,7 @@ export function ChatBox({
       <div className="flex items-end gap-2 rounded-3xl border-2 border-line bg-card py-1.5 pl-4 pr-1.5 transition-colors focus-within:border-primary/60">
         <textarea
           ref={inputRef}
+          autoComplete="off"
           value={input}
           onChange={(e) => {
             setInput(e.target.value);

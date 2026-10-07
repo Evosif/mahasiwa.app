@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, FileText, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { Button, ErrorText, Input, Label } from "@/components/ui";
+import { Button, ErrorText, Label } from "@/components/ui";
+import { LineInput } from "@/components/LineInput";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
 import { Mascot } from "@/components/Mascot";
@@ -40,7 +41,18 @@ function CourseDialog({ title, initial = "", onSave, onClose }: { title: string;
     <Modal title={title} onClose={onClose} onSubmit={submit} locked={saving}>
       <div className="mt-5">
         <Label htmlFor="course-name">Nama mata kuliah</Label>
-        <Input id="course-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Contoh: Pengantar Ekonomi" required />
+        {/* Gaya kolom popup seperti "Tautan video" di Materi Baru; teks 16px di HP supaya iOS tidak zoom */}
+        <LineInput
+          id="course-name"
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+          placeholder="Contoh: Pengantar Ekonomi"
+          required
+          submitOnEnter
+          className="h-12 leading-12 w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15 sm:text-sm"
+        />
       </div>
       {error && <div className="mt-4"><ErrorText>{error}</ErrorText></div>}
       <ModalActions onCancel={onClose} disabled={saving}>
@@ -98,15 +110,16 @@ export function CourseList({ items }: { items: CourseItem[] }) {
     <>
       <div className="fade-up relative mb-6" style={{ animationDelay: "40ms" }}>
         <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-        <input
+        <LineInput
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
             setPage(1);
           }}
+          enterKeyHint="search"
           placeholder="Cari mata kuliah…"
           aria-label="Cari mata kuliah"
-          className={cn("h-11 w-full rounded-full border border-line bg-card pl-12 text-[16px] outline-none transition focus:border-primary sm:text-sm", q ? "pr-12" : "pr-5")}
+          className={cn("h-11 leading-11 w-full rounded-full border border-line bg-card pl-12 text-[16px] outline-none transition focus:border-primary sm:text-sm", q ? "pr-12" : "pr-5")}
         />
         {q && (
           <button

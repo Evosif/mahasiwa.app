@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertCircle, Loader2, Plus, Search, Target, X } from "lucide-react";
 import { Mascot } from "@/components/Mascot";
+import { LineInput } from "@/components/LineInput";
 import { cn, timeAgo } from "@/lib/utils";
 import type { PredictionCard } from "@/lib/cards";
 import { NewPredictionButton } from "./NewPrediction";
@@ -23,12 +24,13 @@ export function PredictionList({ items }: { items: PredictionCard[] }) {
     <>
       <div className="fade-up relative mb-6" style={{ animationDelay: "40ms" }}>
         <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-        <input
+        <LineInput
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          enterKeyHint="search"
           placeholder="Cari koleksi…"
           aria-label="Cari koleksi prediksi"
-          className={cn("h-11 w-full rounded-full border border-line bg-card pl-12 text-[16px] sm:text-sm outline-none transition focus:border-primary", q ? "pr-12" : "pr-5")}
+          className={cn("h-11 leading-11 w-full rounded-full border border-line bg-card pl-12 text-[16px] sm:text-sm outline-none transition focus:border-primary", q ? "pr-12" : "pr-5")}
         />
         {q && (
           <button

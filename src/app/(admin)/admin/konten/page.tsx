@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { internalIds, requireAdmin } from "@/lib/admin";
-import { AI_EVENTS, ago, lastDays, minutesAgo, parseRange, pct, series, shortDate } from "@/lib/admin-stats";
+import { AI_EVENTS, AI_FEATURES, ago, lastDays, minutesAgo, parseRange, pct, series, shortDate } from "@/lib/admin-stats";
 import { dayWIB, startOfDayWIB } from "@/lib/date";
 import { cn, formatNumber } from "@/lib/utils";
 import { Avatar, avatarTone } from "@/components/Avatar";
@@ -9,6 +9,7 @@ import { Material } from "@/models/Material";
 import { ExamPrediction } from "@/models/ExamPrediction";
 import { ChatThread } from "@/models/ChatThread";
 import { Event } from "@/models/Event";
+import { AiUsage } from "@/models/AiUsage";
 import { TrendChart } from "../charts";
 import { AdminHeader, Empty, HBars, Kpi, KpiRow, Pill, RangePicker, Section, Table, withRange } from "../ui";
 
@@ -43,7 +44,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   const stuckBefore = minutesAgo(30);
   const byReal = { userId: { $nin: await internalIds() } }; // tanpa akun admin & uji
 
-  const [materials, chapters, failed, predictions, threads, aiUsage, aiDaily, heavy] = await Promise.all([
+  const [materials, chapters, failed, predictions, threads, aiUsage, aiDaily, heavy, tokens] = await Promise.all([
     Material.find(byReal).select("mimeType fileName youtube.videoId noteSettings.mode subject status createdAt share.token share.views").lean(),
     Material.aggregate<{ avg: number }>([
       { $match: { ...byReal, status: "ready" } },
@@ -64,6 +65,12 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
       { $group: { _id: "$userId", n: { $sum: "$count" } } },
       { $sort: { n: -1 } },
       { $limit: 8 },
+    ]),
+    // Pemakaian token AI per fitur (dari respons penyedia; chat stream berupa taksiran). Tidak per pengguna,
+    // jadi akun admin & uji tidak bisa dikecualikan.
+    AiUsage.aggregate<{ _id: string; calls: number; tkIn: number; tkOut: number }>([
+      { $match: { day: { $gte: start } } },
+      { $group: { _id: "$feature", calls: { $sum: "$calls" }, tkIn: { $sum: "$tokensIn" }, tkOut: { $sum: "$tokensOut" } } },
     ]),
   ]);
 
@@ -94,6 +101,8 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   const aiTotal = aiUsage.reduce((sum, a) => sum + a.total, 0);
   const aiDays = new Map(aiDaily.map((a) => [a._id, a.n]));
   const aiPrev = series(prevDays, aiDays).reduce((a, b) => a + b, 0);
+  const tokensBy = new Map(tokens.map((t) => [t._id, t]));
+  const tokensTotal = tokens.reduce((sum, t) => sum + t.tkIn + t.tkOut, 0);
 
   const people = new Map(
     (await User.find({ _id: { $in: [...failed.map((f) => f.userId), ...heavy.map((h) => h._id)] } }).select("name avatarAt").lean()).map((u) => [String(u._id), u]),
@@ -109,6 +118,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
         <Kpi label="Total materi" value={materials.length} sub={`${formatNumber(inRange.length)} baru dalam ${range} hari`} />
         <Kpi label="Berhasil diproses" value={`${pct(status.ready, materials.length)}%`} sub={`${formatNumber(status.error)} gagal · ${formatNumber(status.processing)} diproses`} />
         <Kpi label="Permintaan AI" value={aiTotal} sub={`${range} hari (perkiraan)`} delta={aiPrev ? Math.round(((aiTotal - aiPrev) / aiPrev) * 100) : undefined} trend={series(days, aiDays)} />
+        <Kpi label="Token AI" value={formatNumber(tokensTotal)} sub={`${range} hari · input + output`} />
         <Kpi label="Rata-rata bab per materi" value={chapters[0] ? formatNumber(Math.round(chapters[0].avg * 10) / 10) : "–"} />
         <Kpi label="Prediksi soal ujian" value={[...predictionStatus.values()].reduce((a, b) => a + b, 0)} sub={`${formatNumber(predictionStatus.get("error") ?? 0)} gagal`} />
         <Kpi label="Percakapan Chat AI baru" value={threads} sub={`${range} hari`} />
@@ -147,6 +157,18 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
               .filter((r) => r.value > 0)
               .sort((a, b) => b.value - a.value)}
             empty="Belum ada permintaan AI pada rentang ini."
+          />
+        </Section>
+        <Section id="token" title="Token AI per fitur" desc={`${range} hari terakhir, dihitung dari respons penyedia (chat stream ditaksir dari panjang teks). Untuk memperkirakan biaya per fitur.`}>
+          <HBars
+            share
+            rows={AI_FEATURES.map(([name, label]) => {
+              const t = tokensBy.get(name);
+              return { label, value: t ? t.tkIn + t.tkOut : 0, key: name, note: t ? `${formatNumber(t.calls)}x panggilan` : undefined };
+            })
+              .filter((r) => r.value > 0)
+              .sort((a, b) => b.value - a.value)}
+            empty="Belum ada pemakaian AI pada rentang ini."
           />
         </Section>
         <Section id="berat" title="Pemakai AI terberat" desc={`${range} hari terakhir. Angka jauh di atas yang lain bisa berarti spam atau skrip.`}>

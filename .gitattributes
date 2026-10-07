@@ -1,0 +1,12 @@
+# Semua file teks dipaksa LF di repo dan di pohon kerja (Windows/Unix sama), supaya agent/editor tidak
+# bolak-balik mengubah akhir baris. File biner ditandai supaya tidak disentuh.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary

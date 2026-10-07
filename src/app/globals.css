@@ -342,7 +342,7 @@ body {
   opacity: 0;
 }
 
-/* Header landing (LandingNav), meniru pelajarin.ai: di paling atas bilah transparan selebar layar; setelah digulir
+/* Header landing & Pusat Bantuan (LandingNav), meniru pelajarin.ai: di paling atas bilah transparan selebar layar; setelah digulir
    isinya menyusut mulus (0,35 dtk) ke tengah dan muncul kapsul KACA (putih tembus + blur, seperti pelajarin.ai).
    Kaca sengaja elemen terpisah berukuran TETAP (`.landing-glass`) yang hanya memudar + sedikit mengecil: blur pada
    elemen yang ukurannya ditransisikan meninggalkan bekas garis bentuk lama di Chrome. */
@@ -371,6 +371,7 @@ body {
   opacity: 1;
   transform: none;
 }
+/* Landing selalu terang; aturan gelap ini untuk Pusat Bantuan, yang memakai header yang sama */
 [data-theme="dark"] .landing-glass {
   background-color: color-mix(in oklab, var(--raised) 72%, transparent);
   border-color: rgb(255 255 255 / 0.07);
@@ -543,6 +544,14 @@ body {
 }
 .mascot-drop {
   animation: mascot-drop 2.4s ease-in infinite;
+}
+
+/* Ilustrasi landing (Art.tsx): di ponsel maskot adegannya diam, hanya maskot blok penutup
+   ("Mulai dari satu materi hari ini.", ClosingScene, pose salam) yang tetap bergerak. */
+@media (max-width: 639.98px) {
+  .landing-art :is(.mascot, .mascot *) {
+    animation: none;
+  }
 }
 
 /* Avatar jawaban AI (MascotFace): jawaban terbaru muncul memantul, berkedip, sesekali memiringkan kepala;
@@ -1239,10 +1248,30 @@ details[open] > .faq-answer {
   }
 }
 
-/* Sidebar diciutkan: konten memakai lebar sisa layar */
+/* Sidebar diciutkan: konten memakai lebar sisa layar; rail yang melebar saat di-hover
+   tetap rata tanpa bayangan (garis pemisah di kanan sudah cukup) dan isi ikut bergeser, tidak ditimpa */
 @media (min-width: 64rem) {
   [data-sidebar="collapsed"] .app-main {
     padding-left: 62px;
+  }
+  [data-sidebar="collapsed"] .app-sidebar:hover {
+    box-shadow: none;
+  }
+  [data-sidebar="collapsed"]:has(.app-sidebar:hover) .app-main {
+    padding-left: 240px;
+  }
+}
+@media (min-width: 1024px) {
+  /* Geser bersamaan dengan rail yang melebar (200ms, sama seperti sidebar) */
+  .focus-panel,
+  .chat-page {
+    transition: left 0.2s ease;
+  }
+  [data-sidebar="collapsed"]:has(.app-sidebar:hover) .focus-panel {
+    left: 252px;
+  }
+  [data-sidebar="collapsed"]:has(.app-sidebar:hover) .chat-page {
+    left: 240px;
   }
 }
 

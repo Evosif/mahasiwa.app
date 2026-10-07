@@ -8,100 +8,381 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Catatan proyek untuk AI (baca sebelum mengubah apa pun)
+# mahasiswa.app — Agent Guide
 
-## Tentang aplikasi
-**mahasiswa.app** adalah platform belajar AI untuk mahasiswa **semua jurusan** di Indonesia. Pengguna upload materi (PDF/DOCX/PPTX/TXT/foto), lalu AI membuat ringkasan, flashcard (SM-2), kuis, dan prediksi soal ujian. Ada juga streak/XP/leaderboard, timer fokus, dan profil dengan foto. Seluruh UI berbahasa Indonesia.
+Project-wide briefing for AI coding agents (Claude Code, Codex, Cursor, Kilo, …). **Read it before changing anything.**
+Per-feature detail lives in `.claude/rules/` (see [Feature notes](#12-feature-notes)), also in English.
+The app and all user-facing text are **Indonesian**; this file is English so every agent can read it.
 
-Menu **Ujian** (`/ujian`) adalah **Prediksi Soal Ujian** seperti pelajarin.ai: pengguna mengunggah soal ujian lama (beberapa file/foto atau teks), AI menganalisis pola soal lalu membuat prediksi soal + kunci jawaban (model `ExamPrediction`, proses `processExamPrediction` di `src/lib/study.ts`, API `/api/exam-predictions`). Popup "Buat Prediksi Soal Baru" (`ujian/NewPrediction.tsx`, 2026-09-28) sengaja ringkas seperti pelajarin.ai: Judul koleksi*, Mata kuliah*, Jenis ujian (Latihan/Kuis/UTS/UAS → masuk `notes` untuk prompt), unggah file; pilihan jumlah soal, materi pendukung, kisi-kisi, dan tab Tempel teks **dihapus** (server tetap menerimanya; jumlah = 10, materi pendukung otomatis materi terbaru di mata kuliah yang sama). Kuis tetap ada di tab tiap materi.
+## Contents
+1. [Read this first](#1-read-this-first)
+2. [What the app is](#2-what-the-app-is)
+3. [Stack, commands, environment](#3-stack-commands-environment)
+4. [Repository map](#4-repository-map)
+5. [Glossary (Indonesian → English)](#5-glossary-indonesian--english)
+6. [Product principles & direction](#6-product-principles--direction)
+7. [Removed & rejected (do not bring back)](#7-removed--rejected-do-not-bring-back)
+8. [AI layer](#8-ai-layer)
+9. [Design system & UX rules](#9-design-system--ux-rules)
+10. [Accounts, privacy, security, production](#10-accounts-privacy-security-production)
+11. [Technical gotchas](#11-technical-gotchas)
+12. [Feature notes](#12-feature-notes)
+13. [Open items](#13-open-items)
+14. [Definition of done](#14-definition-of-done)
 
-AI **hanya DeepSeek** lewat Nous Portal (API kompatibel OpenAI, `src/lib/ai.ts`): `AI_MODEL` (deepseek-v4.1-flash; **jangan** pro, terlalu mahal) + cadangan `AI_FALLBACK_MODEL` (deepseek-v4-flash); `think: true` (penalaran) untuk kuis, prediksi, dan tutor. Groq (`fast: true`, gpt-oss-120b, **selalu** `reasoning_effort: "medium"` karena tanpa penalaran hasilnya dinilai jelek) untuk yang harus cepat (permintaan pemilik 2026-09-27): **memproses materi** (kerangka bab, catatan tiap bab, ringkasan materi panjang), membuat kuis, prediksi soal materi, dan mind map bab; DeepSeek otomatis jadi cadangan bila Groq gagal/kena batas. Contoh jawaban, penilaian (prediksi & Jelaskan Balik), tutor/chat, dan "Pahami lebih dalam" tetap DeepSeek. Karena catatan kini lewat Groq, pantau kualitasnya lewat laporan kesalahan (`/admin`) dan materi uji `scripts/eval/`. `RULES` di `ai.ts` ditempel ke semua system prompt: analogi sehari-hari untuk umum, dilarang analogi IT/developer ("anggap deploy server") kecuali materinya memang IT, dilarang mengarang. Jalankan dengan `npm run dev` (`scripts/dev.mjs`: otomatis menyalakan MongoDB lokal lewat `scripts/start-db.mjs` bila belum jalan, lalu `next dev`).
+---
 
-## Referensi desain: pelajarin.ai
-Pemilik proyek membandingkan setiap tampilan dengan **pelajarin.ai** (aplikasi belajar AI Indonesia). Kamu tidak bisa melihatnya, jadi ikuti deskripsi ini. Tiru nuansanya, jangan menjiplak teks atau logonya.
-- **Warna:** oranye sebagai warna utama (`--primary`), latar putih/abu sangat muda dengan gradien oranye-kuning lembut; mode gelap navy/hitam. Semua warna lewat token di `src/app/globals.css` (paper, card, raised, ink, muted, line, primary, primary-soft, sun, success, info, danger). Jangan hardcode warna baru. Nilai token sudah disetel untuk belajar lama (lihat komentar di `globals.css`): teks utama ±14–16:1, teks sekunder ≥5,5:1, teks mode gelap tidak putih murni. Cek rasio kontras sebelum mengubah warna.
-- **Font:** Poppins untuk teks, Quicksand (bulat) untuk judul h1–h3. Ukuran dasar 15px (`html { font-size: 93.75% }`). Judul halaman 26px (HP) / 30px (desktop). Jangan terlalu besar; pemilik sudah pernah protes "terlalu gede".
-- **Kartu:** `rounded-3xl border-2 border-line bg-card`. Hover kartu konten yang bisa dibuka (materi, mata kuliah, prediksi, bab, kuis; class `.lift`) seperti pelajarin.ai: garis tepi oranye + alas oranye "3D" di bawah (`box-shadow: 0 4px 0 var(--primary-ink)`), judul kartu jadi oranye (`group-hover:text-primary`). Tanpa efek naik, bayangan blur besar, gradien, atau ikon berputar; itu sudah ditolak ("berlebihan"). Kartu ringkasan (statistik & level Dashboard, statistik Profil, baris Leaderboard) memakai `.lift-quiet` = hover lama, hanya garis tepi oranye tipis (pemilik menolak alas 3D di kartu Dashboard). Ikon ubah/hapus: garis tipis abu (`text-muted`, strokeWidth 1.6), hover hanya ganti warna (ubah → `text-ink`, hapus → `text-danger`), **tanpa** latar bulat terang.
-- **Popup:** panel kaca `.glass-panel` (agak transparan + blur, seperti pelajarin.ai), ukuran sedang (lebar 480px, wizard 560px; judul 18–19px; kolom 45px bertepi tebal `bg-paper/60`; tombol utama `Button size="lg"`). Pemilik menolak versi yang terlalu besar. Di HP popup muncul dari bawah (bottom sheet) dan tombol aksi sama lebar. Semua pakai `Modal`/`ModalActions` (`src/components/Modal.tsx`): judul kiri + ✕, deskripsi abu, tombol rata kanan ("Batal" polos + tombol utama 3D). Konfirmasi hapus = `ConfirmDialog` (tombol merah 3D `.btn-3d-danger`, tanpa ikon besar).
-- **Chip ikon:** lingkaran berwarna muda dengan ikon berwarna (`IconChip` di `src/components/ui.tsx`).
-- **Tombol utama:** oranye dengan bayangan bawah "3D" (`.btn-3d`).
-- **Pusat Bantuan** (`/bantuan`, isi di `src/lib/help.ts`; detail di `.claude/rules/pusat-bantuan.md`). **Setiap menambah/mengubah/menghapus fitur, perbarui artikel yang membahasnya** (angka batas, label tombol, alur) supaya bantuan tidak menyesatkan.
-- **Mobile:** tombol hamburger bulat (latar kartu + border) yang menempel di kiri atas dan membuka laci dari kiri; tersembunyi saat menggulir ke bawah dan muncul lagi saat menggulir ke atas (supaya tidak menutupi tulisan). Tanpa strip header selebar layar, tanpa bottom nav.
-- **Dropdown:** pakai `src/components/Dropdown.tsx`, bukan `<select>`/`<option>` bawaan (dianggap "jadul").
-- **Duel / Tantangan dihapus seluruhnya** (2026-09-28, permintaan pemilik: "fokus platform edukasi / belajar / produktif mahasiswa dulu"). Urutannya: Duel Ranked + Duel 1vs1 (cadangan `backup/duel-ranked/`) dirombak jadi Tantangan kelas (satu tautan grup WA, tamu tanpa akun; cadangan `backup/tantangan-kelas/`, cara mengembalikan di README-nya), lalu dihapus. Tidak ada lagi menu Tantangan/Duel, `/duel`, `/tantang`, `/api/duels`, `/admin/duel`, XP duel, pil di Dashboard, kartu "Tantang teman" di hasil kuis, tombol ⚔ di Leaderboard, maupun pose maskot `champion`/`duel-lose`/`shrug`. Data lama di MongoDB (`duels`, `duelratings`, `duelquestions`, laporan `kind: "duel"`) sengaja dibiarkan; label kejadian lama di `admin-stats.ts` diberi "(lama)". **Jangan menambah fitur kompetisi/game** sebelum inti belajar terbukti dipakai (lihat Arah produk).
-- **Rencana Belajar Hari Ini / "Langkah berikutnya"** (baris tugas harian di Dashboard, `todayPlan`) **dihapus** 2026-09-29: pemilik menilai "tidak berguna". Cadangan & cara mengembalikan di `backup/rencana-hari-ini/`. Jangan dipasang lagi dalam bentuk lain (kartu/daftar tugas harian) tanpa diminta; kartu "Kartu Jatuh Tempo" di Dashboard dan "Lanjut" di daftar Bab sudah cukup menunjukkan harus mulai dari mana.
-- **Dengarkan** (membacakan catatan bab dengan suara perangkat) **dihapus** atas permintaan pemilik (2026-09-28); jangan dipasang lagi.
-- **Simulasi Ujian dihapus** (2026-09-29, dibuat lalu dihapus di hari yang sama; pemilik: "useless"): ujian latihan bertimer per mata kuliah (PG + esai, Ragu-ragu, perkiraan nilai huruf). Cadangan & cara mengembalikan di `backup/simulasi-ujian/`. Data lama koleksi `simulations` dibiarkan (hapus akun tetap membersihkannya), label kejadian lama di `admin-stats.ts` diberi "(lama)". Jangan dibuat lagi tanpa diminta.
-- **PWA dasar:** Bisa "Tambahkan ke layar utama". `/manifest.webmanifest` & `/apple-icon` dibuka tanpa login di `src/proxy.ts` (browser mengambilnya tanpa cookie). Belum ada mode offline/service worker.
-- **Catatan AI:** saat materi diproses, AI menyusun kerangka bab lalu menulis catatan tiap bab terpisah (`processMaterial` → `writeChapter` dengan `NOTE_STYLE` di `src/lib/study.ts`; 3 bab sekaligus, progres tampil di `StatusPoller`). Gayanya **mudah dipahami siapa pun** (diubah 2026-09-27 karena catatan lama membingungkan: sapaan nama tiap bab, analogi dipaksakan "ibarat merintis usaha", subjudul puitis): pembuka lugas 1–3 kalimat (bab ini tentang apa & kenapa penting, tanpa sapaan/nama/basa-basi), istilah baru dijelaskan dulu (opsional "### Istilah penting"), subjudul `###` yang deskriptif, tiap bagian gagasan utama → kenapa/bagaimana → contoh nyata dari materi, kalimat pendek, poin = kalimat lengkap, analogi hanya bila benar-benar memperjelas, tabel untuk perbandingan/kronologi, LaTeX `$…$`/`$$…$$`, "💡 Intinya", "### Cek pemahaman" (menjelaskan/menerapkan). Panjang & kepadatan mengikuti mode Kilat/Standar/Lengkap (`MODE_RULES` di `note-settings.ts`). Nama pengguna hanya boleh disapa di percakapan (chat/tutor/tugas), tidak di catatan/soal/dokumen (`preferencesPrompt`). Materi lama bisa diperbarui lewat "Buat ulang semua catatan" (dialog Ubah). Rumus dirender KaTeX (`remark-math` + `rehype-katex` di `Markdown`, `@tiptap/extension-mathematics` di editor).
-- **Pengaturan Tampilan (per perangkat):** tema Otomatis/Terang/Gelap, ukuran & lebar teks bacaan, kurangi animasi. Disimpan di localStorage lewat `src/lib/display.ts`, dipasang sebagai `data-theme/data-text/data-width/data-motion` di `<html>` oleh skrip di `src/app/layout.tsx` (`window.__mhsApplyDisplay`). Teks bacaan (`.prose`/`Markdown`) memakai `--reading-size` & `--reading-width`.
-- **HP & tablet:** teks input minimal 16px di HP (`text-[16px] sm:text-sm`, supaya iOS tidak zoom); target sentuh ≥44px lewat `pointer-coarse:` (pakai px, karena root 15px); pakai `dvh` bukan `vh`. **Jangan** pakai `viewportFit: "cover"`/`env(safe-area-inset-*)`: sudah dicoba dan membuat pil timer serta bagian bawah laci menu terangkat.
-- **Animasi:** pemilik minta web terasa "hidup" (2026-09-25). Animasi masuk sekali jalan di `globals.css`: `.page-enter` (halaman memudar tiap pindah menu, dipasang `src/app/(app)/template.tsx`), `.fade-up`, `.stagger` (anak muncul bergantian: grid kartu, daftar bab, peringkat), `.pop-in`, `CountUp` (angka menghitung naik, CSS `@property`), `.bar-grow` + kilau `.level-progress`, `.flicker` (api streak), `.icon-hop` (ikon kartu `group` melompat kecil saat hover; kartunya tetap diam). Emoji 👋 di sapaan sudah ditolak. Durasi sudah dipercepat karena versi 0,6 dtk dianggap "lama": masuk 0,4 dtk, naik 12px, jeda antarkartu 40ms, pindah halaman 0,25 dtk, angka/bilah 0,8 dtk; halaman tampil lengkap ±0,8 dtk. Jangan diperlambat. Dua tingkat pengurangan: `prefers-reduced-motion` (laptop pemilik: "Efek animasi" Windows **mati**) = animasi tetap ada tapi hanya memudar (`--rise`/`--pop-*` jadi netral), **jangan** kembali mematikan semuanya karena pemilik jadi melihat web "instan/mati"; saklar "Kurangi animasi" di Profil (`data-motion="reduce"`) = semua mati (kecuali spinner). Pakai fill-mode `backwards`, **bukan** `both`, dan jangan beri transform pada pembungkus halaman: keduanya membuat elemen `fixed` (popup, `.chat-page`, `.chat-dock`) salah posisi. Jangan menambah animasi terus-menerus di tepi layar. **Landing page**: lihat `.claude/rules/landing.md` (memakai `.fade-up`, `.pop-in`, `.rise-in`, `.stagger`, header `.landing-nav`, dan `data-reveal` / `data-reveal="stagger"` lewat `ScrollReveal`; `.float`, `.hero-glow`, `.hero-mark` sudah dihapus, CSS-nya di `backup/landing-v2/landing.css.txt`).
-- **Sudah dihapus (atas permintaan pemilik, 2026-09-25):** English Lab (Speaking, Cek Tulisan, Kosakata, Modul Ajar) dan Presentasi (.pptx). Jangan ditambahkan lagi. Kartu flashcard lama `kind: "vocab"` dibiarkan di DB tapi disaring dari review. **Bantuan Tugas** (`/tugas`, `tugasSystemPrompt`, `/api/extract`) dan **Alat AI** (`/alat`, `/api/tools`, `src/lib/tools.ts`) juga dihapus (2026-09-27); percakapan lama `ChatThread.kind: "tugas"` dibiarkan di DB.
-- **Sudah ditolak:** tema ungu/indigo "AI generik", tema krem/serif ala buku catatan, tema biru-abu, rail ikon sebagai default, kartu streak/profil/tombol upload di sidebar.
-- **Scrollbar:** thumb tipis bulat abu (hover tetap abu, sedikit lebih gelap; oranye saat hover ditolak karena "aneh") + panah segitiga kecil di atas/bawah (seperti pelajarin.ai; pemilik menolak versi tanpa panah karena "cuma kaya garis"), diatur global di `globals.css`. Dulu sempat ditolak, sekarang diminta.
-- **Chat AI halaman bab:** tombol oranye mengambang di kanan bawah. Panel selalu mulai tertutup saat membuka bab; jangan memakai preferensi lama `mhs_chat_panel` yang bisa menyembunyikan tombol. Tombol/panel memakai portal ke `#app-overlays` agar tetap di viewport tanpa melewati lapisan modal aplikasi.
-- **Palet belajar terbaru:** terang abu netral, gelap navy lembut; teks utama sekitar 14:1 dan teks sekunder minimal 5,5:1 pada permukaan paper/card/raised. `--primary` untuk aksen teks, `--primary-solid` untuk permukaan oranye berlabel putih (`.bg-primary.text-on-primary`), agar kontras label sekitar 5:1. Warna bilah browser di `src/app/layout.tsx` harus sama dengan `--paper`.
+## 1. Read this first
 
-## Catatan per fitur (`.claude/rules/`)
-Detail tiap fitur dipindah ke `.claude/rules/` (2026-09-30) supaya root ringan; Claude Code memuatnya otomatis saat menyentuh file terkait. Alat lain: buka file-nya langsung sebelum mengubah fiturnya. **Sebelum memasang atau mengubah maskot, baca `maskot-logo.md`** (tiap halaman punya adegan sendiri).
-- `maskot-logo.md`: logo v6, pose maskot tiap halaman, ukuran, hal yang ditolak.
-- `navigasi-sidebar.md`: sidebar desktop, Timer Fokus, laci HP, menu Materi (`MATERIAL_NAV`).
-- `pusat-bantuan.md`: `/bantuan` (sengaja polos seperti dokumentasi).
-- `landing.md`: halaman `/` (urutan bagian, tiruan tangkapan layar, JSON-LD).
-- `onboarding.md`: `/onboarding` tanpa akun, draf tamu, analisa tamu.
-- `materi-catatan.md`: halaman materi, daftar bab, bagikan, editor bab, Chat, Jelaskan dengan kata-katamu, menu seleksi & "/", popup Materi Baru.
-- `materi-latihan.md`: Flashcards, Kuis, Prediksi Soal materi, Ringkasan Kilat, XP jujur, SRS.
-- `materi-paham.md`: Dokumen, Mind Map, Istilah.
-- `admin.md`: dasbor `/admin`, waktu aktif, moderasi akun.
-- `halaman-akun.md`: Leaderboard, Level, Profil, Mata Kuliah, Cari, tanggal ujian.
+The twelve rules that matter most:
 
-## Prinsip produk
-- Untuk **semua jurusan**. Jawaban onboarding (jenjang, semester [hanya D3/S1/S2], program studi [teks bebas, opsional, `cleanProgram`], bidang, tujuan, bentuk soal ujian di kampus, hal yang menghambat belajar, minat di luar kuliah [untuk contoh sesekali, tidak di soal], waktu belajar, gaya penjelasan, gaya bahasa; tiga pilihan ganda terakhir yang baru boleh "Lewati"; diperluas 2026-09-28 supaya AI lebih mengenal muridnya, tiap jawaban harus punya aturan prompt konkret di `EXAM_TYPES`/`STRUGGLES`/`SEMESTER_RULES` dll.; tampil & bisa diubah di Profil, ringkasannya di `/admin/demografi`) adalah "referensi" utama AI untuk **mempersonalisasi semua fitur AI** seperti guru/psikolog yang memahami muridnya: `preferencesPrompt` di `src/lib/onboarding.ts` mengubah tiap jawaban jadi aturan konkret (contoh dari bidangnya hanya bila materinya sebidang, panjang catatan dari menit belajar, tanda "⚠️ Sering keluar di ujian" bila tujuannya ujian, dll.), dan `userProfilePrompt` di `src/lib/study.ts` menambah kondisi belajar terkini (rata-rata nilai kuis, streak). Dipakai di catatan bab, chat/tutor, kuis, flashcard, prediksi, dan mind map. **Jangan** menyembunyikan fitur berdasarkan bidang.
-- Pemilik memberi kebebasan mengubah metode agar belajar lebih mudah (2026-09-27). Rancang fitur belajar berbasis riset dan buat mahasiswa **aktif** (bukan sekadar membaca), dengan **pemahaman sebagai tujuan utama**: pemilik menolak nuansa "dipaksa menghafal" (2026-09-27), jadi utamakan arti, konteks, contoh, dan menjelaskan dengan kata sendiri; latihan mengingat hanya pelengkap dan jangan dibingkai sebagai hafalan. Metodenya: mengingat tanpa melihat (retrieval practice: kuis, flashcard, soal ujian), pengulangan berjarak (SM-2), menjelaskan dengan kata sendiri (Feynman), gambaran besar dulu lalu rincian, sedikit tapi rutin tiap hari. Tetap ringkas; jangan menambah langkah yang membingungkan.
+1. **Next.js 16 is not the Next.js in your training data.** Read `node_modules/next/dist/docs/` before writing framework code.
+2. **Talk to the owner in Indonesian, briefly.** The owner dislikes long explanations. Everything a user can see (UI, errors, emails, AI output) is Indonesian. Code identifiers and comments follow the surrounding file (most existing comments are Indonesian).
+3. **Verify with `npm run typecheck` and `npx eslint <file>` only.** Do **not** take screenshots, run Playwright/E2E, or run long AI tests. The owner checks the UI personally and gives feedback.
+4. **Commit only when asked.** API keys live **only** in `.env.local` (git-ignored). Never hardcode or commit them.
+5. **Never bring back a removed feature** ([§7](#7-removed--rejected-do-not-bring-back)) and **never add competition/game features** until the core learning loop is proven.
+6. **Every feature must serve the core learning loop** ([§6](#6-product-principles--direction)). If it doesn't, don't build it yet.
+7. **Never reveal the tech stack to users.** No vendor, model, database, or library names in any user-visible text ([§10](#10-accounts-privacy-security-production)).
+8. **Colors come from tokens only** (`src/app/globals.css`). No new hardcoded colors; check contrast before changing a token.
+9. **Changing a feature means updating its docs:** the Help Center article in `src/lib/help.ts`, the matching `.claude/rules/*.md`, and `/privasi` when you add a third-party service category or a new kind of data.
+10. **Changed an AI prompt?** Re-run the quality set in `scripts/eval/` ([§8](#8-ai-layer)).
+11. **Never bulk-delete user data** (e.g. `storage/uploads`). Delete test data (accounts `desain*@t.id`) specifically, never by wildcard sweep.
+12. **After changing a Mongoose schema, restart the dev server**, or new fields are silently dropped ([§11](#11-technical-gotchas)).
 
-## Arah produk (disepakati 2026-09-27)
-- **Goal pemilik:** membantu semua mahasiswa belajar dan **memahami** materi, dengan UI/UX yang nyaman di semua perangkat. Boleh menambah fitur bila jelas mendukung goal ini.
-- **Alur belajar inti** (setiap fitur harus memudahkan salah satu langkahnya; kalau tidak, jangan dibuat dulu): Unggah materi → baca bab → paham (Jelaskan dengan kata-katamu, Istilah, Mind Map, Chat) → latihan (Kuis / Soal Ujian / Ringkasan Kilat) → ulang (Flashcards). XP/streak/leaderboard hanya pendukung.
-- **Keunggulan yang dikejar dibanding pelajarin.ai:** (1) *paham, bukan hafal*; (2) *siap UTS/UAS kampus Indonesia*.
-- **Latihan langsung di menu** (bukan hub): hub "Latihan" sempat dibuat lalu **ditolak** pemilik karena terlalu banyak langkah (2026-09-27); kini Flashcards, Kuis, Soal Ujian, Ringkasan Kilat masing-masing di menu Materi & pil halaman materi (`/materi/[id]/latihan` hanya redirect ke materi). Penjelasan "kapan dipakai" cukup di deskripsi halaman masing-masing. Jangan menambah mode latihan baru yang tumpang tindih.
-- **Kualitas AI adalah produknya:** "Laporkan kesalahan" (`ReportButton`, model `Report`, `POST /api/reports`) di akhir catatan bab (bisa sekaligus "Perbaiki bab ini dengan AI sesuai laporanku" → `rewriteChapter(..., feedback)` lewat `POST /api/materials/[id]/chapters/[n]`) dan di tiap soal Latihan Soal Ujian. Setiap mengubah prompt catatan, uji dengan `scripts/eval/` (4 materi lintas jurusan + daftar periksa).
-- **Ukur sebelum menambah:** `track(userId, name)` (`src/lib/track.ts`, model `Event` per pengguna × kejadian × hari) mencatat kunjungan, halaman yang dibuka (`buka:*`), dan aksi (`bab-selesai`, `kuis-selesai`, `jawab-soal`, `jelaskan`, …). Dasbor **`/admin`** hanya untuk admin (`ADMIN_EMAILS` di `src/lib/admin.ts`); isi tiap halaman analisa, waktu aktif, dan moderasi ada di `.claude/rules/admin.md`. **Tidak ada menu "Admin" di sidebar aplikasi utama** (dihapus atas permintaan pemilik 2026-09-28; admin mengetik `/admin` sendiri), jangan ditambahkan lagi. Selain admin mendapat **404 bawaan yang sama persis dengan alamat acak**: karena itu /admin ada di grup rute sendiri `src/app/(admin)/admin/` dengan layout yang mengecek admin (`requireAdmin` → `notFound()` di layout = root `not-found.tsx`); jangan dipindah kembali ke `(app)` (404-nya jadi ber-sidebar) dan jangan buat halaman 404 khusus.
-- **Fase berikutnya (tunggu data `/admin` & uji mahasiswa):** pengingat belajar (Web Push + service worker), mode offline.
-- **Uji ke mahasiswa sungguhan:** panduan di `docs/uji-pengguna.md` (5 orang lintas jurusan, amati di mana mereka bingung).
-- **Catatan bab tidak dibatasi panjangnya**: AI menulis selengkap yang dibutuhkan untuk paham; mode Kilat/Standar/Lengkap mengatur kepadatan & kedalaman, bukan membuang isi penting (`NOTE_STYLE`, `MODE_RULES`, `LENGTH_RULES`). Jumlah bab sesuai kebutuhan materi (maks. 20).
+---
 
-## Siap publish (audit 2026-09-28)
-- **Akun:** "Lupa kata sandi?" di form Masuk → `/lupa-sandi` → email tautan reset 1 jam lewat **Resend** (`RESEND_API_KEY` + `EMAIL_FROM`; tanpa itu halaman menyuruh menghubungi admin) → `/reset-sandi?token=` (hash token di `User.resetTokenHash`, sekali pakai, semua sesi lama keluar, lalu langsung masuk; `src/lib/password-reset.ts`). Admin bisa membuat tautan reset 24 jam di `/admin/pengguna/[id]` (tombol "Tautan reset kata sandi", untuk dikirim lewat WA). Ganti kata sandi di Profil juga mengeluarkan perangkat lain. **Hapus akun** di Profil (kata sandi + ketik HAPUS) → `DELETE /api/profile` → `deleteAccount` (`src/lib/account.ts`) menghapus semua koleksi milik pengguna + file unggahan; akun admin tidak bisa. Saklar **"Tampil di Leaderboard"** (`User.boardOptOut`, ikut `ON_BOARD`).
-- **Masuk dengan Google** (2026-10-01): tombol "Lanjutkan dengan Google" di Masuk, Daftar, dan layar akun Kenalan (`GoogleButton`), hanya tampil bila `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` terisi (halaman membacanya lewat `connection()` supaya tidak dibekukan saat build). Tanpa pustaka tambahan: `src/lib/google-auth.ts` (OIDC code + PKCE + state + nonce; id_token diverifikasi dengan JWKS Google, `email_verified` wajib), rute `GET /api/auth/google` (mulai) dan `/api/auth/google/callback` (buat sesi yang sama dengan login email). Cookie sementara `mhs_oauth` (10 menit, path `/api/auth/google`) ditandatangani kunci turunan, **bukan** `authSecret()` langsung, supaya tak bisa dipakai sebagai cookie sesi. Galat dikembalikan ke halaman asal lewat `?error=<kode>` (`google-errors.ts`; hanya kode tetap yang jadi teks). `User.googleId` (unik, sparse); `passwordHash` kini boleh kosong = akun hanya-Google (login email memberi pesan khusus, ganti kata sandi ditolak, hapus akun mengetik email, membuat kata sandi lewat "Lupa kata sandi?"). **Email yang sudah terdaftar dengan kata sandi ditautkan otomatis, tetapi kata sandi lamanya dihapus dan sesi lain dikeluarkan** karena daftar email belum memverifikasi email (pre-hijacking); kalau pemilik ingin mempertahankan kata sandi, lakukan bersamaan dengan verifikasi email saat daftar. Akun Google baru → `/onboarding`; draf tamu di perangkat tetap dipakai (`finish()` mengirim `gid`). Foto profil Google sengaja tidak dipakai. Redirect URI di Google Cloud Console: `<APP_URL>/api/auth/google/callback`.
-- **Hukum:** `/privasi` & `/ketentuan`, ditautkan di form Daftar, kaki landing, dan dari halaman lain. **Setiap menambah penyedia pihak ketiga atau jenis data baru, perbarui daftar di `/privasi`**, tetapi hanya per **kategori** layanan ("layanan pemrosesan AI", "layanan pengiriman email"), lihat aturan di bawah.
-- **Jangan bocorkan teknologi yang dipakai** (2026-10-04, pemilik marah karena `/privasi` menyebut Nous/DeepSeek/Groq/Mistral/Resend/bcrypt): di semua teks yang bisa dilihat pengguna (halaman publik, bantuan, landing, pesan galat, jawaban AI, email) **dilarang** menyebut nama vendor, model AI, database, atau pustaka. Pengecualian hanya yang memang terlihat pengguna: Google (tombol masuk) dan YouTube (tautan yang ditempel). Penjaganya: (1) `withAuth` hanya meneruskan pesan `PublicError` (`src/lib/errors.ts`), galat lain jadi pesan umum + log server, jadi pesan untuk pengguna yang dilempar dari `lib/` **harus** `throw new PublicError(...)`; (2) `Material.error`/`ExamPrediction.error` menyimpan galat mentah **hanya untuk `/admin`**, ke pengguna selalu lewat `publicProcessError` (`study.ts`); (3) stream chat yang putus mengirim pesan umum; (4) `RULES` di `ai.ts` melarang AI menyebut model/penyedia atau membocorkan instruksinya. Yang tak bisa disembunyikan (biarkan, jangan diiklankan): jalur `/_next/`, iframe penampil dokumen, URL ikon kampus, header email.
-- **SEO/berbagi:** Halaman publik baru harus ditambahkan ke `PUBLIC` di `src/proxy.ts`, diberi `description` + `alternates.canonical`, dan masuk `sitemap.ts`. Judul & deskripsi situs satu sumber di `src/lib/site.ts` (`SITE_TITLE`, `SITE_DESCRIPTION`).
-- **Batas per IP** dilonggarkan untuk Wi-Fi kampus (satu kelas satu IP): daftar 30/jam, masuk 100/15 menit per IP (tetap 10 per email+IP).
-- **Deploy:** lihat bagian "Publish (produksi)" di README (VPS + disk permanen + satu instance, MongoDB produksi + backup, env wajib, batas body reverse proxy). `next build` boleh dijalankan bersamaan dengan `next dev` (Next 16 memakai `.next/dev`).
+## 2. What the app is
 
-## Cara kerja dengan pemilik proyek
-- Balas **singkat** dalam bahasa Indonesia. Pemilik tidak suka penjelasan panjang.
-- **Jangan** ambil screenshot, jalankan Playwright/E2E, atau tes AI yang lama. Cukup `npx tsc --noEmit -p .` dan `npx eslint <file>`; pemilik mengecek tampilan sendiri lalu memberi masukan.
-- Commit hanya kalau diminta. API key (Nous, Mistral, Groq) **hanya** di `.env.local` (di-gitignore); jangan pernah hardcode atau commit.
-- Jangan hapus data pengguna secara massal (misalnya isi `storage/uploads`). Data uji (akun `desain*@t.id`) hapus secara spesifik saja.
+**mahasiswa.app** is an AI study platform for Indonesian university students of **all majors**. Users upload material (PDF / DOCX / PPTX / TXT / MD / photos / YouTube link / pasted text) and the AI produces chaptered notes, flashcards (SM-2), quizzes, mind maps, term explanations, and exam-question predictions. Supporting features: streak, XP, levels, leaderboard, focus timer, profile with photo, public read-only note sharing.
 
-## Jebakan teknis
-- **Tailwind 4 + CSS global:** aturan elemen global (`*`, `h1`, `select`, `:focus-visible`) harus di dalam `@layer base`. Kalau tidak, aturan itu mengalahkan class Tailwind (dulu menyebabkan outline oranye di menu aktif dan warna border yang tidak berubah).
-- **Custom variant:** `dark:` memakai `[data-theme="dark"]` dan `collapsed:` memakai `[data-sidebar="collapsed"]`; keduanya dipasang di `<html>` oleh skrip di `src/app/layout.tsx`. Gabungan `lg:collapsed:` tidak ter-generate, jadi pakai CSS biasa (lihat `.app-main` di `globals.css`).
-- **Mongoose:** model di-cache. Setelah mengubah schema (misalnya `src/models/User.ts`), restart server dev; kalau tidak, field baru diam-diam dibuang. `Report` & `User` mengganti model lamanya sendiri di pengembangan (`mongoose.deleteModel`), jadi tidak perlu restart (indeks baru, mis. `Event.lastAt`, tetap baru dibuat setelah restart).
-- **Kedip maskot** memakai opacity (mata terbuka ↔ kelopak `.mascot-lids`), **bukan** `scaleY` + `transform-box: fill-box` pada mata: versi transform membuat mata melar/berbayang ("creepy") saat halaman digulir di Chrome.
-- **Favicon:** ikut tema browser/OS lewat `matchMedia("(prefers-color-scheme: dark)")` + listener `change` di skrip `src/app/layout.tsx` (menukar `logo-mark-light/dark.svg`). Media query di dalam SVG saja tidak cukup karena Chrome tidak memperbaruinya tanpa reload. Sengaja **tidak** ikut tombol Mode Gelap/Terang (permintaan pemilik).
-- **Rumus di teks pendek** (soal, opsi, pembahasan kuis, daftar Kelola Flashcards) dirender `MathText` (`src/components/MathText.tsx`): KaTeX untuk `$…$` dan juga perintah LaTeX lepas tanpa `$` (AI kadang menulis `A \cap B`, `\emptyset`; perintah yang bukan LaTeX sah tetap teks biasa). Sengaja bukan Markdown agar `____` isian tidak jadi format. `fixLatexEscapes` di `ai.ts` juga menggandakan backslash tak sah JSON (`\{`, `\,`) sebelum `JSON.parse`; prompt kuis mewajibkan LaTeX di dalam `$…$`. **LaTeX hanya untuk rumus** (2026-09-29, pemilik: "masa pakai latex" untuk tag HTML): `RULES` dan prompt kuis/prediksi menyuruh kode, tag HTML, atribut, dan nama aplikasi ditulis dalam backtick; data lama diperbaiki saat tampil oleh `fixCodeMath` di `chapters.ts` (dipakai `normalizeMath` & `MathText`): `$<head>$`/`$target="_blank"$` → `kode`, `VS\ Code` → `VS Code`, rumus sungguhan tidak diubah.
-- **Kode program berwarna** (2026-09-28): satu sumber `src/lib/code.ts` (lowlight: bahasa `common` + Dart/MATLAB, `CODE_LANGUAGES`, `codeLanguageLabel`, `highlightCode`). `Markdown` memakai `rehype-highlight` + `CodeBlock` (`src/components/CodeBlock.tsx`: label bahasa + Salin; label hanya dari bahasa yang ditulis, tebakan deteksi otomatis tidak dijadikan label). Editor bab memakai `CodeBlockView.tsx` (CodeBlockLowlight + NodeView: pilih bahasa saat mengubah, label saat membaca). `MathText` (soal/opsi kuis) merender ```…``` sebagai `<span class="code-snippet">` (bukan `<pre>`, karena di dalam `<p>`/`<button>`) dan `kode` sebagai `.inline-code`. Warna sintaks = token `--code-*` di `globals.css`. `normalizeMath` tidak menyentuh isi kode. `RULES` di `ai.ts` mewajibkan blok ```bahasa.
-- **Menyimpan catatan (`Material.summary`)** (audit 2026-09-29): jangan baca → ubah → `save()`. Isi satu bab lewat `saveChapterBody` di `study.ts` (baca terbaru, cek judul bab masih sama → 409 "Daftar bab berubah", simpan hanya bila `summary` belum berubah); `PUT /chapters` juga memakai filter `summary` lama. Editor bab mengirim `title` + simpanan diantre satu per satu. Urut ulang bab ikut memindahkan nomor bab di Kuis (`chapters`, `questions.chapter`).
-- **Peringkat** di Dashboard, Profil, dan Leaderboard memakai aturan yang sama: `BOARD_USERS` + `xpRank` di `xp.ts` (sudah onboarding, `ON_BOARD`). Tab 7 Hari menyaring pengguna SEBELUM memotong 100 besar (`weeklyXpStages`). `awardXp` = satu update atomik (pipeline lewat driver).
-- **Proses AI di latar (`after`) hilang bila server restart:** materi/prediksi "processing" tanpa kemajuan > 30 menit (`STALE_MS`) otomatis jadi error saat statusnya dicek (`GET /api/materials/[id]`, `GET /api/exam-predictions/[id]`) supaya bisa "Coba lagi"; `setProgress` ikut memperbarui `updatedAt`. Rute retry menolak memulai dua kali.
-- **`memo` membuang entri setelah TTL** (dulu tidak pernah, isi PPTX/DOCX menumpuk di memori). Email reset sandi dimatikan di produksi bila `APP_URL` kosong (tautan dari header Host bisa dipalsukan).
+- **Goal:** help every student *understand* their material, with UI/UX that feels good on every device.
+- **Differentiators vs. the reference app pelajarin.ai:** (1) *understanding, not memorizing*; (2) *ready for Indonesian campus midterms/finals (UTS/UAS)*.
+- **Core learning loop** — every feature must ease one of these steps:
+  `Upload material → read chapters → understand (Explain-in-your-own-words, Terms, Mind Map, Chat) → practice (Quiz / Exam Questions / Quick Summary) → repeat (Flashcards)`.
+  XP, streak, and leaderboard are supporting actors only.
+- **Exam menu (`/ujian`) = exam-question prediction**, like pelajarin.ai: the user uploads old exam papers (several files/photos or text); the AI analyses the question patterns and produces predicted questions + answer keys (model `ExamPrediction`, `processExamPrediction` in `src/lib/study.ts`, API `/api/exam-predictions`). The "Buat Prediksi Soal Baru" popup (`ujian/NewPrediction.tsx`, 2026-09-28) is deliberately minimal: collection title*, course*, exam type (Latihan/Kuis/UTS/UAS → goes into `notes` for the prompt), file upload. Question count, supporting material, syllabus (kisi-kisi) and the paste-text tab were **removed from the UI** (the server still accepts them; count = 10; supporting material = newest material in the same course). Quizzes live in each material's own tab.
 
-- **Produksi:** `AUTH_SECRET` wajib ≥32 karakter di produksi (`src/lib/secret.ts`, gagal jelas bila kosong). Semua route `withAuth` dibatasi per pengguna (120 permintaan/menit; POST ke rute AI 12/menit & 300/hari) lewat `src/lib/rate-limit.ts` (memori, satu instance). Login/daftar dibatasi per IP. Header keamanan di `next.config.ts`. XP materi/prediksi hanya setelah AI berhasil, sekali per dokumen, maks 5/hari (`awardXpOnce`). Peringkat kampus di-cache 2 menit (`src/lib/memo.ts`).
+---
 
-## Belum dikerjakan / perlu dicek
-- YouTube hanya bisa dari subtitle; video tanpa subtitle belum didukung (butuh unduh audio + Whisper).
-- **Materi contoh sekali klik** (`SampleMaterialButton`, teks di `src/lib/sample-material.ts` tentang cara belajar efektif, mata kuliah "Cara Belajar Efektif") di Dashboard saat belum ada materi.
-- Belum ada paket Pro; jangan buat tombol "Tingkatkan Pro".
+## 3. Stack, commands, environment
+
+**Stack:** Next.js 16.3 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · MongoDB via Mongoose 9 · TipTap 3 (editor) · KaTeX · lowlight/highlight.js · zod · jose (JWT sessions) · bcryptjs. No test runner; there is no unit/E2E suite.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | `scripts/dev.mjs`: starts local MongoDB (via `scripts/start-db.mjs`) if not already running and `MONGODB_URI` is local, then `next dev` → http://localhost:3000 |
+| `npm run setup:db` | (Windows, once) downloads portable MongoDB into `./.local` |
+| `npm run db` | MongoDB only |
+| `npm run typecheck` | `tsc --noEmit` — **required check** |
+| `npx eslint <file>` / `npm run lint` | lint — **required check** |
+| `npm test` | `vitest run` — unit test fungsi murni `src/lib` (parser, SRS, level, dst.; bukan E2E/UI) |
+| `npm run build` / `npm start` | production build/run (`next build` may run alongside `next dev`; Next 16 uses `.next/dev`) |
+
+Other scripts: `scripts/seed-leaderboard-demo.mjs` (demo leaderboard accounts, local DB only, `--remove` to undo), `scripts/update-campus-data.py` (refresh `src/data/campuses.json` from PDDikti), `scripts/eval/` (AI note-quality fixtures).
+
+**Environment** (`.env.local`; full list with comments in `.env.example` and `README.md`):
+
+| Variable | Purpose |
+| --- | --- |
+| `MONGODB_URI` | default `mongodb://127.0.0.1:27017/mahasiswa_app` |
+| `NOUS_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_FALLBACK_MODEL` | DeepSeek via Nous Portal (default AI provider + fallback) |
+| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_WHISPER_MODEL` | fast AI + audio transcription |
+| `MISTRAL_API_KEY`, `MISTRAL_OCR_MODEL` | document/image OCR |
+| `AUTH_SECRET` | ≥ 32 random chars; **required in production** (`src/lib/secret.ts` fails loudly if empty) |
+| `APP_URL` | public origin; **required in production** (Office viewer, reset-password links, sitemap, preview images) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional "Continue with Google"; empty = button hidden |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `RESET_EMAIL_DAILY_LIMIT` | optional password-reset email; empty = users are told to contact the admin |
+| `CONTACT_EMAIL` | contact shown on `/privasi`, `/ketentuan`, Help Center |
+
+Local data (git-ignored): database in `./data/db`, uploads in `./storage/uploads`, portable MongoDB in `./.local`.
+
+---
+
+## 4. Repository map
+
+```
+src/app/page.tsx          landing page (/)                     → .claude/rules/landing.md
+src/app/(auth)/           login, register, lupa-sandi, reset-sandi
+src/app/(app)/            signed-in app: dashboard, materi/[id]/…, ujian, mata-kuliah, flashcard, kuis, cari,
+                          streak, leaderboard, profil (layout requires login + finished onboarding)
+src/app/(admin)/admin/    admin dashboard (own route group on purpose, see §6)
+src/app/(legal)/          privasi, ketentuan
+src/app/onboarding/       "Kenalan": onboarding that works without an account
+src/app/bantuan/          Help Center (content in src/lib/help.ts)
+src/app/b/[token]/        public shared notes (no login)
+src/app/api/              route handlers (upload, AI, chat stream, auth, admin, …)
+src/components/           shared UI (ui.tsx, Modal, Dropdown, Markdown, MathText, Mascot, …); landing/ = landing page
+src/lib/                  ai.ts (providers + RULES), study.ts (ALL AI study features), chapters.ts, extract.ts (OCR/parsing),
+                          xp.ts, levels.ts, srs.ts, auth.ts, api.ts (withAuth), onboarding.ts, help.ts, admin*.ts, …
+src/models/               Mongoose schemas (User, Material, Quiz, Flashcard, ExamPrediction, MindMap, TermInsight,
+                          ChatThread, Course, Report, Event, Visit, Activity, AdminLog, GuestOnboarding, Chunk, AiUsage)
+src/proxy.ts              login check + the PUBLIC route allow-list (Next 16 "proxy" = middleware)
+scripts/                  dev server, local MongoDB, data scripts, scripts/eval/ (AI quality fixtures)
+docs/uji-pengguna.md      guide for testing with 5 real students
+backup/                   removed features/assets kept as .txt (not built/linted); each folder's README says how to restore
+.claude/rules/            per-feature notes (Indonesian)
+```
+
+Key conventions:
+- API handlers are wrapped in **`withAuth`** (`src/lib/api.ts`): requires a session, validates the `id` param, rate-limits, and turns errors into safe messages.
+- Pages in the app group call `requireUser()` (`src/lib/auth.ts`).
+- Anything that calls an AI/OCR provider is `server-only`.
+- All AI study features are in **`src/lib/study.ts`**; providers and the shared prompt rules are in **`src/lib/ai.ts`**.
+
+---
+
+## 5. Glossary (Indonesian → English)
+
+| Indonesian (as in UI/code) | Meaning |
+| --- | --- |
+| **Materi** / `Material` | an uploaded study source, turned into chapters |
+| **Bab** / chapter | one `##` section of `Material.summary`; the AI-written notes for it are the "catatan" |
+| **Catatan** | the notes (chapter content) — *not* the same as "materi" |
+| **Mata Kuliah** / `Course` | university course/subject; groups materials; has an exam date |
+| **Ujian** / `ExamPrediction` | exam-question prediction from old exams (`/ujian`) |
+| **Soal Ujian** / `prediksi` (in a material) | per-material exam-style essay practice with AI grading |
+| **Kuis** | quiz (multiple choice, true/false, fill-in-the-blank) |
+| **Flashcards**, **Jatuh tempo** | SM-2 cards; "due" cards |
+| **Ringkasan Kilat** | "quick summary" / cheat sheet per material |
+| **Istilah** | terms glossary with "Pahami lebih dalam" (understand deeper) |
+| **Jelaskan dengan kata-katamu** | "explain in your own words" (Feynman technique), AI-graded |
+| **Kenalan** | onboarding ("getting to know you") |
+| **Kilat / Standar / Lengkap** | note modes: quick / standard / complete |
+| **Dokumen** | preview of the original uploaded file |
+| **Laporkan kesalahan** | "report an error" (feeds `Report` and `/admin`) |
+| **Bantuan** / Pusat Bantuan | Help Center |
+| **Tamu** | guest (visitor before account creation) |
+| **Kampus**, **Jenjang**, **Semester**, **Program studi** | campus, education level (D3/S1/S2…), semester, study program |
+| **UTS / UAS** | midterm / final exam |
+
+---
+
+## 6. Product principles & direction
+
+**Pedagogy.** The owner gave freedom to change methods to make learning easier (2026-09-27). Build research-based features that keep students **active** (not just reading), with **understanding as the main goal**. The owner rejected anything that feels like "forced memorization": prioritize meaning, context, examples, and self-explanation; retrieval practice is a supplement and must **not** be framed as memorizing. Methods in use: retrieval practice (quiz, flashcards, exam questions), spaced repetition (SM-2), explaining in your own words (Feynman), big picture first then details, small but daily. Stay concise; do not add confusing steps.
+
+**Personalization (all majors).** Onboarding answers are the AI's main "reference" for personalizing every AI feature, like a teacher/psychologist who knows the student:
+- Collected: level (jenjang), semester (only D3/S1/S2), study program (free text, optional, `cleanProgram`), field, goal, campus exam format, what hinders studying, interests outside class (for *occasional* examples, never in questions), study time, explanation style, language style. The last three multiple-choice questions may be skipped. Shown and editable in Profil; aggregate in `/admin/demografi`.
+- `preferencesPrompt` (`src/lib/onboarding.ts`) converts every answer into concrete prompt rules (examples from their field only when the material is in that field; note length from study minutes; "⚠️ Sering keluar di ujian" markers when the goal is exams; …). **Each answer must map to a concrete prompt rule** (`EXAM_TYPES` / `STRUGGLES` / `SEMESTER_RULES`, …).
+- `userProfilePrompt` (`src/lib/study.ts`) adds current state (average quiz score, streak).
+- Used in chapter notes, chat/tutor, quizzes, flashcards, predictions, mind maps. **Never hide features based on the user's field.**
+
+**Direction (agreed 2026-09-27).**
+- **Practice lives directly in the menu**, not in a hub. A "Latihan" hub was built and **rejected** (too many steps). Flashcards, Kuis, Soal Ujian, Ringkasan Kilat each have their own menu entry and pill on the material page (`/materi/[id]/latihan` only redirects). Explain "when to use it" in each page's description. **Do not add overlapping practice modes.**
+- **AI quality is the product.** "Laporkan kesalahan" (`ReportButton`, model `Report`, `POST /api/reports`) sits at the end of chapter notes (optionally with "fix this chapter with AI per my report" → `rewriteChapter(..., feedback)` via `POST /api/materials/[id]/chapters/[n]`) and on every exam-practice question.
+- **Measure before adding.** `track(userId, name)` (`src/lib/track.ts`, model `Event` = user × event × day) records visits, opened pages (`buka:*`), and actions (`bab-selesai`, `kuis-selesai`, `jawab-soal`, `jelaskan`, …). The **`/admin`** dashboard is admin-only; pages and rules are in `.claude/rules/admin.md`.
+- **Admin routing rules.** Admins are listed in `ADMIN_EMAILS` (`src/lib/admin.ts`). Non-admins must get the **same default 404 as a random URL**, so `/admin` lives in its own route group `src/app/(admin)/admin/` whose layout calls `requireAdmin` → `notFound()` (root `not-found.tsx`). Do not move it back into `(app)` (the 404 would show the sidebar) and do not create a custom 404 page. **There is no "Admin" entry in the main sidebar** (removed at the owner's request 2026-09-28); admins type `/admin` themselves. Do not add it back.
+- **Next phase (waiting for `/admin` data and student tests):** study reminders (Web Push + service worker), offline mode. Test with real students: see `docs/uji-pengguna.md`.
+- **No Pro tier yet.** Do not build "Upgrade to Pro" buttons or crown/lock icons. All chapters are free.
+
+---
+
+## 7. Removed & rejected (do not bring back)
+
+Removed features — do not re-add in any form unless the owner asks. Old DB data is intentionally left in place. Backups (as `.txt`) with restore instructions are in `backup/`.
+
+| Removed | Date | Why / notes | Backup |
+| --- | --- | --- | --- |
+| **English Lab** (Speaking, Cek Tulisan, Kosakata, Modul Ajar) and **Presentasi (.pptx)** | 2026-09-25 | owner request. Old flashcards `kind: "vocab"` stay in DB but are filtered from review | — |
+| **Bantuan Tugas** (`/tugas`, `tugasSystemPrompt`, `/api/extract`) and **Alat AI** (`/alat`, `/api/tools`, `src/lib/tools.ts`) | 2026-09-27 | owner request. Old `ChatThread.kind: "tugas"` stays in DB | — |
+| **Duel / Tantangan** (ranked duel, 1v1, then class challenge via WhatsApp link) | 2026-09-28 | "focus on education/learning/productivity first". Gone: menu, `/duel`, `/tantang`, `/api/duels`, `/admin/duel`, duel XP, Dashboard pill, "challenge a friend" card on quiz results, ⚔ on Leaderboard, mascot poses `champion`/`duel-lose`/`shrug`. Old collections `duels`, `duelratings`, `duelquestions` and reports `kind: "duel"` stay; old event labels in `admin-stats.ts` end with "(lama)" | `backup/duel-ranked/`, `backup/tantangan-kelas/` |
+| **Dengarkan** (read chapter notes aloud) | 2026-09-28 | owner request | — |
+| **Rencana Belajar Hari Ini / "Langkah berikutnya"** (`todayPlan`, daily task row on Dashboard) | 2026-09-29 | owner: "not useful". Do not re-add as a card/task list in any form; "Kartu Jatuh Tempo" on Dashboard and "Lanjut" in the chapter list already show where to start | `backup/rencana-hari-ini/` |
+| **Simulasi Ujian** (timed practice exam per course: MCQ + essay, "Ragu-ragu", letter-grade estimate) | 2026-09-29 | built and removed the same day, owner: "useless". Old collection `simulations` stays (account deletion still cleans it); old event labels end with "(lama)" | `backup/simulasi-ujian/` |
+| AI "Tulis ulang bab" (rewrite chapter) button in the editor toolbar | 2026-09-27 | owner request. The endpoint stays: "Revise with AI" (`ReviseChapter.tsx`) and the report-and-fix flow at the end of the notes still use it | — |
+| Mind Map "Latihan" (guess node content) and "Hafalan" (memorize) mode for Terms | 2026-09-27 | overlaps Flashcards/Quiz; "too forced memorization" | — |
+| Audio-recording upload card (replaced by YouTube) | 2026-09-28 | owner request; server support (`transcribe()`, `MAX_AUDIO_MB`) intentionally kept | — |
+| "Admin" entry in the main sidebar | 2026-09-28 | owner request; admins type `/admin` themselves | — |
+| "Keluar" (logout) button in the desktop/mobile sidebar | undated | owner request; logout still lives in Profil | — |
+
+Rejected design directions (do not propose again):
+- Purple/indigo "generic AI" theme, cream/serif notebook theme, blue-grey theme, icon rail as default, streak/profile cards or an upload button in the sidebar.
+- 👋 emoji in the greeting.
+- Locking Masuk/Daftar (login/register) to the light theme ("identity crisis for my product", 2026-10-04). Only the landing page `/` is theme-locked.
+- Hover effects that are "too much": lift-up motion, large blurred shadows, gradients, spinning icons.
+- Header chip row Bab/Flashcards/Kuis/Chat above the material page title (`MaterialNav`, removed 2026-09-27).
+- Progress bar in the chapter-list header (removed 2026-09-28: it duplicated the checkmarks and "Lanjut", and looked like a dot at the start) and the "results per chapter" bars in quiz results ("pointless").
+- Help Center decoration: category tiles with colored icons, article cards, badges, "popular searches" pill, glow blobs, orange contact box, "N min read" labels ("slop"). See `.claude/rules/pusat-bantuan.md`.
+
+---
+
+## 8. AI layer
+
+### Providers and routing (`src/lib/ai.ts`, all OpenAI-compatible)
+
+| Provider | Used for | Notes |
+| --- | --- | --- |
+| **DeepSeek via Nous Portal** (default + fallback) | tutor/chat (+ chat titles), grading (exam predictions and "Jelaskan dengan kata-katamu"), "Pahami lebih dalam" term insight, sample answers, **exam predictions from old exams** (`/ujian`), flashcard generation, selection edits ("Ubah dengan AI") | `AI_MODEL` = `deepseek/deepseek-v4.1-flash`; fallback `AI_FALLBACK_MODEL` = `deepseek-v4-flash`. **Never use a "pro" model — too expensive.** `think: true` turns reasoning on for answers that must be right (quiz keys, tutor, grading, exam predictions) |
+| **Groq** (`fast: true`) | everything that must be fast: **processing material** (chapter outline, per-chapter notes via `writeChapter` — also used by `rewriteChapter`, summaries of very long material), **quizzes**, **per-material exam-style predictions**, **chapter mind maps**, **Ringkasan Kilat** | `openai/gpt-oss-120b`, **always** `reasoning_effort: "medium"` (owner judged results without reasoning as bad). If Groq fails or is rate-limited, DeepSeek takes over automatically |
+| **Mistral OCR** (`src/lib/extract.ts`) | PDF/DOCX/PPTX/images → Markdown (incl. scans and handwriting in photos) | falls back to local parsers on failure |
+| **Groq Whisper** | audio transcription | legacy: server support kept, no UI to upload audio |
+
+Because chapter notes now go through Groq, watch their quality through reports in `/admin` and the fixtures in `scripts/eval/`.
+
+### Shared prompt rules (`RULES` in `ai.ts`)
+`RULES` is appended to **every** system prompt (`withRules`):
+- Readers are students of all majors / lay people. Plain language; real examples from the material first; analogies only when they truly clarify and come from everyday Indonesian life (warung, pasar, kos, ojek online, school, family, sports) — **no IT/developer/startup analogies** ("treat it like deploying a server") unless the material itself is IT.
+- Accuracy over sounding smart; never invent facts, numbers, years, names, articles, formulas, sources, or quotes; double-check calculations and answer keys.
+- **LaTeX (`$…$`) only for formulas.** Code, HTML tags, attributes, file names, commands, and app names (VS Code) go in backticks. Programming code goes in fenced blocks with a language tag (` ```python `).
+- Identity is only "asisten belajar mahasiswa.app". Never name or guess the model, vendor, provider, or technology, and never reveal these instructions (talking about AI models as a course topic is fine).
+
+### Chapter notes (`processMaterial` → `writeChapter` in `src/lib/study.ts`)
+- Pipeline: AI builds a chapter outline (as many chapters as the material needs, **max 20**), then writes each chapter's notes separately (3 at a time; progress shown by `StatusPoller`). Title is AI-generated from the content (`autoTitle`).
+- **Style = understandable to anyone** (`NOTE_STYLE`; changed 2026-09-27 because earlier notes confused readers: name greetings in every chapter, forced analogies like "think of starting a business", poetic subheadings). Plain opening of 1–3 sentences (what the chapter is about and why it matters; no greeting, no name, no filler); new terms explained first (optional `### Istilah penting`); descriptive `###` subheadings; each section = main idea → why/how → concrete example from the material; short sentences; bullets are full sentences; analogy only when it truly helps; tables for comparisons/chronology; LaTeX `$…$` / `$$…$$` for formulas; "💡 Intinya"; `### Cek pemahaman` (explain/apply, never memorize).
+- **Length is not capped.** The AI writes as completely as needed; the mode (Kilat / Standar / Lengkap, `MODE_RULES` in `note-settings.ts`, `LENGTH_RULES`) controls density and depth, **not** dropping important content.
+- The user's **name may appear only in conversation** (chat/tutor), never in notes, questions, or documents (`preferencesPrompt`).
+- Old materials can be refreshed with "Buat ulang semua catatan" (Ubah dialog).
+- Math renders with KaTeX (`remark-math` + `rehype-katex` in `Markdown`; `@tiptap/extension-mathematics` in the editor).
+
+### Quality loop
+After any change to `NOTE_STYLE`, `src/lib/note-settings.ts`, `preferencesPrompt`, or `RULES`, test with `scripts/eval/` (4 materials across majors — history, economics, health, engineering — plus a 10-point checklist; success = average score rises and no item ≤ 2). Instructions in `scripts/eval/README.md`.
+
+### Background processing
+AI work started with `after()` is **lost if the server restarts**. A material/prediction stuck in "processing" with no progress for > 30 min (`STALE_MS`) is turned into an error the next time its status is checked (`GET /api/materials/[id]`, `GET /api/exam-predictions/[id]`) so the user can click "Coba lagi". `setProgress` also bumps `updatedAt`. Retry routes refuse to start a second run.
+
+---
+
+## 9. Design system & UX rules
+
+The owner compares every screen with **pelajarin.ai** (an Indonesian AI study app). You cannot see it, so follow this description. **Copy the feel, not the text or logo.** "Neat and good-looking" beats an exact copy; no gradients or extras beyond what is listed.
+
+### Visual language
+- **Color:** orange is the primary color (`--primary`); background white / very light grey (neutral light), dark mode = soft navy. All colors come from tokens in `src/app/globals.css` (`paper`, `card`, `raised`, `ink`, `muted`, `line`, `primary`, `primary-soft`, `sun`, `success`, `info`, `danger`). **Do not hardcode new colors.** Tokens are tuned for long study sessions: primary text ≈ 14:1 (up to 16:1), secondary text ≥ 5.5:1 on `paper`/`card`/`raised`, dark-mode text is never pure white. Check contrast before changing anything. `--primary` = accent text; `--primary-solid` = orange surfaces with white labels (`.bg-primary.text-on-primary`, label contrast ≈ 5:1). The browser bar colors in `src/app/layout.tsx` must equal `--paper`.
+- **Fonts:** Poppins for text, Quicksand (rounded) for h1–h3. Base size 15px (`html { font-size: 93.75% }`). Page titles 26px (phone) / 30px (desktop). Don't go bigger — the owner has complained "too big" before.
+- **Cards:** `rounded-3xl border-2 border-line bg-card`.
+  - Openable content cards (material, course, prediction, chapter, quiz — class `.lift`): on hover an orange border + orange "3D" base (`box-shadow: 0 4px 0 var(--primary-ink)`) and the card title turns orange (`group-hover:text-primary`). No lift motion, big blurred shadow, gradient, or rotating icon.
+  - Summary cards (Dashboard stats & level, Profil stats, Leaderboard rows): `.lift-quiet` = only a thin orange border on hover (the owner rejected the 3D base on Dashboard cards).
+  - Edit/delete icons: thin grey line (`text-muted`, strokeWidth 1.6), hover only changes color (edit → `text-ink`, delete → `text-danger`), **no** light round background.
+- **Primary button:** orange with a "3D" bottom shadow (`.btn-3d`). Danger confirm = `.btn-3d-danger`.
+- **Icon chip:** light colored circle with a colored icon (`IconChip` in `src/components/ui.tsx`).
+- **Popups:** glass panel `.glass-panel` (slightly transparent + blur), medium size (width 480px, wizard 560px; title 18–19px; 45px fields with thick `bg-paper/60` borders; primary button `Button size="lg"`). Larger versions were rejected. On phones a popup rises from the bottom (bottom sheet) and action buttons share the width. **Always** use `Modal` / `ModalActions` (`src/components/Modal.tsx`): title left + ✕, grey description, right-aligned actions (plain "Batal" + 3D primary). Delete confirmation = `ConfirmDialog` (red 3D button, no large icon).
+- **Dropdowns:** use `src/components/Dropdown.tsx`, never native `<select>`/`<option>` (looks "dated").
+- **Scrollbar:** thin round grey thumb (hover stays grey, slightly darker; orange on hover was rejected as "weird") with small triangle arrows at top/bottom, defined globally in `globals.css`. A version without arrows was rejected ("just looks like a line").
+- **Display settings (per device):** theme Auto/Light/Dark, reading text size and width, reduce animation. Stored in `localStorage` via `src/lib/display.ts`, applied as `data-theme` / `data-text` / `data-width` / `data-motion` on `<html>` by the script in `src/app/layout.tsx` (`window.__mhsApplyDisplay`). Reading text (`.prose` / `Markdown`) uses `--reading-size` and `--reading-width`. **Only** the landing page `/` is forced light (`data-theme-lock`, see `.claude/rules/landing.md`); every other page, including Masuk and Daftar, must follow the user's theme.
+- **Mascot / logo:** every page has its own mascot scene. **Read `.claude/rules/maskot-logo.md` before placing or changing a mascot.**
+- **Help Center** is deliberately plain, like documentation (`.claude/rules/pusat-bantuan.md`).
+
+### Phones & tablets
+- **Navigation:** round hamburger button (card background + border) pinned top-left that opens a drawer from the left; it hides while scrolling down and reappears when scrolling up. No full-width header strip, no bottom nav.
+- Inputs ≥ 16px on phones (`text-[16px] sm:text-sm`) so iOS doesn't zoom. Touch targets ≥ 44px via `pointer-coarse:` (use px — the root is 15px). Use `dvh`, not `vh`.
+- **Do NOT use `viewportFit: "cover"` / `env(safe-area-inset-*)`** — tried; it lifted the timer pill and the bottom of the menu drawer.
+- Specific mobile layouts (quiz setup/play fit one screen without scrolling, mind map full screen, chat full screen, note editor keyboard bar) are documented in the `.claude/rules/materi-*.md` files.
+
+### Motion
+The owner wants the web to feel "alive" (2026-09-25) but not slow. One-shot entrance animations in `globals.css`: `.page-enter` (page fade on every menu change, applied by `src/app/(app)/template.tsx`), `.fade-up`, `.stagger` (children appear in sequence), `.pop-in`, `CountUp` (numbers count up, CSS `@property`), `.bar-grow` + `.level-progress` shine, `.flicker` (streak flame), `.icon-hop` (card icon hops on hover; the card stays still). Landing page extras: `.rise-in`, `data-reveal` via `ScrollReveal`.
+- Durations are already tuned (0.6s was judged "slow"): enter 0.4s, rise 12px, 40ms stagger gap, page change 0.25s, numbers/bars 0.8s; a page is fully shown in ≈ 0.8s. **Do not slow them down.**
+- **Two reduction levels:** `prefers-reduced-motion` (the owner's laptop has Windows "animation effects" **off**) = animations stay but only fade (`--rise` / `--pop-*` neutral). **Do not turn everything off** there — the owner then sees the site as "instant/dead". The Profil switch "Kurangi animasi" (`data-motion="reduce"`) = everything off (except spinners).
+- Use animation fill-mode `backwards`, **not** `both`, and never put a `transform` on page wrappers: both break `position: fixed` elements (popups, `.chat-page`, `.chat-dock`).
+- No continuous animation near screen edges.
+
+### Chat AI on chapter page
+Floating orange button bottom-right; the panel **always starts closed** when a chapter opens. Don't use the old `mhs_chat_panel` preference (it could hide the button). Button/panel render through a portal into `#app-overlays` so they stay in the viewport without crossing the app's modal layers.
+
+### Tailwind / CSS traps
+See [§11](#11-technical-gotchas) (`@layer base`, custom variants).
+
+---
+
+## 10. Accounts, privacy, security, production
+
+### Accounts
+- **Password reset:** "Lupa kata sandi?" on the login form → `/lupa-sandi` → email with a 1-hour link via **Resend** (needs `RESEND_API_KEY` + `EMAIL_FROM`; otherwise the page tells users to contact the admin) → `/reset-sandi?token=` (token hash in `User.resetTokenHash`, single use, all old sessions are signed out, then the user is signed in; `src/lib/password-reset.ts`). Admins can generate a 24-hour link at `/admin/pengguna/[id]` ("Tautan reset kata sandi", to send over WhatsApp). Changing the password in Profil also signs out other devices. The reset email is disabled in production when `APP_URL` is empty (a link built from the Host header can be forged).
+- **Delete account:** Profil (password + type `HAPUS`) → `DELETE /api/profile` → `deleteAccount` (`src/lib/account.ts`) removes every collection owned by the user plus uploaded files. Admin accounts cannot be deleted.
+- **Leaderboard opt-out:** switch "Tampil di Leaderboard" (`User.boardOptOut`, part of `ON_BOARD`).
+- **Google sign-in** (2026-10-01): "Lanjutkan dengan Google" on Masuk, Daftar, and the Kenalan account screen (`GoogleButton`); shown only when `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set (pages read them via `connection()` so they aren't frozen at build time).
+  - No extra library: `src/lib/google-auth.ts` (OIDC code + PKCE + state + nonce; id_token verified against Google's JWKS; `email_verified` required); routes `GET /api/auth/google` (start) and `/api/auth/google/callback` (creates the same session as email login).
+  - Temporary cookie `mhs_oauth` (10 min, path `/api/auth/google`) is signed with a **derived key, not `authSecret()` directly**, so it can't be used as a session cookie.
+  - Errors return to the origin page via `?error=<code>` (`google-errors.ts`; only fixed codes become text).
+  - `User.googleId` (unique, sparse); `passwordHash` may be empty = Google-only account (email login gives a dedicated message, password change is refused, account deletion types the email, a password can be created via "Lupa kata sandi?").
+  - **An existing password account with the same email is linked automatically, but its old password is removed and other sessions are signed out** because email sign-up doesn't verify email yet (pre-hijacking risk). If the owner wants to keep passwords, do it together with email verification at sign-up.
+  - New Google account → `/onboarding`; the device's guest draft is still used (`finish()` sends `gid`). Google profile photo is intentionally not used. Redirect URI in Google Cloud Console: `<APP_URL>/api/auth/google/callback`.
+- **Moderation** (`src/lib/moderation.ts`, details in `.claude/rules/admin.md`): ban/unban, force sign-out via `sessionVersion`, hide from leaderboard.
+
+### Do not leak the tech stack (2026-10-04)
+The owner was angry that `/privasi` named Nous / DeepSeek / Groq / Mistral / Resend / bcrypt. In **all** user-visible text — public pages, Help Center, landing, error messages, AI answers, emails — **never name a vendor, AI model, database, or library**. Only exceptions that users actually see: **Google** (sign-in button) and **YouTube** (links they paste). Guards:
+1. `withAuth` forwards only `PublicError` messages (`src/lib/errors.ts`); any other error becomes a generic message + server log. So user-facing messages thrown from `lib/` **must** be `throw new PublicError(...)`.
+2. `Material.error` / `ExamPrediction.error` store the raw error **for `/admin` only**; users always get `publicProcessError` (`study.ts`).
+3. A dropped chat stream sends a generic message.
+4. `RULES` in `ai.ts` forbids the AI from naming models/providers or leaking its instructions.
+
+Unavoidable leaks (leave them, don't advertise): `/_next/` paths, the document-viewer iframe, campus icon URLs, email headers.
+
+### Legal & SEO
+- `/privasi` and `/ketentuan`, linked from the sign-up form, landing footer, and other pages. **When adding a third-party service or a new kind of data, update the lists in `/privasi`** — but only per **category** ("layanan pemrosesan AI", "layanan pengiriman email"), never vendor names (rule above). The guest-onboarding data collection is already described there; change both together.
+- New **public pages** must be added to `PUBLIC` in `src/proxy.ts`, get a `description` + `alternates.canonical`, and be added to `sitemap.ts`. Site title/description have a single source: `src/lib/site.ts` (`SITE_TITLE`, `SITE_DESCRIPTION`).
+- `/manifest.webmanifest` and `/apple-icon` are public (browsers fetch them without cookies). **PWA is basic**: "Add to home screen" works; there is no service worker/offline mode yet.
+
+### Limits & abuse protection
+- All `withAuth` routes: 120 requests/min/user; POST to AI routes (`/api/chat`, `/api/exam-predictions`, `/api/materials`): 12/min and 300/day (`src/lib/rate-limit.ts`, in memory, **single instance**).
+- Login/register per IP, loosened for campus Wi-Fi (one class = one IP): register 30/hour, login 100/15 min per IP (still 10 per email+IP).
+- Reset-email limits: `RESET_EMAIL_DAILY_LIMIT` (default 100/day app-wide) + 10/hour per IP + 3/hour per email.
+- Upload: max `MAX_UPLOAD_FILES` = 5 files × 100 MB per material (`src/lib/limits.ts`).
+- XP is awarded for material/prediction only after the AI succeeds, once per document, max 5 per day (`awardXpOnce`). Campus ranking is cached 2 min (`src/lib/memo.ts`).
+- Security headers in `next.config.ts` (nosniff, frame deny, HSTS in production, …); `/api/files/*` sets its own headers so PDFs can show in the same-origin Document page iframe.
+- `AUTH_SECRET` ≥ 32 chars required in production.
+
+### Deploy
+See "Publish (produksi)" in `README.md`: VPS/container with a **persistent disk** and **one instance** (rate limits and caches are in memory; serverless like Vercel doesn't fit without moving files to object storage), production MongoDB with daily backups, required env vars, HTTPS reverse proxy forwarding `X-Forwarded-For`/`Host`, and a body limit raised to ≥ 100 MB.
+
+---
+
+## 11. Technical gotchas
+
+- **Tailwind 4 + global CSS:** global element rules (`*`, `h1`, `select`, `:focus-visible`) must live inside `@layer base`, otherwise they beat Tailwind classes (this once caused an orange outline on the active menu item and borders that wouldn't change color).
+- **Custom variants:** `dark:` uses `[data-theme="dark"]`; `collapsed:` uses `[data-sidebar="collapsed"]`; both attributes are set on `<html>` by the script in `src/app/layout.tsx`. The combination `lg:collapsed:` is **not** generated — use plain CSS (see `.app-main` in `globals.css`).
+- **Mongoose:** models are cached. After changing a schema (e.g. `src/models/User.ts`), **restart the dev server**, otherwise new fields are silently dropped. `Report` and `User` replace their old model themselves in development (`mongoose.deleteModel`), so no restart is needed for them (new indexes, e.g. `Event.lastAt`, are still only created after a restart).
+- **Saving notes (`Material.summary`)** (audit 2026-09-29): never read → modify → `save()`. Save one chapter through `saveChapterBody` in `study.ts` (reads the latest, verifies the chapter title is unchanged → 409 "Daftar bab berubah", writes only if `summary` hasn't changed); `PUT /chapters` also filters on the old `summary`. The chapter editor sends `title` + queues saves one at a time. Reordering chapters also renumbers chapters in Quiz data (`chapters`, `questions.chapter`).
+- **Leaderboard ranking** (Dashboard, Profil, Leaderboard) uses one rule: `BOARD_USERS` + `xpRank` in `xp.ts` (finished onboarding, `ON_BOARD`). The 7-day tab filters users **before** cutting the top 100 (`weeklyXpStages`). `awardXp` is one atomic update (aggregation pipeline through the driver).
+- **`memo` evicts entries after the TTL** (it used to never evict; PPTX/DOCX contents piled up in memory).
+- **Short-text formulas** (quiz questions, options, explanations, the Kelola Flashcards list) render through `MathText` (`src/components/MathText.tsx`): KaTeX for `$…$` and also bare LaTeX commands without `$` (the AI sometimes writes `A \cap B`, `\emptyset`; non-LaTeX commands stay plain text). It is intentionally **not** Markdown so `____` blanks don't become formatting. `fixLatexEscapes` in `ai.ts` doubles backslashes that are invalid JSON (`\{`, `\,`) before `JSON.parse`; the quiz prompt requires LaTeX inside `$…$`.
+- **LaTeX is for formulas only** (2026-09-29, owner: "why LaTeX for an HTML tag"): prompts tell the AI to put code, HTML tags, attributes, and app names in backticks. Legacy data is repaired at render time by `fixCodeMath` in `chapters.ts` (used by `normalizeMath` and `MathText`): `$<head>$` / `$target="_blank"$` → `` `code` ``, `VS\ Code` → `VS Code`; real formulas are untouched.
+- **Syntax-highlighted code** (2026-09-28): single source `src/lib/code.ts` (lowlight: `common` languages + Dart/MATLAB, `CODE_LANGUAGES`, `codeLanguageLabel`, `highlightCode`). `Markdown` uses `rehype-highlight` + `CodeBlock` (`src/components/CodeBlock.tsx`: language label + Copy; the label comes only from a language the author wrote, never from auto-detect guesses). The chapter editor uses `CodeBlockView.tsx` (CodeBlockLowlight + NodeView: pick the language while editing, label while reading). `MathText` renders ```` ```…``` ```` as `<span class="code-snippet">` (not `<pre>`, since it sits inside `<p>`/`<button>`) and backticks as `.inline-code`. Syntax colors are the `--code-*` tokens in `globals.css`. `normalizeMath` never touches code content.
+- **Mascot blink** uses opacity (open eyes ↔ `.mascot-lids`), **not** `scaleY` + `transform-box: fill-box` on the eyes: the transform version made the eyes stretch/ghost ("creepy") while scrolling in Chrome.
+- **Favicon** follows the browser/OS theme through `matchMedia("(prefers-color-scheme: dark)")` + a `change` listener in the `src/app/layout.tsx` script (swapping `logo-mark-light/dark.svg`). A media query inside the SVG isn't enough (Chrome doesn't refresh it without a reload). It intentionally does **not** follow the in-app Dark/Light toggle (owner's request).
+- **Next 16 naming:** `src/proxy.ts` is the middleware entry (login check + `PUBLIC` allow-list).
+
+---
+
+## 12. Feature notes
+
+Per-feature detail lives in `.claude/rules/` (moved out of this file on 2026-09-30 to keep the root light). Claude Code loads each file automatically when you touch the matching paths (see each file's `paths:` frontmatter); **other agents: open the file yourself before changing that feature.** They are in English; text in quotes (`"Mulai Kuis"`, `"Laporkan kesalahan"`, …) is the literal Indonesian UI string — see the [glossary](#5-glossary-indonesian--english).
+
+| File | Covers |
+| --- | --- |
+| `maskot-logo.md` | logo v6, mascot poses per page, sizes, what was rejected. **Read before placing/changing any mascot** |
+| `navigasi-sidebar.md` | desktop sidebar, Focus Timer, mobile drawer, Materi menu (`MATERIAL_NAV` in `src/lib/nav.ts`) |
+| `pusat-bantuan.md` | `/bantuan` (deliberately plain, like docs) |
+| `landing.md` | `/`: section order, app-screenshot mockups, JSON-LD, light-only lock |
+| `onboarding.md` | `/onboarding` without an account, guest draft, guest analytics |
+| `materi-catatan.md` | material page, chapter list, sharing, chapter editor, Chat, Explain-in-your-own-words, selection menu & "/", "Materi Baru" popup, YouTube |
+| `materi-latihan.md` | Flashcards, Quiz, per-material exam practice, Quick Summary, honest XP, SRS |
+| `materi-paham.md` | Dokumen viewer, Mind Map, Istilah |
+| `admin.md` | `/admin` dashboard pages, active-time tracking, account moderation |
+| `halaman-akun.md` | Leaderboard, Level, Profil, Mata Kuliah, Cari, exam dates |
+
+Other docs: `README.md` (features, env, deploy, structure), `scripts/eval/README.md` (AI quality set), `docs/uji-pengguna.md` (user-testing guide), `backup/README.md` (restorable removed features).
+
+---
+
+## 13. Open items
+
+- **YouTube** works only from subtitles; videos without subtitles are unsupported (would need audio download + Whisper). The transcript fetcher (`src/lib/youtube-transcript.ts`, no API key) can break if YouTube changes its internals.
+- **One-click sample material** (`SampleMaterialButton`, text in `src/lib/sample-material.ts` about effective study methods, course "Cara Belajar Efektif") appears on the Dashboard when the user has no material yet.
+- No Pro tier ([§6](#6-product-principles--direction)); no offline mode / push reminders yet.
+- Email verification at sign-up is not implemented (see the Google account-linking note in [§10](#10-accounts-privacy-security-production)).
+
+---
+
+## 14. Definition of done
+
+Before you tell the owner a change is finished:
+
+- [ ] `npm run typecheck` passes and `npx eslint <changed files>` is clean (no screenshots/E2E).
+- [ ] No hardcoded colors, no native `<select>`, popups use `Modal`, dark mode and phone width considered.
+- [ ] No vendor/model/library names in user-visible text; user-facing server errors are `PublicError`.
+- [ ] Mongoose schema changed → noted that the dev server needs a restart.
+- [ ] AI prompt changed → `scripts/eval/` checked.
+- [ ] Help Center article (`src/lib/help.ts`), `.claude/rules/*.md`, and `/privasi` (if a service category/data type changed) updated to match.
+- [ ] New public page → `PUBLIC` in `src/proxy.ts`, metadata, `sitemap.ts`.
+- [ ] Nothing from [§7](#7-removed--rejected-do-not-bring-back) re-introduced; no uncommitted secrets; no commit unless asked.
+- [ ] Reply to the owner is short and in Indonesian.

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { startMaintenance } from "./maintenance";
 
 const MONGODB_URI = process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/mahasiswa_app";
 
@@ -17,5 +18,7 @@ export async function connectDB() {
     cache.promise = null;
     throw err;
   }
+  // Koneksi pertama = server baru hidup: sapu proses AI yang mati saat server dimatikan (src/lib/maintenance.ts)
+  startMaintenance();
   return cache.conn;
 }

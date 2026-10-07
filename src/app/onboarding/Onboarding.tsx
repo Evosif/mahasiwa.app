@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Clock, Compass, GraduationCap, Heart, HeartHandshake, Lightbulb, MessageCircle, PencilLine, X, type LucideIcon } from "lucide-react";
-import { Button, ErrorText, IconChip } from "@/components/ui";
+import { ArrowLeft, Check, Compass, GraduationCap, Heart, HeartHandshake, Lightbulb, MessageCircle, PencilLine, X, type LucideIcon } from "lucide-react";
+import { Button, CountUp, ErrorText } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
 import { api } from "@/lib/fetcher";
+import { MASCOT_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { CampusField } from "@/components/CampusField";
 import { GoogleButton, OrDivider } from "@/components/GoogleButton";
@@ -19,6 +20,9 @@ type Multi = "goals" | "examTypes" | "struggles" | "interests" | "styles";
 
 /** Pertanyaan yang boleh dilewati (tombolnya jadi "Lewati" selama belum ada yang dipilih). */
 const OPTIONAL: Partial<Record<StepKey, Multi>> = { exam: "examTypes", struggles: "struggles", interests: "interests" };
+
+/** Layar pilihan jawaban: Enter = Lanjut (layar ketik/akun menangani Enter sendiri). */
+const CHOICE_STEPS: readonly StepKey[] = ["level", "semester", "field", "goals", "exam", "struggles", "interests", "daily", "time", "styles", "tone"];
 
 /** Tamu menutup dengan layar "account" (buat akun); pengguna yang sudah masuk berhenti di "plan". */
 function stepsFor(a: Answers, edit: boolean, guest: boolean): StepKey[] {
@@ -70,9 +74,17 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   }, [edit, guest]);
 
   useEffect(() => {
-    if (edit || !restored || settled.current || i === 0) return;
+    if (edit || !restored || settled.current) return;
+    // Membuka sambutan saja tidak membuat draf (belum ada jawaban). Draf yang sudah ada tetap diperbarui, supaya refresh
+    // setelah kembali ke sambutan tidak melompat lagi ke pertanyaan terakhir.
+    if (i === 0 && !loadDraft()) return;
     saveDraft(a, step);
   }, [a, step, i, edit, restored]);
+
+  // Layar baru selalu mulai dari atas: layar sebelumnya bisa tertinggal tergulir (mis. daftar minat yang panjang).
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step]);
 
   // Analisa admin (/admin/onboarding): tamu dilaporkan tiap pindah layar (langsung) dan tiap jawaban berubah (ditunda
   // 1,5 dtk supaya ketikan nama tidak dikirim per huruf). Pengguna yang sudah masuk tidak dilacak di sini.
@@ -123,6 +135,19 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   };
 
   const next = () => setI((n) => n + 1);
+
+  // Desktop: di layar pilihan, Enter = Lanjut. Enter saat fokus di tombol/tautan/isi teks tidak diganggu (itu memakai Enter sendiri).
+  const enterOk = CHOICE_STEPS.includes(step) && valid[step];
+  useEffect(() => {
+    if (!enterOk) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.target instanceof HTMLElement) || ["BUTTON", "INPUT", "TEXTAREA", "A"].includes(e.target.tagName)) return;
+      setI((n) => n + 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enterOk, step]);
+
   async function finish() {
     setSaving(true);
     setError("");
@@ -175,7 +200,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   const skipping = !!optional && a[optional].length === 0;
 
   const bubble: Record<StepKey, string> = {
-    welcome: "Hai! Aku teman belajarmu di mahasiswa.app.",
+    welcome: `Hai! Aku ${MASCOT_NAME}, teman belajarmu.`,
     name: "Jawab beberapa pertanyaan singkat dulu ya (±2 menit), biar caraku menjelaskan pas buat kamu. Pertama, aku panggil kamu siapa?",
     level: `Wah, nama yang bagus, ${first}! Salam kenal ya. Sekarang kamu di jenjang apa?`,
     semester: "Sekarang semester berapa?",
@@ -194,43 +219,49 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
 
   return (
     <div className="app-glow flex min-h-dvh flex-col">
-      {/* Header: kembali + progress */}
-      <header className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6">
-        {i > 0 ? (
-          <button onClick={() => setI(i - 1)} aria-label="Kembali" className="text-muted hover:text-ink pointer-coarse:min-h-[44px]">
-            <ArrowLeft />
-          </button>
-        ) : edit ? null : (
-          <span className="size-6" />
-        )}
-        {edit && i === 0 && (
-          <button onClick={() => router.push("/profil")} aria-label="Batal" className="text-muted hover:text-ink pointer-coarse:min-h-[44px]">
-            <X />
-          </button>
-        )}
+      {/* Susunan Duolingo: baris atas dan bilah bawah lebih lebar (max-w-5xl) daripada kolom isi (max-w-2xl), jadi bilah
+          kemajuan memanjang dan tombol Lanjut ada di kanan. Sambutan tanpa logo dan tanpa bilah kemajuan (logo di sini
+          ditolak pemilik: "tidak perlu"); tamu hanya melihat tautan Masuk di kanan atas. */}
+      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-4 px-4 pt-5 sm:px-6 sm:pt-8">
         {step === "welcome" ? (
-          guest ? (
-            <div className="flex flex-1 justify-end">
-              <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-ink pointer-coarse:min-h-[44px]">
-                Sudah punya akun? Masuk
-              </Link>
-            </div>
-          ) : (
-            <span className="flex-1" />
+          guest && (
+            <Link href="/login" className="-mr-3 ml-auto inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-ink pointer-coarse:min-h-[44px]">
+              Sudah punya akun? Masuk
+            </Link>
           )
         ) : (
-          <div className="h-3 flex-1 overflow-hidden rounded-full bg-raised">
-            <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
-          </div>
+          <>
+            {/* Kembali; di layar pertama saat diubah dari Profil = batal */}
+            <button
+              onClick={() => (i > 0 ? setI(i - 1) : router.push("/profil"))}
+              aria-label={i > 0 ? "Kembali" : "Batal"}
+              className="text-muted hover:text-ink pointer-coarse:min-h-[44px]"
+            >
+              {i > 0 ? <ArrowLeft /> : <X />}
+            </button>
+            <div
+              role="progressbar"
+              aria-label="Kemajuan kenalan"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress)}
+              className="h-4 flex-1 overflow-hidden rounded-full bg-raised"
+            >
+              <div className="relative h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }}>
+                <span className="absolute inset-x-2 top-1 h-1 rounded-full bg-on-primary/25" />
+              </div>
+            </div>
+          </>
         )}
       </header>
 
-      <main key={step} className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-32 pt-8 animate-in">
-        {/* Seperti Duolingo: sambutan & rencana = maskot besar di tengah dengan gelembung di atasnya; tiap pertanyaan =
-            maskot kecil di kiri + gelembung. Adegan khusus onboarding: salam sambil memegang topi, mencatat jawaban di
-            papan klip, lalu kalender rencana + jempol. */}
+      <main key={step} className={cn("mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-32 animate-in", step === "welcome" ? "pt-2" : "pt-7 sm:pt-9")}>
+        {/* Sambutan & rencana = maskot di tengah dengan gelembung di atasnya; tiap pertanyaan = maskot kecil di kiri +
+            gelembung. Adegan khusus onboarding: menyambut dengan tangan terbuka, mencatat jawaban di papan klip, lalu
+            dua jempol. Ukuran maskot tengah = xl (versi lebih besar dinilai pemilik "kebesaran"). */}
         {step === "welcome" || step === "plan" ? (
-          <div className={cn("flex flex-col items-center text-center", step === "welcome" ? "my-auto pb-10" : "mb-6")}>
+          // Sambutan hanya gelembung + maskot (judul & paragraf ala landing di bawahnya ditolak pemilik: "tidak perlu")
+          <div className={cn("flex flex-col items-center text-center", step === "welcome" ? "my-auto py-4" : "mb-5 sm:mb-6")}>
             <Bubble tail="down">{bubble[step]}</Bubble>
             <Mascot pose={step === "welcome" ? "greet" : "deal"} size="xl" className="mt-2" />
           </div>
@@ -250,6 +281,9 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
               onKeyDown={(e) => e.key === "Enter" && valid.name && next()}
               placeholder="Nama panggilan"
               maxLength={40}
+              name="nickname"
+              autoComplete="nickname"
+              aria-label="Nama panggilan"
               className="w-full rounded-2xl border border-line bg-card px-5 py-4 text-lg font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
             />
             <CampusField
@@ -268,6 +302,8 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
                 onKeyDown={(e) => e.key === "Enter" && valid.name && next()}
                 placeholder="Program studi / jurusan, misal Akuntansi (opsional)"
                 maxLength={60}
+                name="program-studi"
+                autoComplete="off"
                 aria-label="Program studi atau jurusan"
                 className="w-full rounded-2xl border border-line bg-card py-3 pl-10 pr-4 text-[16px] text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15 sm:text-sm"
               />
@@ -334,10 +370,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggle("interests", o.key)}
-                  className={cn(
-                    "inline-flex items-center gap-2 rounded-full border border-b-4 bg-card px-4 py-2.5 text-[15px] font-semibold transition active:translate-y-0.5 active:border-b",
-                    on ? "border-primary bg-primary-soft text-primary" : "border-line hover:bg-raised",
-                  )}
+                  className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-semibold pointer-coarse:py-3", CHOICE, on ? CHOICE_ON : CHOICE_OFF)}
                 >
                   <span className="text-xl" aria-hidden>
                     {o.emoji}
@@ -448,19 +481,21 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
             </p>
           </form>
         )}
-        <div className="mt-4">
-          <ErrorText>{error}</ErrorText>
-        </div>
+        {error && (
+          <div className="mt-4">
+            <ErrorText>{error}</ErrorText>
+          </div>
+        )}
       </main>
 
       {/* Tombol bawah */}
-      <footer className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-end gap-3 px-4 py-4">
+      <footer className="fixed inset-x-0 bottom-0 border-t-2 border-line bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-end gap-3 px-4 py-4 sm:px-6 sm:py-5">
           {optional && <p className="mr-auto hidden text-sm text-muted sm:block">Boleh dilewati</p>}
           <Button
             variant={skipping ? "secondary" : "primary"}
             size="lg"
-            className="h-12 w-full text-base sm:w-60 pointer-coarse:h-12"
+            className="h-12 w-full text-base sm:w-auto sm:min-w-44 sm:px-10 pointer-coarse:h-12"
             disabled={!valid[step]}
             loading={saving}
             type={step === "account" ? "submit" : "button"}
@@ -487,7 +522,7 @@ function Bubble({ children, tail }: { children: React.ReactNode; tail: "left" | 
     <div
       className={cn(
         "relative rounded-2xl border-2 border-line bg-card px-5 py-3.5 font-semibold leading-snug",
-        tail === "down" ? "max-w-md text-[18px] sm:text-xl" : "text-[16px] sm:text-[17px]",
+        tail === "down" ? "max-w-md text-balance text-[18px] sm:text-xl" : "max-w-xl text-[16px] sm:text-[17px]",
       )}
     >
       {children}
@@ -506,6 +541,12 @@ function Options({ children, grid }: { children: React.ReactNode; grid?: boolean
   return <div className={cn("grid gap-3", grid && "sm:grid-cols-2")}>{children}</div>;
 }
 
+// Pilihan jawaban ala Duolingo: garis tepi 2px + alas "3D" dari bayangan (bukan border bawah, supaya tinggi kartu tidak
+// berubah saat ditekan). Terpilih = oranye lembut, garis & alas oranye.
+const CHOICE = "border-2 transition active:translate-y-0.5";
+const CHOICE_OFF = "border-line bg-card shadow-[0_3px_0_var(--line)] hover:bg-raised active:shadow-[0_1px_0_var(--line)]";
+const CHOICE_ON = "border-primary bg-primary-soft text-primary shadow-[0_3px_0_var(--primary)] active:shadow-[0_1px_0_var(--primary)]";
+
 function Option({
   emoji, label, desc, selected, multi, onClick,
 }: { emoji: string; label: string; desc?: string; selected: boolean; multi?: boolean; onClick: () => void }) {
@@ -514,10 +555,7 @@ function Option({
       type="button"
       onClick={onClick}
       aria-pressed={multi ? selected : undefined}
-      className={cn(
-        "flex items-center gap-4 rounded-2xl border border-b-4 bg-card px-5 py-4 text-left transition active:translate-y-0.5 active:border-b",
-        selected ? "border-primary bg-primary-soft" : "border-line hover:bg-raised",
-      )}
+      className={cn("flex items-center gap-4 rounded-2xl px-5 py-4 text-left", CHOICE, selected ? CHOICE_ON : CHOICE_OFF)}
     >
       <span className="text-3xl" aria-hidden>
         {emoji}
@@ -538,9 +576,40 @@ function Option({
 const labels = (list: readonly { key: string; label: string }[], keys: string[]) =>
   keys.map((k) => list.find((x) => x.key === k)?.label).filter(Boolean).join(", ");
 
-type Row = { icon: LucideIcon; tone: "primary" | "info" | "success" | "accent" | "sun" | "muted"; title: string; value: string };
+type Tone = "primary" | "sun" | "info" | "success" | "danger" | "muted";
+/** Isian berwarna pekat + warna tulisan/ikon di atasnya, semua dari token. Di tema gelap isiannya terang, jadi tulisannya
+ *  memakai warna latar halaman (gelap); kontras ≥ 4,6:1 di kedua tema. */
+const SOLID: Record<Tone, string> = {
+  primary: "bg-primary text-on-primary",
+  sun: "bg-sun text-paper",
+  info: "bg-info text-paper",
+  success: "bg-success text-paper",
+  danger: "bg-danger text-paper",
+  muted: "bg-muted text-paper",
+};
+const TONE_TEXT = { primary: "text-primary", sun: "text-sun", info: "text-info" } as const;
 
-/** Ringkasan akhir: target harian sebagai kartu utama, lalu cara AI menyesuaikan diri (gaya kartu aplikasi, bukan daftar emoji). */
+/** Kotak angka seperti layar "pelajaran selesai" Duolingo: bingkai berwarna berlabel, angkanya di panel dalam. */
+function Stat({ tone, label, unit, children }: { tone: keyof typeof TONE_TEXT; label: string; unit: string; children: React.ReactNode }) {
+  return (
+    <div className={cn("flex flex-col rounded-2xl p-[3px]", SOLID[tone])}>
+      {/* Ukuran label ikut lebar layar supaya tetap satu baris di HP 320px (tiga kotak sebaris) */}
+      <p className="whitespace-nowrap pb-1 pt-0.5 text-center text-[length:clamp(10px,3vw,13px)] font-bold">{label}</p>
+      <div className="flex flex-1 flex-col items-center justify-center rounded-xl bg-card px-1 py-3 text-center sm:py-4">
+        <p className={cn("font-display text-[22px] font-bold leading-none sm:text-[28px]", TONE_TEXT[tone])}>{children}</p>
+        <p className="mt-1.5 text-[11.5px] font-semibold leading-tight text-muted sm:text-[13px]">{unit}</p>
+      </div>
+    </div>
+  );
+}
+
+type Row = { icon: LucideIcon; tone: Tone; title: string; value: string };
+
+/**
+ * Ringkasan akhir, meniru susunan Duolingo: tiga kotak angka (target harian), lalu daftar cara AI menyesuaikan diri
+ * dengan ubin ikon berwarna pekat (ikon garis di lingkaran redup tenggelam di tema gelap). Selebar kolom isi, sama
+ * dengan pilihan jawaban di layar lain. Bukan daftar emoji.
+ */
 function Plan({ a }: { a: Answers }) {
   const daily = DAILY.find((d) => d.minutes === a.dailyMinutes);
   const time = STUDY_TIMES.find((t) => t.key === a.studyTime);
@@ -548,41 +617,36 @@ function Plan({ a }: { a: Answers }) {
     { icon: Compass, tone: "primary", title: "Fokus belajarmu", value: labels(GOALS, a.goals) },
     { icon: Lightbulb, tone: "info", title: "Cara AI menjelaskan", value: labels(STYLES, a.styles) },
     ...(a.examTypes.length ? [{ icon: PencilLine, tone: "success" as const, title: "Latihan soal dibuat mirip ujianmu", value: labels(EXAM_TYPES, a.examTypes) }] : []),
-    ...(a.struggles.length ? [{ icon: HeartHandshake, tone: "accent" as const, title: "Yang akan kubantu", value: labels(STRUGGLES, a.struggles) }] : []),
-    ...(a.interests.length ? [{ icon: Heart, tone: "sun" as const, title: "Contoh sesekali dari minatmu", value: labels(INTERESTS, a.interests) }] : []),
+    ...(a.struggles.length ? [{ icon: HeartHandshake, tone: "sun" as const, title: "Yang akan kubantu", value: labels(STRUGGLES, a.struggles) }] : []),
+    ...(a.interests.length ? [{ icon: Heart, tone: "danger" as const, title: "Contoh sesekali dari minatmu", value: labels(INTERESTS, a.interests) }] : []),
     { icon: MessageCircle, tone: "muted", title: "Gaya bahasa", value: TONES.find((t) => t.key === a.tone)?.label ?? "–" },
   ];
   return (
-    <div className="mx-auto w-full max-w-lg space-y-4">
-      <section className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
-        <p className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted">Target harian</p>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <p className="font-display text-[30px] font-bold leading-none tabular-nums">
-            {daily?.minutes ?? "–"} <span className="text-base font-semibold text-muted">menit / hari</span>
-          </p>
-          {daily && <span className="rounded-full bg-primary-soft px-3 py-1 text-sm font-bold text-primary">{daily.xp} XP</span>}
-        </div>
-        {time && (
-          <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
-            <Clock className="size-4" strokeWidth={1.8} /> Biasanya belajar {time.label.toLowerCase()} ({time.desc})
-          </p>
-        )}
-      </section>
-      <section className="rounded-3xl border-2 border-line bg-card px-5 py-1.5 sm:px-6">
-        <ul className="divide-y-2 divide-line">
-          {rows.map((r) => (
-            <li key={r.title} className="flex items-start gap-3.5 py-3.5">
-              <IconChip tone={r.tone} className="size-10">
-                <r.icon className="size-5" strokeWidth={1.8} />
-              </IconChip>
-              <div className="min-w-0 pt-0.5">
-                <p className="text-[13px] font-semibold text-muted">{r.title}</p>
-                <p className="font-semibold leading-snug">{r.value}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="space-y-4 sm:space-y-5">
+      <div className="stagger grid grid-cols-3 gap-2.5 sm:gap-4">
+        <Stat tone="primary" label="Target harian" unit="menit / hari">
+          {daily ? <CountUp value={daily.minutes} /> : "–"}
+        </Stat>
+        <Stat tone="sun" label="Target XP" unit="XP / hari">
+          {daily ? <CountUp value={daily.xp} delay={40} /> : "–"}
+        </Stat>
+        <Stat tone="info" label="Waktu belajar" unit={time?.desc ?? ""}>
+          {time?.label ?? "–"}
+        </Stat>
+      </div>
+      <ul className="stagger divide-y-2 divide-line rounded-3xl border-2 border-line bg-card px-4 py-1 sm:px-5">
+        {rows.map((r) => (
+          <li key={r.title} className="flex items-center gap-3.5 py-3.5 sm:gap-4">
+            <span className={cn("grid size-11 shrink-0 place-items-center rounded-[14px]", SOLID[r.tone])}>
+              <r.icon className="size-[22px]" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="font-bold leading-snug">{r.title}</p>
+              <p className="mt-0.5 text-pretty text-sm leading-snug text-muted">{r.value}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
       <p className="text-center text-sm text-muted">Catatan bab, Chat AI, kuis, dan latihan soal menyesuaikan pilihanmu. Bisa diubah kapan saja di Profil.</p>
     </div>
   );

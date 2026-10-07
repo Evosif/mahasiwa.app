@@ -439,11 +439,11 @@ function CardEditor({
       <div className="mt-5 space-y-4">
         <div>
           <Label htmlFor="fc-front">Pertanyaan / istilah</Label>
-          <input id="fc-front" value={front} onChange={(e) => setFront(e.target.value)} maxLength={500} required autoFocus className={cn(field, "h-12")} />
+          <input id="fc-front" value={front} onChange={(e) => setFront(e.target.value)} maxLength={500} required autoFocus autoComplete="off" className={cn(field, "h-12")} />
         </div>
         <div>
           <Label htmlFor="fc-back">Jawaban</Label>
-          <textarea id="fc-back" value={back} onChange={(e) => setBack(e.target.value)} maxLength={3000} required rows={4} className={cn(field, "min-h-28 resize-y py-3 leading-relaxed")} />
+          <textarea id="fc-back" value={back} onChange={(e) => setBack(e.target.value)} maxLength={3000} required rows={4} autoComplete="off" className={cn(field, "min-h-28 resize-y py-3 leading-relaxed")} />
         </div>
         {topics.length > 0 && (
           <div>

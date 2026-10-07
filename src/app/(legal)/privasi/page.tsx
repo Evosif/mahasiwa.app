@@ -108,7 +108,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Kata sandi disimpan dalam bentuk hash satu arah; sesi masuk memakai cookie yang tidak bisa dibaca skrip halaman.</li>
           <li>Data disimpan selama akunmu aktif. Materi yang kamu hapus ikut menghapus file unggahan dan turunannya.</li>
-          <li>Catatan kenalan dari pengunjung yang tidak pernah membuat akun dihapus otomatis setelah 1 tahun; bila kamu membuat akun lalu menghapusnya, catatan kenalan itu ikut terhapus.</li>
+          <li>Catatan kenalan dari pengunjung yang tidak pernah membuat akun dihapus otomatis setelah 90 hari; bila kamu membuat akun lalu menghapusnya, catatan kenalan itu ikut terhapus.</li>
           <li>Ganti kata sandi atau atur ulang lewat email akan mengeluarkan akunmu dari perangkat lain.</li>
         </ul>
       </LegalSection>

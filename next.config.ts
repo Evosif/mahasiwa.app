@@ -6,7 +6,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Aplikasi tidak boleh dimuat di dalam iframe situs lain (mencegah clickjacking).
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  // CSP lengkap (berbasis nonce) dibuat per permintaan di src/proxy.ts; file statis & API tidak membutuhkannya.
   // Kamera, lokasi & mikrofon tidak dipakai.
   { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
   // HSTS hanya di produksi (butuh HTTPS).
@@ -14,6 +14,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Izinkan akses dev server dari perangkat lain di LAN (mis. http://192.168.1.6:3000).
+  // Hanya berlaku di development; tulis hostname tanpa http:// dan tanpa port.
+  allowedDevOrigins: ["192.168.1.6", "192.168.1.*", "192.168.*.*"],
   // Sembunyikan badge "N" dev tools yang menutupi sidebar.
   devIndicators: false,
   poweredByHeader: false,
@@ -21,7 +24,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdf-parse", "officeparser", "mammoth", "mongoose"],
   experimental: {
     serverActions: { bodySizeLimit: "110mb" },
-    proxyClientMaxBodySize: "110mb",
+    // Batas buffer body saat proxy dipakai; disamakan dengan batas upload (5 file × 100 MB, lihat src/lib/limits.ts)
+    // supaya body tidak pernah terpotong bila suatu saat rute API ikut di-match proxy.
+    proxyClientMaxBodySize: "510mb",
     // Data belajar sering berubah; batasi umur halaman yang diprefetch (minimum 30 detik).
     staleTimes: { static: 30 },
   },

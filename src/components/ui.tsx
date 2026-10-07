@@ -53,12 +53,13 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 const field =
   "w-full rounded-xl border border-line bg-card px-4 py-2.5 text-[16px] sm:text-sm text-ink placeholder:text-muted outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(field, className)} {...props} />;
+// Default "off": tanpa atribut autocomplete, Chrome Android menampilkan baki saran isi-otomatis (sandi, kartu, alamat) di atas keyboard.
+export function Input({ className, autoComplete = "off", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={cn(field, className)} autoComplete={autoComplete} {...props} />;
 }
 
-export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(field, "min-h-24 leading-relaxed", className)} {...props} />;
+export function Textarea({ className, autoComplete = "off", ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(field, "min-h-24 leading-relaxed", className)} autoComplete={autoComplete} {...props} />;
 }
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {

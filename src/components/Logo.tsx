@@ -21,14 +21,22 @@ export function LogoMark({ className, variant = "auto" }: { className?: string; 
  * SVG: SVG lewat <img> tidak bisa memakai font web, sehingga dulu jatuh ke Arial Bold yang kaku.
  * Ukuran disetel pemilik di header landing: 17,5px (15,75px "kecil", 20px & 23px "kebesaran").
  * `inverse` = di atas latar oranye (penutup landing page): tulisan putih + kepala versi latar gelap.
+ * `href={null}` = hanya tampilan, tidak bisa diklik (sidebar aplikasi).
  */
-export function Logo({ href = "/", className, inverse }: { href?: string; className?: string; inverse?: boolean }) {
-  return (
-    <Link href={href} aria-label="mahasiswa.app" className={cn("inline-flex items-center gap-2", className)}>
+export function Logo({ href = "/", className, inverse }: { href?: string | null; className?: string; inverse?: boolean }) {
+  const cls = cn("inline-flex items-center gap-2", className);
+  const body = (
+    <>
       <LogoMark className="size-8" variant={inverse ? "dark" : "auto"} />
       <span className={cn("font-display text-[17.5px] font-semibold leading-none tracking-[-0.01em]", inverse ? "text-on-primary" : "text-ink")}>
         mahasiswa.app
       </span>
+    </>
+  );
+  if (href === null) return <span className={cn(cls, "cursor-default select-none")}>{body}</span>;
+  return (
+    <Link href={href} aria-label="mahasiswa.app" className={cls}>
+      {body}
     </Link>
   );
 }

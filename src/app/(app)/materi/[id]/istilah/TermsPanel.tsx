@@ -6,6 +6,7 @@ import { ChevronDown, Lightbulb, Link2, Quote, Search, Sparkles, Target, Triangl
 import { Markdown } from "@/components/Markdown";
 import { Highlight } from "@/components/Highlight";
 import { BabIcon } from "@/components/NoteIcons";
+import { LineInput } from "@/components/LineInput";
 import { api } from "@/lib/fetcher";
 import { cn, fold } from "@/lib/utils";
 
@@ -103,12 +104,12 @@ export function TermsPanel({ id, terms }: { id: string; terms: Term[] }) {
       <label className="relative mb-6 block">
         <span className="sr-only">Cari istilah</span>
         <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-        <input
-          type="search"
+        <LineInput
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          enterKeyHint="search"
           placeholder="Cari istilah atau artinya…"
-          className="h-12 w-full rounded-2xl border-2 border-line bg-card pl-11 pr-12 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 leading-12 w-full rounded-2xl border-2 border-line bg-card pl-11 pr-12 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm"
         />
         {query && (
           <button

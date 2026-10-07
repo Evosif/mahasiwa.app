@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { BOARD_USERS, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { cn, escapeRegex, formatNumber } from "@/lib/utils";
 import { PageHeader } from "@/components/ui";
+import { LineInput } from "@/components/LineInput";
 import { Avatar, avatarTone } from "@/components/Avatar";
 import { CampusLogo } from "@/components/CampusLogo";
 import { User } from "@/models/User";
@@ -479,7 +480,7 @@ function CampusBoard({ ranking, ownCampus, metric, query, page }: { ranking: Cam
         {metric === "semua" && <input type="hidden" name="p" value="semua" />}
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <input name="q" type="search" defaultValue={query} placeholder="Cari kampus atau singkatannya" aria-label="Cari kampus atau singkatan" maxLength={80} className="h-12 w-full rounded-2xl border-2 border-line bg-card pl-11 pr-3 text-[16px] sm:text-sm outline-none transition focus:border-primary" />
+          <LineInput name="q" defaultValue={query} placeholder="Cari kampus atau singkatannya" aria-label="Cari kampus atau singkatan" maxLength={80} enterKeyHint="search" submitOnEnter className="h-12 leading-12 w-full rounded-2xl border-2 border-line bg-card pl-11 pr-3 text-[16px] sm:text-sm outline-none transition focus:border-primary" />
         </div>
         <button type="submit" className="btn-3d shrink-0 rounded-2xl bg-primary px-5 text-sm font-semibold text-on-primary">Cari</button>
       </form>

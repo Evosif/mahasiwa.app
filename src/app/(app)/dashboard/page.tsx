@@ -38,7 +38,6 @@ export default async function Dashboard() {
   const activeToday = user.lastActiveDate === todayWIB();
   const todayXp = activeToday ? user.dailyXp : 0;
   const lvl = levelFromXp(user.xp);
-  const TierIcon = lvl.tier.icon;
 
   const stats = [
     { label: "Total Materi", value: materials.length, unit: "", icon: BookOpen, tone: "primary" as const, href: "/mata-kuliah" },
@@ -104,15 +103,17 @@ export default async function Dashboard() {
       </div>
 
       {/* Level */}
-      <Link href="/level" className="lift-quiet fade-up group mt-6 block rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
+      <div className="fade-up mt-6 rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <IconChip tone={lvl.tier.tone}>
-              <TierIcon className="size-5" />
+            <IconChip tone="primary">
+              <Zap className="size-5" />
             </IconChip>
             <div className="min-w-0">
               <p className="text-lg font-bold">Level {lvl.level}</p>
-              <p className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-muted">{lvl.title}</p>
+              <p className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
+                {lvl.needed - lvl.current} XP lagi ke Level {lvl.level + 1}
+              </p>
             </div>
           </div>
           <div className="shrink-0 text-right">
@@ -121,9 +122,6 @@ export default async function Dashboard() {
                 <CountUp value={lvl.current} delay={180} />
               </span>{" "}
               / {lvl.needed} XP
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted">
-              Berikutnya: <span className="font-semibold text-ink">{lvl.nextTitle}</span>
             </p>
           </div>
         </div>
@@ -138,7 +136,7 @@ export default async function Dashboard() {
             <Zap className="size-4 text-sun" /> Hari ini <b className="text-ink">{todayXp}</b> / {goal} XP
           </span>
         </div>
-      </Link>
+      </div>
 
       <h2 className="fade-up mb-4 mt-9 text-xl font-bold" style={{ animationDelay: "180ms" }}>
         Materi Kamu

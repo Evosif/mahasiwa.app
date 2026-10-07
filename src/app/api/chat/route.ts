@@ -70,7 +70,7 @@ export const POST = withAuth(async (req, session) => {
       // Stream ditutup setelah judul tersimpan, jadi klien bisa langsung mengambilnya
       await titleJob;
     },
-    { think: true },
+    { think: true, feature: "chat" },
   );
   track(session.userId, "chat");
   return new Response(stream, {

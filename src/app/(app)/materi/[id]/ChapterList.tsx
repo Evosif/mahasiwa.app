@@ -318,6 +318,7 @@ function TitleInput({ title, label, onSave }: { title: string; label: string; on
   }
   return (
     <input
+      autoComplete="off"
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={save}

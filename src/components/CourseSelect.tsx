@@ -31,6 +31,7 @@ export function CourseSelect({
         <div className="relative">
           <input
             autoFocus={picked}
+            autoComplete="off"
             value={value}
             onChange={(e) => onChange(e.target.value)}
             maxLength={80}
