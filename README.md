@@ -63,12 +63,13 @@ catatan AI lintas jurusan).
 | `GROQ_WHISPER_MODEL` | default `whisper-large-v3-turbo` |
 | `MISTRAL_API_KEY` | API key Mistral untuk OCR dokumen & gambar |
 | `MISTRAL_OCR_MODEL` | default `mistral-ocr-latest` |
-| `AUTH_SECRET` | string acak ≥ 32 karakter untuk menandatangani sesi (wajib di produksi) |
+| `AUTH_SECRET` | string acak ≥ 32 karakter untuk menandatangani sesi & token penampil Office — wajib di semua lingkungan; `npm run dev` membuatnya otomatis bila belum ada |
 | `APP_URL` | alamat publik (wajib di produksi): penampil Microsoft Office, tautan reset kata sandi, sitemap, gambar pratinjau |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | "Lanjutkan dengan Google" di Masuk, Daftar, dan Kenalan (opsional; kosong = tombol tidak tampil). Authorized redirect URI di Google Cloud Console: `<APP_URL>/api/auth/google/callback` (dev: `http://localhost:3000/api/auth/google/callback`) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | email "Lupa kata sandi" lewat Resend; kosong = pengguna diminta menghubungi admin (admin membuat tautan reset di `/admin/pengguna/<id>`) |
 | `RESET_EMAIL_DAILY_LIMIT` | batas total email reset per hari untuk seluruh aplikasi (bawaan 100, sesuai paket gratis Resend); ditambah 10/jam per IP dan 3/jam per email |
 | `CONTACT_EMAIL` | kontak di Kebijakan Privasi & Ketentuan Layanan |
+| `TRUSTED_PROXY` | set `1` hanya di produksi di belakang reverse proxy tepercaya: batas permintaan per-IP membaca IP klien dari entri terakhir `X-Forwarded-For`. Tanpa ini header dari klien diabaikan (tidak bisa dipalsukan untuk mengakali batas login/daftar) |
 
 ## Publish (produksi)
 
@@ -78,7 +79,8 @@ catatan AI lintas jurusan).
 3. **Env wajib:** `AUTH_SECRET` (≥32 karakter acak), `APP_URL` (https), `NOUS_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`;
    disarankan `RESEND_API_KEY` + `EMAIL_FROM` dan `CONTACT_EMAIL`.
 4. **Build & jalan:** `npm ci && npm run build && npm start` di belakang HTTPS (reverse proxy seperti Caddy/Nginx; header
-   `X-Forwarded-For`/`Host` diteruskan). Batas unggah 100 MB per file (maks. 5 file per materi = 500 MB):
+   `X-Forwarded-For`/`Host` diteruskan) dan set `TRUSTED_PROXY=1` — batas percobaan login/daftar per-IP mengambil IP klien
+   dari entri terakhir header proksi. Batas unggah 100 MB per file (maks. 5 file per materi = 500 MB):
    naikkan juga batas body di reverse proxy (mis. `client_max_body_size 512m;` di Nginx).
 5. **Setelah online:** buka `/admin` dengan akun admin (`ADMIN_EMAILS` di `src/lib/admin.ts`), tandai akun uji sebagai "akun uji",
    dan cek halaman `/privasi`, `/ketentuan`, `/lupa-sandi`, serta pratinjau tautan di WhatsApp.

@@ -21,7 +21,21 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
   return allowed;
 }
 
-/** IP klien (di belakang proxy/hosting biasanya lewat x-forwarded-for). */
+/**
+ * IP klien untuk pembatas permintaan. Header `x-forwarded-for`/`x-real-ip` TIDAK dipercaya begitu saja:
+ * nilainya bisa disisipkan klien untuk mengakali batas per-IP (login/daftar/lupa sandi) — dibuktikan
+ * scripts/pentest/exploit-xff-bypass.mjs. Header hanya dibaca bila aplikasi memang berjalan di belakang
+ * proksi tepercaya (`TRUSTED_PROXY=1`, produksi), dan `x-forwarded-for` diambil entri TERAKHIRNYA —
+ * proksi menambahkan IP asli di belakang, entri pertama bisa dipalsukan klien. Tanpa proksi semua
+ * permintaan dihitung sebagai satu klien ("local"); batas per email tetap bekerja.
+ */
 export function clientIp(req: Request) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  if (process.env.TRUSTED_PROXY !== "1") return "local";
+  const last = req.headers
+    .get("x-forwarded-for")
+    ?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .pop();
+  return last || req.headers.get("x-real-ip")?.trim() || "local";
 }

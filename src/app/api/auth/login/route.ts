@@ -11,11 +11,18 @@ export async function POST(req: Request) {
   const { email, password } = await req.json().catch(() => ({}));
   if (typeof email !== "string" || typeof password !== "string") return jsonError("Email dan kata sandi wajib diisi");
   // Cegah tebak kata sandi: 10 percobaan per email+IP dan 100 per IP tiap 15 menit (satu kelas bisa berbagi Wi-Fi kampus).
+  // Batas per email TANPA IP (40/15 menit) mengunci per akun — tebakan dari banyak IP "berbeda" (header
+  // palsu/botnet) tidak bisa memindahkan embernya; sandi yang dicetak salah 40x jelas bukan pengguna sah.
   const ip = clientIp(req);
-  if (!rateLimit(`login:${ip}:${email.trim().toLowerCase()}`, 10, 15 * 60_000) || !rateLimit(`login-ip:${ip}`, 100, 15 * 60_000))
+  const key = email.trim().toLowerCase();
+  if (
+    !rateLimit(`login-email:${key}`, 40, 15 * 60_000) ||
+    !rateLimit(`login:${ip}:${key}`, 10, 15 * 60_000) ||
+    !rateLimit(`login-ip:${ip}`, 100, 15 * 60_000)
+  )
     return jsonError("Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.", 429);
   await connectDB();
-  const user = await User.findOne({ email: email.trim().toLowerCase() });
+  const user = await User.findOne({ email: key });
   // Akun yang dibuat lewat Google belum punya kata sandi: arahkan ke tombol Google / "Lupa kata sandi?"
   if (user && !user.passwordHash)
     return jsonError("Akun ini masuk lewat Google. Klik “Lanjutkan dengan Google”, atau pakai “Lupa kata sandi?” untuk membuat kata sandi.", 401);
