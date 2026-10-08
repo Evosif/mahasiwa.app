@@ -171,6 +171,9 @@ const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, "0")}:
 export function useFocusTimer() {
   const settings = parse(useSyncExternalStore(subscribe, readRaw, () => ""));
   const r = useSyncExternalStore(subscribeRun, () => run, () => IDLE);
+  // Saat hidrasi snapshot masih nilai server (default 25/5) sebelum localStorage terbaca;
+  // waktu dikosongkan dulu supaya baris sidebar tidak berkedip dari 25:00 ke setelan pengguna.
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const total = settings[r.mode] * 60;
   const running = r.endAt !== null;
   const left = running ? Math.max(0, Math.ceil((r.endAt! - r.now) / 1000)) : (r.paused ?? total);
@@ -183,7 +186,7 @@ export function useFocusTimer() {
     running,
     active,
     pct: 1 - left / total,
-    time: mmss(left),
+    time: mounted ? mmss(left) : "",
     label: !active ? "Timer Fokus" : running ? LABEL[r.mode] : "Dijeda",
   };
 }

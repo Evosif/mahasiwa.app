@@ -3,13 +3,12 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, CircleCheck, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { BabIcon } from "@/components/NoteIcons";
 import { Button, ErrorText, Input, Label } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
-import { MIN_READ_WORDS } from "@/lib/chapters";
 import { cn } from "@/lib/utils";
 
 type Item = { key: string; title: string };
@@ -22,9 +21,11 @@ const iconBtn = "grid size-10 shrink-0 place-items-center rounded-full text-mute
  * Daftar bab halaman materi. Tombol "Ubah" (seperti pelajarin.ai): seret ⋯ untuk mengurutkan (sentuh juga bisa,
  * atau ↑/↓ di keyboard), ganti judul langsung di barisnya, hapus, dan tambah bab kosong. Tiap perubahan langsung
  * tersimpan (`PUT /api/materials/[id]/chapters`), berurutan satu per satu.
- * Progres "x/n selesai" hanya menghitung bab yang berisi (`words` ≥ MIN_READ_WORDS); bab kosong/pendek tidak dicentang.
+ * Tidak ada penanda progres di daftar bab: badge "Mulai/Lanjut", hitungan "x/n selesai", dan centang "sudah dibaca"
+ * dihapus (2026-10-08, pemilik: membaca pasif bukan pencapaian yang perlu ditampilkan). Pelacakan `readChapters`
+ * tetap jalan untuk XP, streak, statistik Profil, dan daftar bab di Kuis; bab kosong diberi label "Kosong".
  */
-export function ChapterList({ id, titles, words, read }: { id: string; titles: string[]; words: number[]; read: number[] }) {
+export function ChapterList({ id, titles, words }: { id: string; titles: string[]; words: number[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
@@ -46,11 +47,6 @@ export function ChapterList({ id, titles, words, read }: { id: string; titles: s
   const listRef = useRef<HTMLOListElement>(null);
   const geo = useRef<{ startY: number; tops: number[]; heights: number[] } | null>(null);
   const nonce = useRef(0);
-
-  const readSet = new Set(read);
-  const counted = titles.map((_, i) => i).filter((i) => (words[i] ?? 0) >= MIN_READ_WORDS);
-  const done = counted.filter((i) => readSet.has(i)).length;
-  const next = counted.find((i) => !readSet.has(i)) ?? -1;
 
   function start() {
     const list = titles.map((title, i) => ({ key: `c${nonce.current}-${i}`, title }));
@@ -173,25 +169,13 @@ export function ChapterList({ id, titles, words, read }: { id: string; titles: s
           </div>
         ) : (
           titles.length > 0 && (
-            <div className="flex items-center gap-2.5 text-sm text-muted">
-              {counted.length > 0 &&
-                (done === counted.length ? (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-success">
-                    <CircleCheck className="size-4" strokeWidth={2.2} /> Semua selesai
-                  </span>
-                ) : (
-                  <span title={counted.length < titles.length ? "Bab kosong atau sangat pendek tidak dihitung" : undefined}>
-                    <b className="text-ink">{done}</b>/{counted.length} selesai
-                  </span>
-                ))}
-              <button
-                type="button"
-                onClick={start}
-                className="no-print -mr-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3 font-semibold text-ink transition-colors hover:bg-raised pointer-coarse:h-[44px]"
-              >
-                <Pencil className="size-4" strokeWidth={1.8} /> Ubah
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={start}
+              className="no-print -mr-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3 font-semibold text-ink transition-colors hover:bg-raised pointer-coarse:h-[44px]"
+            >
+              <Pencil className="size-4" strokeWidth={1.8} /> Ubah
+            </button>
           )
         )}
       </div>
@@ -256,24 +240,14 @@ export function ChapterList({ id, titles, words, read }: { id: string; titles: s
         <ol className="stagger space-y-3">
           {titles.map((title, i) => {
             const empty = !words[i];
-            const isDone = readSet.has(i) && counted.includes(i);
             return (
               <li key={`${i}:${title}`}>
                 <Link href={`/materi/${id}/bab/${i + 1}`} className={cn(row, "lift group")}>
-                  <span
-                    className={cn(
-                      "grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold sm:size-10",
-                      isDone ? "bg-success-soft text-success" : "bg-raised text-muted",
-                    )}
-                  >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-sm font-bold text-muted sm:size-10">
                     {i + 1}
                   </span>
                   <span className="min-w-0 flex-1 font-semibold leading-snug [overflow-wrap:anywhere] group-hover:text-primary">{title}</span>
-                  {isDone ? (
-                    <CircleCheck className="size-6 shrink-0 fill-success text-card" aria-label="Sudah dibaca" />
-                  ) : i === next ? (
-                    <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">{done ? "Lanjut" : "Mulai"}</span>
-                  ) : empty ? (
+                  {empty ? (
                     <span className="shrink-0 rounded-full bg-raised px-2.5 py-1 text-xs font-semibold text-muted">Kosong</span>
                   ) : (
                     <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />

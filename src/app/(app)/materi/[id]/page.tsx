@@ -114,7 +114,7 @@ export default async function MaterialPage({ params, searchParams }: { params: P
         })}
       </div>
 
-      <ChapterList id={id} titles={titles} words={chapters.map((c) => wordCount(c.body))} read={m.readChapters ?? []} />
+      <ChapterList id={id} titles={titles} words={chapters.map((c) => wordCount(c.body))} />
     </div>
   );
 }
