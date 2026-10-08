@@ -84,6 +84,10 @@ catatan AI lintas jurusan).
    naikkan juga batas body di reverse proxy (mis. `client_max_body_size 512m;` di Nginx).
 5. **Setelah online:** buka `/admin` dengan akun admin (`ADMIN_EMAILS` di `src/lib/admin.ts`), tandai akun uji sebagai "akun uji",
    dan cek halaman `/privasi`, `/ketentuan`, `/lupa-sandi`, serta pratinjau tautan di WhatsApp.
+6. **Percepat indeksasi (Bing/Yandex):** kirim URL lewat IndexNow — key ada di `public/indexnow-<key>.txt`
+   (file ini publik, di-allow `src/proxy.ts`; URL-nya `https://mahasiswa.app/<key>.txt`):
+   `curl -X POST https://api.indexnow.org/indexnow -H "Content-Type: application/json" -d '{"host":"mahasiswa.app","key":"<key>","keyLocation":"https://mahasiswa.app/<key>.txt","urlList":["https://mahasiswa.app/", "…"]}'`.
+   Google tidak memakai IndexNow; untuk Google cukup sitemap + Search Console.
 
 ## Struktur
 
