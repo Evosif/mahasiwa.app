@@ -4,13 +4,15 @@ import { HELP_ARTICLES } from "@/lib/help";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
+  // Terakhir berubah = saat deploy (halaman statis dibangun ulang tiap rilis).
+  const now = new Date();
   return [
-    { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/register`, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/onboarding`, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${base}/bantuan`, changeFrequency: "monthly", priority: 0.6 },
-    ...HELP_ARTICLES.map((a) => ({ url: `${base}/bantuan/${a.slug}`, changeFrequency: "monthly" as const, priority: 0.4 })),
-    { url: `${base}/privasi`, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${base}/ketentuan`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}/`, changeFrequency: "weekly", priority: 1, lastModified: now },
+    { url: `${base}/register`, changeFrequency: "monthly", priority: 0.8, lastModified: now },
+    { url: `${base}/login`, changeFrequency: "monthly", priority: 0.6, lastModified: now },
+    { url: `${base}/bantuan`, changeFrequency: "monthly", priority: 0.6, lastModified: now },
+    ...HELP_ARTICLES.map((a) => ({ url: `${base}/bantuan/${a.slug}`, changeFrequency: "monthly" as const, priority: 0.4, lastModified: now })),
+    { url: `${base}/privasi`, changeFrequency: "yearly", priority: 0.3, lastModified: now },
+    { url: `${base}/ketentuan`, changeFrequency: "yearly", priority: 0.3, lastModified: now },
   ];
 }

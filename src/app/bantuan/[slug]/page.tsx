@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { articlesIn, helpArticle, helpCategory, relatedArticles } from "@/lib/help";
+import { siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ArticleBody } from "../ArticleBody";
 import { ArticleList, ArticleRow } from "../ui";
@@ -20,9 +22,21 @@ export default async function HelpArticlePage({ params }: Props) {
   if (!a) notFound();
   const cat = helpCategory(a.category)!;
   const siblings = articlesIn(cat.id);
+  // Jalur remah roti (breadcrumb) untuk mesin pencari — sama dengan navigasi visual di atas
+  // (Pusat Bantuan → artikel; kategori hanya jangkar, bukan URL sendiri).
+  const nonce = (await headers()).get("x-nonce"); // skrip inline JSON-LD butuh nonce CSP (src/proxy.ts)
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Pusat Bantuan", item: `${siteUrl()}/bantuan` },
+      { "@type": "ListItem", position: 2, name: a.title, item: `${siteUrl()}/bantuan/${a.slug}` },
+    ],
+  };
 
   return (
     <>
+      <script type="application/ld+json" nonce={nonce ?? undefined} dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-6 sm:pt-8">
         <nav aria-label="Lokasi" className="fade-up flex flex-wrap items-center gap-1 text-sm text-muted">
           <Link href="/bantuan" className="rounded-md py-1 hover:text-ink">

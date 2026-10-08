@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession, requireUser } from "@/lib/auth";
 import { googleEnabled } from "@/lib/google-auth";
@@ -5,10 +6,13 @@ import { googleErrorMessage } from "@/lib/google-errors";
 import { EMPTY_ANSWERS } from "@/lib/onboarding-draft";
 import { Onboarding } from "./Onboarding";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Kenalan dulu yuk",
   description: "Isi kenalan singkat supaya catatan, kuis, dan flashcard dibuat sesuai jurusan dan cara belajarmu.",
   alternates: { canonical: "/onboarding" },
+  // Layar alat dari tautan Instagram, bukan konten penunjuk pencarian; jangan blokir di robots.txt
+  // (lihat src/app/robots.ts) supaya noindex ini yang dibaca Google.
+  robots: { index: false, follow: true },
 };
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string; next?: string; error?: string }> }) {
