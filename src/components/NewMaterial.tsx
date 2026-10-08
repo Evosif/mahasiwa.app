@@ -68,6 +68,8 @@ export function NewMaterialButton({ className, children, subject }: { className?
   const [settings, setSettings] = useState<NoteSettings>(DEFAULT_SETTINGS);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
+  // Judul video untuk pratinjau tautan YouTube (ambil dari server; kosong = tampilkan judul standar)
+  const [video, setVideo] = useState<{ id: string; title: string } | null>(null);
 
   // Daftar mata kuliah + pilihan awal "Atur Catatan" dari profil onboarding (referensi personal)
   useEffect(() => {
@@ -151,6 +153,20 @@ export function NewMaterialButton({ className, children, subject }: { className?
   );
   const textLength = text.trim().length;
   const videoId = youtubeId(link);
+  // Begitu tautannya valid, langsung ambil judul videonya (tanpa jeda: owner menilai judul muncul terlalu lama).
+  // Saat masih memuat, tampilan memakai kerangka (lihat di bawah), bukan teks yang kemudian berganti sendiri.
+  useEffect(() => {
+    if (!open || !videoId) return;
+    const ctl = new AbortController();
+    fetch(`/api/youtube/preview?id=${videoId}`, { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setVideo({ id: videoId, title: typeof d?.title === "string" ? d.title : "" }))
+      .catch((err) => {
+        if (err?.name !== "AbortError") setVideo({ id: videoId, title: "" });
+      });
+    return () => ctl.abort();
+  }, [open, videoId]);
+  const videoLoading = !!videoId && video?.id !== videoId;
   const canNext = kind === "text" ? textLength >= MIN_TEXT : kind === "youtube" ? !!videoId : files.length > 0;
   const next = () => {
     setError("");
@@ -222,7 +238,13 @@ export function NewMaterialButton({ className, children, subject }: { className?
                         {/* eslint-disable-next-line @next/next/no-img-element -- gambar mini dari YouTube */}
                         <img src={youtubeThumb(videoId)} alt="" className="aspect-video w-28 shrink-0 rounded-xl bg-raised object-cover" />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold">Video YouTube</p>
+                          {videoLoading ? (
+                            <span className="mt-0.5 block h-4 w-4/5 animate-pulse rounded-full bg-raised" aria-label="Memuat judul video" />
+                          ) : (
+                            <p className="line-clamp-2 break-words text-sm font-semibold">
+                              {video?.id === videoId && video.title ? video.title : "Video YouTube"}
+                            </p>
+                          )}
                           <p className="truncate text-xs text-muted">youtu.be/{videoId}</p>
                         </div>
                       </div>
