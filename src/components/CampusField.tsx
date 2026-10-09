@@ -51,6 +51,23 @@ export function CampusField({
     };
   }, [name, open]);
 
+  // Draf kenalan dan mode ubah hanya menyimpan nama + kode kampus, jadi domain untuk logo hilang setelah
+  // muat ulang. Ambil detail kampus sekali per kode (pencarian mendukung kode PDDikti).
+  const lookedUp = useRef(new Set<string>());
+  useEffect(() => {
+    if (!code || detail || editing || lookedUp.current.has(code)) return;
+    lookedUp.current.add(code);
+    fetch(`/api/campuses?q=${encodeURIComponent(code)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { campuses?: Campus[] } | null) => {
+        const found = data?.campuses?.[0];
+        if (found?.code === code) setPicked((current) => (current?.code === code ? current : found));
+      })
+      .catch(() => {
+        // Detail tidak wajib: tanpa domain, logo kampus memakai ikon cadangan.
+      });
+  }, [code, detail, editing]);
+
   useEffect(() => {
     if (!open && !editing) return;
     const close = (event: MouseEvent) => {

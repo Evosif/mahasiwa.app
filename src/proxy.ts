@@ -20,8 +20,9 @@ function csp(nonce: string) {
     // 'strict-dynamic': skrip yang dimuat oleh skrip tepercaya (navigasi klien Next) ikut dipercaya.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    // Ikon kampus (favicon Google) & thumbnail video YouTube dimuat sebagai <img> biasa dari luar.
-    "img-src 'self' data: blob: https://www.google.com https://i.ytimg.com",
+    // Ikon kampus (favicon Google; dialihkan ke gstatic.com saat diambil) & thumbnail video YouTube
+    // dimuat sebagai <img> biasa dari luar. CSP memeriksa tiap lompatan redirect, jadi host tujuannya juga perlu izin.
+    "img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://i.ytimg.com",
     "font-src 'self' data:",
     `connect-src 'self'${isDev ? " ws:" : ""}`,
     // Iframe materi: video YouTube (tanpa cookie) dan penampil dokumen Office di halaman Dokumen.
