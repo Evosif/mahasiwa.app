@@ -228,7 +228,16 @@ const weeklyXpStages = (userFields: Record<string, 1> = { _id: 1 }) => [
   { $match: { date: { $gte: todayWIB(6) } } },
   { $group: { _id: "$userId", xp: { $sum: "$xp" } } },
   { $match: { xp: { $gt: 0 } } },
-  { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user", pipeline: [{ $match: BOARD_USERS }, { $project: userFields }] } },
+  // localField/foreignField tidak boleh digabung dengan pipeline (Mongo menolak: FailedToParse),
+  // jadi saring penggunanya di pipeline lewat let + $expr.
+  {
+    $lookup: {
+      from: "users",
+      let: { uid: "$_id" },
+      pipeline: [{ $match: { $expr: { $eq: ["$_id", "$$uid"] }, ...BOARD_USERS } }, { $project: userFields }],
+      as: "user",
+    },
+  },
   { $unwind: "$user" },
 ];
 
