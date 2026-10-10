@@ -1,0 +1,50 @@
+---
+paths:
+  - "src/app/**/onboarding/**"
+  - "src/lib/onboarding*.ts"
+  - "src/lib/guest-onboarding.ts"
+  - "src/lib/admin-guests.ts"
+  - "src/models/GuestOnboarding.ts"
+---
+
+# Onboarding without an account ("Kenalan")
+
+> Moved out of `AGENTS.md` (2026-09-30); project-wide rules stay there.
+
+## Flow (`/onboarding`, 2026-09-30)
+The owner puts `mahasiswa.app/onboarding` in the Instagram link, so guests must be able to answer before having an account.
+- **Merged screens (2026-10-09):** to shorten the guest path, related questions share one screen — level+semester (`level`; semester options only appear after a college level is picked), daily target+study time (`daily`), explanation style+tone (`styles`). "Lanjut" requires every sub-answer of the screen. 12 screens total for guests (welcome → name → level → field → goals → exam → struggles → interests → daily → styles → plan → account). Bentuk ujian and Hambatan stay separate (15 cards on one screen would be too long).
+- **Choosing an answer never advances the screen automatically.** It used to jump on single-choice questions, Duolingo-style; owner: "weird, I pick a level and it goes to next by itself". Every screen, single or multiple choice, advances only through the "Lanjut" button.
+- `/onboarding` is in `PUBLIC` in `src/proxy.ts`. Guests answer first; answers are kept temporarily in `localStorage` (`mhs_onboarding_draft`, `src/lib/onboarding-draft.ts`; the password is never stored; it resumes automatically on reload, on the screen the user was on. Opening the welcome screen alone creates no draft, but going back to it updates an existing draft, so a reload there stays on the welcome screen).
+- **SEO (2026-10-08):** `/onboarding` has `robots: { index: false }` in its metadata and is NOT in `sitemap.ts` (utility screen, not search content). It must also stay OUT of `robots.txt` `disallow` — a robots.txt block prevents Google from reading the page-level noindex, and a bare URL can then still appear in results (see `src/app/robots.ts`).
+- The last screen `account` offers "Lanjutkan dengan Google" (when configured; see "Google sign-in" in §10 of `AGENTS.md`) or email + password (`Onboarding guest`), and calls `/api/auth/register` and `/api/onboarding`.
+- **The server stays the only writer:** there is no public write endpoint. `POST /api/onboarding` accepts `keepExisting: true` (an already-`onboarded` account is not overwritten; the reply is `skipped`).
+- `AuthForm` (Masuk and `/register`) calls `applyDraft()`, so guests who pick "Masuk" or use the normal register page still carry their answers.
+- `/onboarding?edit=1` (from Profil) still requires login. The guard in `(app)/layout.tsx` (`!onboarded` → `/onboarding`) stays as a safety net if the draft is lost.
+- **Old step keys:** guests tracked before the merge stored `stepAt` keys `semester`, `time`, `tone`. `LEGACY_STEP`/`legacyStepOf` and `mergedTimeline` (`src/lib/onboarding-draft.ts`, `src/lib/admin-guests.ts`) map them to the merged screens, so the `/admin/onboarding` funnel, CSV export, and guest timelines read old and new data in the same order; a draft saved mid-flow on an old screen resumes on the merged screen.
+- `/api/campuses` is now public (limit 600/min per IP).
+
+## Look, Duolingo style (2026-10-05)
+Owner: "redesign onboarding like Duolingo, responsive, and good at attracting users". Checked with `tsc`/`eslint` only; the owner has judged the welcome screen (see the rejections below) but not yet the plan and question screens.
+- **Shell like Duolingo:** the top row and the bottom bar are wider (`max-w-5xl`) than the content column (`max-w-2xl`), so the progress bar is long and the button sits at the right. Bottom button: full width on phones, auto width (min 165px) from `sm`; "Boleh dilewati" sits at the far left of the bar.
+- **Welcome:** no logo and no progress bar; guests only get the link "Sudah punya akun? Masuk" at the top right. Centered: bubble "Hai! Aku Maha, teman belajarmu." → `greet` mascot at `xl`, nothing else. The "Ayo mulai" button stays in the bottom bar like every other step.
+- **Mascot name = "Maha"** (`MASCOT_NAME` in `src/lib/site.ts`, 2026-10-05; the owner asked for the mascot to have a name, the agent picked it, the owner hasn't confirmed it yet). Only the welcome bubble uses it; the AI identity in `RULES` is unchanged.
+- **Rejected on the welcome screen 2026-10-05, do not repeat:** the landing headline "Pahami materi kuliahmu, bukan sekadar hafal." + the hero paragraph below the mascot ("not needed"); a mascot bigger than `xl` (≈ 200px was "too big and not like Duolingo"); the `Logo` header ("the mahasiswa.app logo isn't needed").
+- **Questions:** back arrow (✕ = cancel when editing from Profil) + a 16px progress bar with a light stripe on the fill. Answer choices (`CHOICE*`): 2px border + a "3D" base made with `box-shadow` (not a thicker bottom border, so the card height doesn't change when pressed); selected = `primary-soft` fill, orange border, base, and label. The interest pills use the same classes.
+- **Polish (2026-10-05):** every screen change scrolls back to the top (long lists like interests left the next screen mid-scroll); on desktop, Enter = "Lanjut" on choice screens only (`CHOICE_STEPS`; the name/account screens handle Enter themselves, and Enter on a focused button/link/input is untouched); the question bubble is capped at `max-w-xl`; the interest pills get `pointer-coarse:py-3` (≥44px touch target).
+- **Plan:** bubble + `deal` mascot (`xl`) centered, then three stat boxes in one row like Duolingo's "lesson complete" (`Stat`: colored frame with a label, value in the inner `bg-card` panel; "Target harian" orange, "Target XP" `sun`, "Waktu belajar" `info`; numbers use `CountUp`), then one card listing how the AI adapts: solid-color icon tile + bold title + grey answer per row.
+- **Solid fills are tokens** (`SOLID`: `bg-<tone> text-paper`; orange = `bg-primary text-on-primary`). In dark mode the fills are light, so the label uses the page color; contrast ≥ 4.6:1 in both themes. No hardcoded colors.
+- **Replaced on the plan screen** (owner: "too ugly", no detail given): the "TARGET HARIAN" card with an XP pill + rows of thin-line icons in dim `IconChip` circles.
+
+## Landing CTAs
+"Daftar Gratis" / "Mulai Belajar" point to `/register` (changed 2026-10-01 at the owner's request: sign up first via Google/email, then get to know the app as a signed-in user; new accounts are redirected to `/onboarding` automatically). **Only the Instagram link** goes straight to `/onboarding`.
+Consequence: `/admin/onboarding` only measures that Instagram path; people who register via `/register` and quit before finishing onboarding appear as users with `onboarded: false`.
+
+## Guest analytics (owner asked for complete data, 2026-09-30)
+- Each guest = one `GuestOnboarding` document (`src/models/GuestOnboarding.ts`; anonymous random code `gid` in `localStorage` `mhs_guest_id`). It is filled by `trackGuest()` (`onboarding-draft.ts`) through `POST /api/onboarding/track` (public; writes only its own document; every field is validated/truncated with `sanitizeAnswers`; per-IP limit + new-guest creation 200/hour/IP; **the IP is not stored**).
+- **What it records:** screens reached (`stepAt`, first-seen time per screen), last answers (including typed name and campus, also for those who never sign up), origin (utm_source → referrer → in-app browser such as Instagram; `sourceOf` in `src/lib/guest-onboarding.ts`), device, PWA, language, visit count, sign-up attempts + their errors.
+- `POST /api/onboarding` links the guest to the account (`linkGuest`): `outcome` "daftar" = a new account that uses the answers, "masuk" = an existing account, answers discarded.
+- Guests who never get an account are deleted automatically after 1 year (TTL index, only `linked:false`). `deleteAccount` deletes the linked record.
+- **Dashboard `/admin/onboarding`** ("Kenalan Tamu", Analisa menu; `[id]` = one guest's detail, `/api/admin/onboarding/ekspor` = full CSV, helper `src/lib/admin-guests.ts`): KPIs, trend, per-screen funnel (reached / dropped here / median time on screen), traffic source + conversion per source, guest answers per question, status-labelled guest list.
+- **Owner's own visits:** open `/onboarding?tes=1` once on that device so it isn't recorded (`?tes=0` turns it back on).
+- `/privasi` already describes this data collection; **change both together**.
