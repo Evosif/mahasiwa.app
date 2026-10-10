@@ -14,6 +14,7 @@ export default async function HelpLayout({ children }: { children: React.ReactNo
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted sm:px-6">
           <Logo href={session ? "/dashboard" : "/"} className="text-base text-ink" />
           <nav aria-label="Tautan kaki" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/belajar" className="hover:text-ink">Panduan Belajar</Link>
             <Link href="/bantuan" className="hover:text-ink">Pusat Bantuan</Link>
             <Link href="/privasi" className="hover:text-ink">Kebijakan Privasi</Link>
             <Link href="/ketentuan" className="hover:text-ink">Ketentuan Layanan</Link>

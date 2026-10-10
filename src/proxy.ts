@@ -3,11 +3,11 @@ import { jwtVerify } from "jose";
 import { authSecret, SESSION_COOKIE } from "@/lib/secret";
 
 // /onboarding terbuka untuk tamu (kenalan dulu, akun dibuat di layar terakhir); mode ubah (?edit=1) dijaga di halamannya
-const PUBLIC = ["/", "/login", "/register", "/onboarding", "/lupa-sandi", "/reset-sandi", "/privasi", "/ketentuan", "/bantuan", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/manifest.webmanifest", "/apple-icon"];
+const PUBLIC = ["/", "/login", "/register", "/onboarding", "/lupa-sandi", "/reset-sandi", "/privasi", "/ketentuan", "/bantuan", "/belajar", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/manifest.webmanifest", "/apple-icon"];
 // Catatan yang dibagikan lewat tautan (/b/[token]) dan artikel Pusat Bantuan bisa dibaca tanpa akun.
 // File key IndexNow (public/indexnow-<key>.txt) juga publik — crawler harus bisa mengambilnya tanpa akun
 // untuk memverifikasi pemilik situs saat URL dikirim ke api.indexnow.org (Bing/Yandex; lihat README Publish).
-const isPublic = (path: string) => PUBLIC.includes(path) || path.startsWith("/b/") || path.startsWith("/bantuan/") || path.startsWith("/indexnow-");
+const isPublic = (path: string) => PUBLIC.includes(path) || path.startsWith("/b/") || path.startsWith("/bantuan/") || path.startsWith("/belajar/") || path.startsWith("/indexnow-");
 
 // --- Content Security Policy berbasis nonce (lihat docs Next: guides/content-security-policy) ---
 // Nonce baru tiap permintaan; Next otomatis memasangnya pada semua skrip miliknya, skrip lain diblokir browser.
