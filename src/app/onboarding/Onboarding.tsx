@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Compass, GraduationCap, Heart, HeartHandshake, Lightbulb, MessageCircle, PencilLine, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, GraduationCap, X } from "lucide-react";
 import { Button, CountUp, ErrorText } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
 import { api } from "@/lib/fetcher";
@@ -263,7 +263,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
           // Sambutan hanya gelembung + maskot (judul & paragraf ala landing di bawahnya ditolak pemilik: "tidak perlu")
           <div className={cn("flex flex-col items-center text-center", step === "welcome" ? "my-auto py-4" : "mb-5 sm:mb-6")}>
             <Bubble tail="down">{bubble[step]}</Bubble>
-            <Mascot pose={step === "welcome" ? "greet" : "deal"} size="xl" className="mt-2" />
+            <Mascot pose={step === "welcome" ? "greet" : "plan"} size="xl" className="mt-2" />
           </div>
         ) : (
           <div className="mb-8 flex items-end gap-2 sm:gap-3">
@@ -573,81 +573,36 @@ function Option({
   );
 }
 
-const labels = (list: readonly { key: string; label: string }[], keys: string[]) =>
-  keys.map((k) => list.find((x) => x.key === k)?.label).filter(Boolean).join(", ");
-
-type Tone = "primary" | "sun" | "info" | "success" | "danger" | "muted";
-/** Isian berwarna pekat + warna tulisan/ikon di atasnya, semua dari token. Di tema gelap isiannya terang, jadi tulisannya
- *  memakai warna latar halaman (gelap); kontras ≥ 4,6:1 di kedua tema. */
-const SOLID: Record<Tone, string> = {
-  primary: "bg-primary text-on-primary",
-  sun: "bg-sun text-paper",
-  info: "bg-info text-paper",
-  success: "bg-success text-paper",
-  danger: "bg-danger text-paper",
-  muted: "bg-muted text-paper",
-};
-const TONE_TEXT = { primary: "text-primary", sun: "text-sun", info: "text-info" } as const;
-
-/** Kotak angka seperti layar "pelajaran selesai" Duolingo: bingkai berwarna berlabel, angkanya di panel dalam. */
-function Stat({ tone, label, unit, children }: { tone: keyof typeof TONE_TEXT; label: string; unit: string; children: React.ReactNode }) {
-  return (
-    <div className={cn("flex flex-col rounded-2xl p-[3px]", SOLID[tone])}>
-      {/* Ukuran label ikut lebar layar supaya tetap satu baris di HP 320px (tiga kotak sebaris) */}
-      <p className="whitespace-nowrap pb-1 pt-0.5 text-center text-[length:clamp(10px,3vw,13px)] font-bold">{label}</p>
-      <div className="flex flex-1 flex-col items-center justify-center rounded-xl bg-card px-1 py-3 text-center sm:py-4">
-        <p className={cn("font-display text-[22px] font-bold leading-none sm:text-[28px]", TONE_TEXT[tone])}>{children}</p>
-        <p className="mt-1.5 text-[11.5px] font-semibold leading-tight text-muted sm:text-[13px]">{unit}</p>
-      </div>
-    </div>
-  );
-}
-
-type Row = { icon: LucideIcon; tone: Tone; title: string; value: string };
-
 /**
- * Ringkasan akhir, meniru susunan Duolingo: tiga kotak angka (target harian), lalu daftar cara AI menyesuaikan diri
- * dengan ubin ikon berwarna pekat (ikon garis di lingkaran redup tenggelam di tema gelap). Selebar kolom isi, sama
- * dengan pilihan jawaban di layar lain. Bukan daftar emoji.
+ * Ringkasan akhir yang ringkas (pemilik 2026-10-10: "ringkas / minimalis dan wow untuk mobile"): SATU kartu ala kartu
+ * jawaban terpilih (garis + alas 3D oranye, isian lembut), berisi tiga angka target dalam satu baris, lalu satu
+ * kalimat penutup. Tanpa daftar rekap/ubin warna-warni — pengguna baru saja menjawab semuanya layar demi layar.
  */
 function Plan({ a }: { a: Answers }) {
   const daily = DAILY.find((d) => d.minutes === a.dailyMinutes);
   const time = STUDY_TIMES.find((t) => t.key === a.studyTime);
-  const rows: Row[] = [
-    { icon: Compass, tone: "primary", title: "Fokus belajarmu", value: labels(GOALS, a.goals) },
-    { icon: Lightbulb, tone: "info", title: "Cara AI menjelaskan", value: labels(STYLES, a.styles) },
-    ...(a.examTypes.length ? [{ icon: PencilLine, tone: "success" as const, title: "Latihan soal dibuat mirip ujianmu", value: labels(EXAM_TYPES, a.examTypes) }] : []),
-    ...(a.struggles.length ? [{ icon: HeartHandshake, tone: "sun" as const, title: "Yang akan kubantu", value: labels(STRUGGLES, a.struggles) }] : []),
-    ...(a.interests.length ? [{ icon: Heart, tone: "danger" as const, title: "Contoh sesekali dari minatmu", value: labels(INTERESTS, a.interests) }] : []),
-    { icon: MessageCircle, tone: "muted", title: "Gaya bahasa", value: TONES.find((t) => t.key === a.tone)?.label ?? "–" },
+  const cells: { value: React.ReactNode; label: string }[] = [
+    { value: daily ? <CountUp value={daily.minutes} /> : "–", label: "menit / hari" },
+    { value: daily ? <CountUp value={daily.xp} delay={40} /> : "–", label: "XP / hari" },
+    { value: time?.label ?? "–", label: time?.desc ?? "" },
   ];
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <div className="stagger grid grid-cols-3 gap-2.5 sm:gap-4">
-        <Stat tone="primary" label="Target harian" unit="menit / hari">
-          {daily ? <CountUp value={daily.minutes} /> : "–"}
-        </Stat>
-        <Stat tone="sun" label="Target XP" unit="XP / hari">
-          {daily ? <CountUp value={daily.xp} delay={40} /> : "–"}
-        </Stat>
-        <Stat tone="info" label="Waktu belajar" unit={time?.desc ?? ""}>
-          {time?.label ?? "–"}
-        </Stat>
-      </div>
-      <ul className="stagger divide-y-2 divide-line rounded-3xl border-2 border-line bg-card px-4 py-1 sm:px-5">
-        {rows.map((r) => (
-          <li key={r.title} className="flex items-center gap-3.5 py-3.5 sm:gap-4">
-            <span className={cn("grid size-11 shrink-0 place-items-center rounded-[14px]", SOLID[r.tone])}>
-              <r.icon className="size-[22px]" strokeWidth={2.2} />
-            </span>
-            <div className="min-w-0">
-              <p className="font-bold leading-snug">{r.title}</p>
-              <p className="mt-0.5 text-pretty text-sm leading-snug text-muted">{r.value}</p>
+    <div className="pop-in space-y-5">
+      {/* Kartu putih dengan garis & alas 3D oranye (tanpa isian — isian lembut di kartu sebesar ini dinilai berat);
+          angka oranye besar, label kecil redup, tanpa garis pembatas supaya ringan */}
+      <div className={cn("rounded-2xl", CHOICE, "border-primary bg-card shadow-[0_3px_0_var(--primary)]")}>
+        <div className="grid grid-cols-3 px-1 py-6 sm:py-7">
+          {cells.map((c, i) => (
+            <div key={i} className="flex flex-col items-center justify-center px-1 text-center">
+              <p className="font-display text-[28px] font-bold leading-none text-primary sm:text-[34px]">{c.value}</p>
+              {c.label && <p className="mt-2 text-[11px] font-semibold leading-tight text-muted sm:text-[12.5px]">{c.label}</p>}
             </div>
-          </li>
-        ))}
-      </ul>
-      <p className="text-center text-sm text-muted">Catatan bab, Chat AI, kuis, dan latihan soal menyesuaikan pilihanmu. Bisa diubah kapan saja di Profil.</p>
+          ))}
+        </div>
+      </div>
+      <p className="text-center text-sm leading-relaxed text-muted">
+        Contoh, gaya penjelasan, dan latihan soal menyesuaikan pilihanmu. Bisa diubah kapan saja di Profil.
+      </p>
     </div>
   );
 }

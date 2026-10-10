@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
  * - think: tangan di dagu, mata ke atas (tidak ada istilah/bab, pratinjau tidak tersedia)
  * - greet: membuka kedua tangan lebar menyambut sambil melompat kecil (sambutan onboarding)
  * - note: memegang papan klip & pensil kecil, mencatat jawabanmu (pertanyaan onboarding)
- * - deal: mata senang, kedua tangan mengacungkan jempol, simetris (rencana belajar di akhir onboarding)
+ * - deal: mata senang, kedua tangan mengacungkan jempol, simetris (tidak dipakai; digantikan "plan")
+ * - plan: memegang lembar rencana ceklis dengan kedua tangan (layar "Ini rencana belajarmu" di onboarding)
  * - sit: duduk di atas buku sambil membaca, telapak kaki menghadap pembaca, mata bergantian ke buku & ke pembaca
  *   (khusus hero landing page)
  *
@@ -48,6 +49,7 @@ export type MascotPose =
   | "greet"
   | "note"
   | "deal"
+  | "plan"
   | "sit";
 
 export type MascotSize = "sm" | "md" | "lg" | "xl" | "fill";
@@ -421,6 +423,23 @@ const SCENES: Record<MascotPose, Scene> = {
         <Arm x={41.4} y={37} a={40} len={11} className="mascot-thumb">
           <g transform="translate(0 -8.6) rotate(-40)">{thumbFist}</g>
         </Arm>
+      </>
+    ),
+  },
+  // Lembar rencana ceklis (judul oranye + centang) dipegang kedua tangan, ringkas di depan badan bawah
+  plan: {
+    eyes: "happy",
+    mouth: "grin",
+    front: (
+      <>
+        <g transform="rotate(4 24 46)">
+          <rect x="14" y="38.5" width="20" height="15" rx="1.6" fill="#fff" stroke="#CBD5E1" strokeWidth=".7" />
+          <path stroke="#FB923C" strokeWidth="1.4" strokeLinecap="round" d="M17 41.2h5.6" />
+          <path stroke="#EA580C" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" d="M16.9 44.4l1 1 1.9-2.1M16.9 47.6l1 1 1.9-2.1M16.9 50.8l1 1 1.9-2.1" />
+          <path stroke="#CBD5E1" strokeWidth=".9" strokeLinecap="round" d="M22 44.6h8.2M22 47.8h6.4M22 51h7.4" />
+        </g>
+        <Hand x={14.4} y={46.8} />
+        <Hand x={33.6} y={45.6} />
       </>
     ),
   },
