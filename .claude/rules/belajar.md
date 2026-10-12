@@ -20,3 +20,4 @@ Konten SEO publik untuk mahasiswa yang mencari cara belajar / catatan / prediksi
 - `title` ≤ 60 karakter (template root menambah "· Mahasiswa.app"), `desc` ≤ 160.
 - Mengubah isi artikel besar → perbarui `updated` supaya sitemap & JSON-LD `dateModified` ikut.
 - Tautan silang: artikel saling menaut + `/register`; footer Pusat Bantuan menaut `/belajar` (ditambahkan 2026-10-10). Jangan sentuh footer landing.
+- **Tautan silang ke Pusat Bantuan (2026-10-12, alasan SEO: artikel `/bantuan/*` lama "di-crawl/ditemukan - tidak diindeks" di Search Console):** tiap panduan punya field `help` (slug artikel `src/lib/help.ts`). Panduan menampilkan "Baca juga di Pusat Bantuan" di akhir halaman; artikel bantuan yang disebut menampilkan "Panduan belajar terkait" balik (pemetaan balik otomatis dari `GUIDES`). Tambah panduan baru → isi `help`-nya.

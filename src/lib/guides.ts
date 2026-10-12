@@ -21,6 +21,10 @@ export type Guide = {
   updated: string;
   body: string;
   faqs: { q: string; a: string }[];
+  /** Slug artikel Pusat Bantuan terkait (`src/lib/help.ts`) — tautan silang SEO:
+   *  ditampilkan sebagai "Baca juga di Pusat Bantuan" di akhir panduan, dan baliknya
+   *  sebagai "Panduan belajar terkait" di artikel bantuan yang disebut. */
+  help: string[];
 };
 
 export const GUIDES: Guide[] = [
@@ -31,6 +35,7 @@ export const GUIDES: Guide[] = [
     nav: "Cara belajar",
     keywords: "cara belajar efektif cara belajar ujian uts uas kuliah tips belajar mahasiswa",
     updated: "2026-10-10",
+    help: ["kuis", "flashcards", "jelaskan-dengan-kata-sendiri"],
     body: `Ujian tinggal dua minggu lagi, dan baru kali ini kamu membuka catatannya? Tenang, kamu tidak sendirian. Tapi sebelum menumpuk semuanya ke satu malam belajar maraton, ada baiknya tahu dulu: hasil riset puluhan tahun di bidang psikologi belajar menunjukkan bahwa **cara belajar menentukan hasil lebih besar daripada lama waktu belajar**.
 
 Halaman ini merangkum teknik-teknik yang paling sering terbukti berhasil — bukan mitos, bukan trik cepat — dan bagaimana mempraktikkannya untuk UTS atau UAS.
@@ -127,6 +132,7 @@ Daftar gratis di [mahasiswa.app](/register), upload satu materi, dan coba satu p
     nav: "Catatan kuliah",
     keywords: "cara membuat catatan kuliah catatan kuliah rapi ringkasan materi kuliah teknik mencatat",
     updated: "2026-10-10",
+    help: ["materi-pertama", "format-file", "pengaturan-catatan"],
     body: `Catatan kuliah yang bagus bukan catatan yang paling tebal atau paling rapi tulisannya — tapi catatan yang **enak dibaca ulang dua minggu kemudian**, saat kamu sudah lupa konteks kelasnya. Sayangnya, kebanyakan catatan mahasiswa gagal di titik itu.
 
 Berikut cara membuat catatan yang benar-benar bekerja untukmu, dari saat di kelas sampai menjelang ujian.
@@ -205,6 +211,7 @@ Panduan lengkap cara belajar dengan catatan AI ada di [cara belajar efektif untu
     nav: "Prediksi soal",
     keywords: "prediksi soal uts uas soal tahun lalu persiapan ujian kuliah latihan soal",
     updated: "2026-10-10",
+    help: ["prediksi-ujian", "soal-ujian", "mata-kuliah"],
     body: `Setiap semester, soal UTS dan UAS terasa misterius — padahal biasanya tidak. Dosen punya gaya sendiri dalam membuat soal, gaya itu berulang dari tahun ke tahun, dan soal tahun lalu adalah petunjuk paling jujurnya. Mempelajari pola soal bukan curang; itu cara belajar yang paling terarah.
 
 Panduan ini membahas cara membaca pola soal tahun lalu dan mengubahnya menjadi latihan yang membuatmu siap, bukan sekadar berharap.

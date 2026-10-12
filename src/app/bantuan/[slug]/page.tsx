@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { articlesIn, helpArticle, helpCategory, relatedArticles } from "@/lib/help";
+import { GUIDES } from "@/lib/guides";
 import { siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ArticleBody } from "../ArticleBody";
@@ -22,6 +23,8 @@ export default async function HelpArticlePage({ params }: Props) {
   if (!a) notFound();
   const cat = helpCategory(a.category)!;
   const siblings = articlesIn(cat.id);
+  // Tautan silang: panduan /belajar yang membahas artikel ini
+  const guides = GUIDES.filter((g) => g.help.includes(a.slug));
   // Jalur remah roti (breadcrumb) untuk mesin pencari — sama dengan navigasi visual di atas
   // (Pusat Bantuan → artikel; kategori hanya jangkar, bukan URL sendiri).
   const nonce = (await headers()).get("x-nonce"); // skrip inline JSON-LD butuh nonce CSP (src/proxy.ts)
@@ -67,6 +70,19 @@ export default async function HelpArticlePage({ params }: Props) {
                 ))}
               </ArticleList>
             </section>
+
+            {guides.length > 0 && (
+              <section aria-labelledby="panduan-terkait" className="mt-10">
+                <h2 id="panduan-terkait" className="mb-1 text-lg font-bold">
+                  Panduan belajar terkait
+                </h2>
+                <ArticleList>
+                  {guides.map((g) => (
+                    <ArticleRow key={g.slug} slug={g.slug} href={`/belajar/${g.slug}`} title={g.title} desc={g.desc} />
+                  ))}
+                </ArticleList>
+              </section>
+            )}
           </article>
 
           {/* Artikel sekategori (desktop); di HP diganti "Baca juga" */}

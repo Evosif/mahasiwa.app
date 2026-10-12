@@ -4,8 +4,10 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
 import { GUIDES, guideBySlug, type Guide } from "@/lib/guides";
+import { helpArticle } from "@/lib/help";
 import { siteUrl } from "@/lib/site";
 import { ArticleBody } from "@/app/bantuan/ArticleBody";
+import { ArticleList, ArticleRow } from "@/app/bantuan/ui";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -50,6 +52,8 @@ export default async function GuidePage({ params }: Props) {
 
   // Panduan lain (semua kecuali yang sedang dibaca)
   const others = GUIDES.filter((x: Guide) => x.slug !== g.slug);
+  // Artikel Pusat Bantuan terkait (tautan silang: memberi jalur crawl dari panduan ke bantuan)
+  const help = g.help.map(helpArticle).filter((a): a is NonNullable<typeof a> => !!a);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -138,6 +142,20 @@ export default async function GuidePage({ params }: Props) {
             ))}
           </ul>
         </section>
+
+        {/* Tautan silang ke Pusat Bantuan: cara teknis memakai aplikasi dari teknik yang dibahas panduan */}
+        {help.length > 0 && (
+          <section aria-labelledby="bantuan-lain" className="mt-12">
+            <h2 id="bantuan-lain" className="mb-1 text-lg font-bold sm:text-xl">
+              Baca juga di Pusat Bantuan
+            </h2>
+            <ArticleList>
+              {help.map((a) => (
+                <ArticleRow key={a.slug} slug={a.slug} title={a.title} desc={a.desc} />
+              ))}
+            </ArticleList>
+          </section>
+        )}
       </article>
     </div>
   );
