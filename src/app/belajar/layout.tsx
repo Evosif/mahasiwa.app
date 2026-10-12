@@ -20,6 +20,7 @@ export default async function BelajarLayout({ children }: { children: React.Reac
           <nav aria-label="Tautan kaki" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/belajar" className="hover:text-ink">Panduan Belajar</Link>
             <Link href="/bantuan" className="hover:text-ink">Pusat Bantuan</Link>
+            <Link href="/tentang" className="hover:text-ink">Tentang</Link>
             <Link href="/privasi" className="hover:text-ink">Kebijakan Privasi</Link>
             <Link href="/ketentuan" className="hover:text-ink">Ketentuan Layanan</Link>
           </nav>

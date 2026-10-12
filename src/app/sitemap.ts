@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/register`, changeFrequency: "monthly", priority: 0.8, lastModified: now },
     { url: `${base}/login`, changeFrequency: "monthly", priority: 0.6, lastModified: now },
     { url: `${base}/belajar`, changeFrequency: "monthly", priority: 0.6, lastModified: now },
+    { url: `${base}/tentang`, changeFrequency: "monthly", priority: 0.4, lastModified: now },
     // Panduan belajar (konten SEO); tanggalnya dari data, bukan tanggal deploy
     ...GUIDES.map((g) => ({
       url: `${base}/belajar/${g.slug}`,
