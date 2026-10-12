@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   // Satu SVG yang warnanya ikut tema browser/OS lewat prefers-color-scheme, bukan tombol tema aplikasi.
   icons: { icon: { url: "/favicon.svg?v=10", type: "image/svg+xml" } },
+  // Verifikasi domain untuk halaman Bisnis (meta-tag statis di <head>, bukan disisipkan lewat JS).
+  other: { "facebook-domain-verification": "3tr5a89t6avsue25e4rgwpvibzxv4s" },
 };
 
 // Sengaja TANPA viewportFit "cover" dan tanpa env(safe-area-inset-*): Safari HP melaporkan tinggi bilah
