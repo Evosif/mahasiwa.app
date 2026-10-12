@@ -315,6 +315,7 @@ export default async function Home() {
                 <li><a href="#ujian" className={footLink}>Soal Ujian</a></li>
                 <li><a href="#faq" className={footLink}>FAQ</a></li>
                 <li><Link href="/bantuan" className={footLink}>Pusat Bantuan</Link></li>
+                <li><Link href="/tentang" className={footLink}>Tentang</Link></li>
               </ul>
             </nav>
             <nav aria-label="Legal">
