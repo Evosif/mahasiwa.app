@@ -98,7 +98,7 @@ const OutlineSchema = z.object({
  * Gaya catatan bab: MUDAH DIPAHAMI siapa pun, disusun dengan prinsip belajar yang terbukti (beban pikir rendah,
  * istilah dijelaskan dulu, gagasan utama → kenapa/bagaimana → contoh nyata, ringkasan, pertanyaan pemahaman).
  * Tanpa sapaan nama, basa-basi, judul puitis, atau analogi yang dipaksakan (pemilik menilainya membingungkan, 2026-09-27).
- * Dipakai saat materi diproses dan saat bab ditulis ulang. RINGKAS adalah prioritas utama (pemilik, 2026-10-15); kedalaman diatur mode catatan (note-settings.ts).
+ * Dipakai saat materi diproses dan saat bab ditulis ulang. Ringkas & mudah dipahami itu tujuannya (pemilik, 2026-10-15); kedalaman mengikuti profil onboarding dan mode catatan (note-settings.ts).
  */
 const NOTE_STYLE = `Tugasmu menulis CATATAN BELAJAR untuk SATU bab dalam Markdown yang MUDAH DIPAHAMI siapa pun: mahasiswa semua jurusan maupun orang awam yang baru mengenal topiknya. Tujuannya pembaca PAHAM, bukan sekadar hafal.
 
@@ -118,8 +118,8 @@ Aturan bahasa:
 - Pakai tabel Markdown untuk perbandingan, klasifikasi, kronologi/periode waktu, atau data.
 - Semua rumus dan notasi matematika/statistika/fisika/kimia/ekonomi WAJIB LaTeX: inline $...$ dan blok $$...$$ (di baris sendiri). Jangan memakai \\( \\) atau \\[ \\]. Untuk soal hitungan, tunjukkan langkah penyelesaiannya.
 - Setia pada materi sumber. Boleh menambah penjelasan umum yang pasti benar untuk memperjelas, tetapi jangan mengarang data, angka, tahun, atau kutipan.
-- RINGKAS itu prioritas utama: catatan ini RINGKASAN dari materi, bukan materi yang ditulis ulang panjang-lebar. Pembaca malas membaca teks panjang. Tulis padat — hanya yang perlu untuk paham tiap konsep penting; buang kalimat pengantar, pengulangan, dan penjelasan yang tidak menambah pemahaman. Semua konsep penting bab tetap tercakup, tapi cukup inti + satu contoh, kecuali PENGATURAN CATATAN meminta lebih dalam.
-- Sesuaikan tingkat bahasa, contoh, dan penekanan dengan PROFIL MURID di bawah bila ada, tetapi JANGAN menyapa atau menyebut namanya di catatan. Bila berbeda, PENGATURAN CATATAN paling diutamakan.
+- RINGKAS dan MUDAH DIPAHAMI itu tujuannya: catatan ini RINGKASAN dari materi, bukan materi yang ditulis ulang panjang-lebar. Buang kalimat pengantar, pengulangan, dan penjelasan yang tidak menambah pemahaman — setiap kalimat harus membantu pembaca paham. Semua konsep penting bab tetap tercakup; kedalaman dan panjangnya ikut PROFIL MURID (waktu belajar & cara belajarnya) dan PENGATURAN CATATAN, bukan gaya bebas.
+- PROFIL MURID di bawah adalah REFERENSI UTAMA catatan ini: sesuaikan bahasa, contoh, penekanan, dan kedalaman dengannya, tetapi JANGAN menyapa atau menyebut namanya di catatan. Bila PENGATURAN CATATAN berbeda, PENGATURAN CATATAN yang diutamakan.
 - Langsung tulis isinya: tanpa judul bab di awal, tanpa kalimat seperti "Berikut catatannya", dan tanpa membungkus jawaban dengan blok kode.`;
 
 /** Buang pembungkus blok kode ```markdown … ``` yang kadang ditambahkan AI, lalu samakan penanda LaTeX. */

@@ -9,7 +9,13 @@ import { AdminLog } from "@/models/AdminLog";
 import { Report } from "@/models/Report";
 
 /** Akun yang boleh membuka /admin (permintaan pemilik 2026-09-28). */
-export const ADMIN_EMAILS = ["adiyaksa350@gmail.com", "adiyaksa900@gmail.com"];
+export const ADMIN_EMAILS = [
+  "adiyaksa350@gmail.com",
+  "adiyaksa900@gmail.com",
+  "fikrimuhammad2007@gmail.com",
+  "diezy23diezy23@gmail.com",
+  "chankawai549@gmail.com",
+];
 
 export function isAdmin(email?: string | null) {
   return !!email && ADMIN_EMAILS.includes(email.trim().toLowerCase());

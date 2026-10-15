@@ -165,6 +165,7 @@ export function ChatBox({
         <textarea
           ref={inputRef}
           autoComplete="off"
+          spellCheck={false}
           value={input}
           onChange={(e) => {
             setInput(e.target.value);

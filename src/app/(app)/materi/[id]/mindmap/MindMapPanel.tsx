@@ -425,11 +425,11 @@ function Outline({ tree, onChapter }: { tree: MindNode; onChapter?: (i: number) 
     <div className="rounded-3xl border-2 border-line bg-card p-5 sm:p-7">
       <h2 className="text-xl font-bold leading-snug [overflow-wrap:anywhere]">{tree.label}</h2>
       {tree.note && <Markdown className="mt-1 text-muted [--reading-size:14.5px] prose-p:my-0">{tree.note}</Markdown>}
-      <ol className="stagger mt-5 grid items-start gap-3 md:grid-cols-2">
+      <ol className="stagger mt-5 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         {(tree.children ?? []).map((b, i) => {
           const c = `var(--${BRANCH_TONES[i % BRANCH_TONES.length]})`;
           return (
-            <li key={i} className="rounded-2xl border-2 border-line bg-card p-4 shadow-[0_3px_0_var(--line)]">
+            <li key={i} className="min-w-0 rounded-2xl border-2 border-line bg-card p-4 shadow-[0_3px_0_var(--line)]">
               <div className="flex items-start gap-2.5">
                 <span className="mt-[7px] size-2.5 shrink-0 rounded-full" style={{ background: c }} />
                 <div className="min-w-0 flex-1">

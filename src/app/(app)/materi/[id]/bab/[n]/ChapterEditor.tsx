@@ -119,7 +119,7 @@ export function ChapterEditor({ id, index, body, title }: { id: string; index: n
     content: normalizeMath(body),
     contentType: "markdown",
     editorProps: {
-      attributes: { class: "chapter-editor prose max-w-none focus:outline-none", "aria-label": `Isi bab ${title}` },
+      attributes: { class: "chapter-editor prose max-w-none focus:outline-none", "aria-label": `Isi bab ${title}`, spellcheck: "false" },
       // Baris yang diketik tidak boleh tertutup toolbar yang menempel (atas) atau bar di atas keyboard HP (bawah)
       scrollMargin: { top: 80, bottom: KEYBOARD_BAR_HEIGHT + 16, left: 0, right: 0 },
       scrollThreshold: { top: 80, bottom: KEYBOARD_BAR_HEIGHT + 16, left: 0, right: 0 },
@@ -480,6 +480,7 @@ function LinkForm({ editor, onClose }: { editor: Editor; onClose: () => void }) 
       <input
         autoFocus
         autoComplete="off"
+        spellCheck={false}
         value={href}
         onChange={(e) => setHref(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && onClose()}

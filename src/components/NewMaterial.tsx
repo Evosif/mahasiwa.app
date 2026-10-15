@@ -211,7 +211,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
               <div className="mt-5">
                 {kind === "text" ? (
                   <>
-                    <Textarea rows={7} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Tempel catatan kuliah, artikel, atau isi materi di sini…" />
+                    <Textarea rows={7} autoFocus spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="Tempel catatan kuliah, artikel, atau isi materi di sini…" />
                     <p className="mt-2 text-xs text-muted">
                       {textLength < MIN_TEXT ? `Minimal ${MIN_TEXT} karakter (sekarang ${textLength}).` : `${formatNumber(textLength)} karakter`}
                     </p>
