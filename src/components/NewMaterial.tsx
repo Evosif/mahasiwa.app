@@ -7,10 +7,9 @@ import { api, upload } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_MB } from "@/lib/limits";
 import { youtubeId, youtubeThumb } from "@/lib/youtube";
-import { NOTE_LANGUAGES, NOTE_MODES, NOTE_TONES, type NoteSettings } from "@/lib/note-settings";
+import { NOTE_MODES, type NoteSettings } from "@/lib/note-settings";
 import { Modal, ModalActions } from "./Modal";
 import { Button, ErrorText, Input, Textarea } from "./ui";
-import { Dropdown } from "./Dropdown";
 import { CourseSelect } from "./CourseSelect";
 import { FileFilledIcon, YouTubeIcon } from "./NoteIcons";
 
@@ -33,13 +32,12 @@ const DEFAULT_SETTINGS: NoteSettings = { mode: "standar", tone: "santai", langua
 
 // Mengikuti pelajarin.ai: kolom bertepi tebal di atas panel kaca, label kecil kapital.
 const fieldLabel = "mb-2 block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted";
-const field = "h-12 rounded-2xl border-2 border-line bg-paper/60 px-4 text-sm";
 
 const extOf = (name: string) => name.slice(name.lastIndexOf(".")).toLowerCase();
 
 function heading(step: Step, kind: Kind) {
   if (step === "source") return { title: "Buat Materi Baru", desc: "Pilih sumber materi yang ingin diolah AI" };
-  if (step === "settings") return { title: "Atur Catatan", desc: "Pilih mata kuliah dan preferensi gaya catatan. Pilihan awal mengikuti profil belajarmu." };
+  if (step === "settings") return { title: "Atur Catatan", desc: "Pilih mata kuliah dan mode catatanmu. Mode awal mengikuti profil belajarmu." };
   if (step === "processing") return { title: "Memproses Catatan", desc: "Catatan kamu sedang dibuat. Jangan tutup tab ini." };
   if (kind === "text") return { title: "Tempel Teks", desc: "Tempel catatan kuliah, artikel, atau isi materi" };
   if (kind === "photo") return { title: "Pilih Foto", desc: "Tarik foto catatan ke area di bawah atau klik untuk pilih" };
@@ -129,8 +127,9 @@ export function NewMaterialButton({ className, children, subject }: { className?
     else files.forEach((f) => form.append("files", f));
     form.set("subject", course.trim());
     form.set("mode", settings.mode);
-    form.set("tone", settings.tone);
-    form.set("language", settings.language);
+    // Gaya & bahasa tidak lagi dipilih di UI; tetap dikirim dari default profil onboarding
+    form.set("tone", defaults.tone);
+    form.set("language", defaults.language);
     setError("");
     setProgress(kind === "text" || kind === "youtube" ? 1 : 0);
     setStep("processing");
@@ -369,28 +368,6 @@ export function NewMaterialButton({ className, children, subject }: { className?
                         </button>
                       );
                     })}
-                  </div>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
-                  <div>
-                    <span className={fieldLabel}>Gaya penulisan</span>
-                    <Dropdown
-                      aria-label="Gaya penulisan"
-                      value={settings.tone}
-                      onChange={(tone) => setSettings((s) => ({ ...s, tone }))}
-                      options={NOTE_TONES.map((t) => ({ value: t.key, label: t.label }))}
-                      className={field}
-                    />
-                  </div>
-                  <div>
-                    <span className={fieldLabel}>Bahasa</span>
-                    <Dropdown
-                      aria-label="Bahasa catatan"
-                      value={settings.language}
-                      onChange={(language) => setSettings((s) => ({ ...s, language }))}
-                      options={NOTE_LANGUAGES.map((l) => ({ value: l.key, label: l.label }))}
-                      className={field}
-                    />
                   </div>
                 </div>
               </div>

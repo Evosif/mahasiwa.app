@@ -31,7 +31,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
 
 ## Yang bisa kamu lakukan
 - **Catatan per bab** dari PDF, Word, PowerPoint, foto, video YouTube, atau teks.
-- **Memahami materi** lewat Chat AI, Mind Map, daftar Istilah, dan latihan menjelaskan dengan kata-katamu sendiri.
+- **Memahami materi** lewat Chat AI, Mind Map, dan daftar Istilah.
 - **Berlatih** dengan Flashcards, Kuis, Latihan Soal Ujian, dan Ringkasan Kilat.
 - **Prediksi soal ujian** dari soal UTS/UAS tahun lalu lewat menu **Ujian**.
 - **Menjaga semangat** dengan XP, streak, Leaderboard, dan Timer Fokus.
@@ -39,7 +39,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
 ## Apakah gratis?
 Ya. Kamu bisa mendaftar dan memakai semua fitur tanpa kartu kredit. Supaya layanan tetap lancar untuk semua orang, ada batas wajar pemakaian AI per menit dan per hari (lihat [Pesan "Terlalu cepat" atau batas harian](/bantuan/batas-ai)).
 
-> Tujuan utamanya adalah membuatmu **paham**, bukan sekadar hafal. Karena itu banyak fitur mengajakmu aktif: menjawab, menjelaskan, dan menguji diri.`,
+> Tujuan utamanya adalah membuatmu **paham**, bukan sekadar hafal. Karena itu banyak fitur mengajakmu aktif: menjawab dan menguji diri.`,
   },
   {
     slug: "membuat-akun",
@@ -72,7 +72,7 @@ Jawabanmu dipakai AI seperti dosen yang mengenal muridnya: panjang catatan menye
 1. Di [Dashboard](/dashboard), klik **Materi Baru**.
 2. Pilih sumbernya: **Dokumen**, **Foto Catatan**, **YouTube**, atau **Tempel Teks**.
 3. Unggah file (bisa sampai 5 file sekaligus, digabung jadi satu materi), tempel tautan video, atau tempel teks minimal 100 karakter.
-4. Di langkah **Atur Catatan**, pilih mata kuliahnya, lalu mode catatan (Kilat, Standar, atau Lengkap), gaya penulisan, dan bahasa.
+4. Di langkah **Atur Catatan**, pilih mata kuliahnya dan mode catatan (Kilat, Standar, atau Lengkap).
 5. Klik buat. AI menyusun bab lalu menulis catatan tiap bab. Judul materi dibuat otomatis dari isinya.
 
 Setelah selesai, halaman materi menampilkan daftar **Bab** dan menu belajar: Mind Map, Istilah, Chat, Flashcards, Kuis, Soal Ujian, Ringkasan Kilat, dan Dokumen.
@@ -89,7 +89,7 @@ Setelah selesai, halaman materi menampilkan daftar **Bab** dan menu belajar: Min
 
 1. **Lihat gambaran besar.** Buka Mind Map tab **Ringkasan** untuk melihat isi semua bab dalam satu peta.
 2. **Baca satu bab.** Bab ditandai selesai otomatis setelah kamu membacanya sampai akhir.
-3. **Pastikan paham.** Tulis ulang isi bab di bagian **Jelaskan dengan kata-katamu** di akhir bab. Bagian yang masih bingung, tanyakan ke Chat AI.
+3. **Pastikan paham.** Bagian yang masih bingung, tanyakan ke Chat AI.
 4. **Uji diri tanpa melihat catatan.** Kerjakan Kuis atau Latihan Soal Ujian. Mengingat tanpa melihat jauh lebih menempel daripada membaca ulang.
 5. **Ulang secara berjarak.** Buka Flashcards setiap hari; kartu muncul lagi tepat sebelum kamu lupa.
 6. **Menjelang ujian,** baca Ringkasan Kilat dan kerjakan ulang soal yang pernah salah.
@@ -130,7 +130,6 @@ Klik ikon instal di ujung kanan kolom alamat, lalu **Instal**.
 mahasiswa.app sengaja dibuat sebagai tutor, bukan joki:
 - Catatan dibuat dari materi yang **kamu** unggah, untuk kamu pelajari.
 - Latihan soal memintamu **menjawab sendiri** dulu. Kunci jawaban baru dibuka setelah kamu mencoba, dengan bantuan bertahap (petunjuk, lalu kerangka).
-- **Jelaskan dengan kata-katamu** melatihmu merumuskan pemahaman dengan bahasamu sendiri.
 - Tidak ada fitur untuk membuat esai atau tugas yang siap dikumpulkan.
 
 ## Cara memakai AI dengan jujur
@@ -209,25 +208,18 @@ Video tanpa subtitle belum didukung. Beberapa pilihan:
   {
     slug: "pengaturan-catatan",
     category: "materi",
-    title: "Mode, gaya penulisan, dan bahasa catatan",
+    title: "Mode catatan: Kilat, Standar, Lengkap",
     desc: "Pilih catatan Kilat, Standar, atau Lengkap sesuai waktu dan kebutuhanmu.",
-    keywords: "mode kilat standar lengkap gaya bahasa inggris english formal santai akademis",
-    body: `Di langkah **Atur Catatan** saat membuat materi, ada tiga pilihan. Pilihan awalnya menyesuaikan jawaban kenalanmu.
+    keywords: "mode kilat standar lengkap catatan",
+    body: `Di langkah **Atur Catatan** saat membuat materi, pilih mata kuliah dan mode catatannya. Mode awalnya menyesuaikan jawaban kenalanmu.
 
-## Mode
 | Mode | Cocok untuk |
 | --- | --- |
 | **Kilat** | Mengulang cepat. Poin padat, semua konsep penting tetap ada. |
-| **Standar** | Memahami konsep. Penjelasan tuntas dengan satu contoh nyata tiap konsep. |
+| **Standar** | Memahami konsep. Penjelasan singkat dengan satu contoh nyata tiap konsep. |
 | **Lengkap** | Belajar mendalam. Sebab-akibat, dua contoh, dan contoh soal bila relevan. |
 
-## Gaya penulisan
-**Ramah & Santai**, **Sopan & Formal**, atau **Akademis** seperti buku ajar. Istilah sulit selalu dijelaskan.
-
-## Bahasa
-**Bahasa Indonesia** atau **English**. Catatan bisa ditulis dalam bahasa Inggris walaupun materinya berbahasa Indonesia, dan sebaliknya.
-
-> Pengaturan ini dipilih per materi saat membuatnya. Ingin versi dengan mode lain? Buat materi baru dari file yang sama dan pilih mode yang berbeda.`,
+> Mode ini dipilih per materi saat membuatnya. Ingin versi dengan mode lain? Buat materi baru dari file yang sama dan pilih mode yang berbeda.`,
   },
   {
     slug: "mengedit-catatan",
@@ -349,23 +341,6 @@ Klik **Pahami lebih dalam** pada sebuah istilah untuk melihat:
 Dari sana kamu bisa melompat ke istilah terkait atau langsung ke bab yang membahasnya.
 
 > Fokusnya memahami, bukan menghafal definisi. Coba jelaskan istilahnya dengan kalimatmu sendiri sebelum membaca penjelasan AI.`,
-  },
-  {
-    slug: "jelaskan-dengan-kata-sendiri",
-    category: "memahami",
-    title: "Jelaskan dengan kata-katamu",
-    desc: "Cek pemahaman dengan menjelaskan ulang isi bab, lalu dapatkan masukan dari AI.",
-    keywords: "jelaskan balik feynman pemahaman nilai tulis ulang",
-    body: `Di akhir setiap bab ada bagian **Jelaskan dengan kata-katamu**. Metode ini (Teknik Feynman) salah satu cara paling ampuh untuk tahu apakah kamu benar-benar paham.
-
-## Caranya
-1. Tutup catatannya, lalu tulis isi bab dengan bahasamu sendiri, seolah menjelaskan ke teman. Minimal 15 kata.
-2. Kirim. AI membandingkannya dengan catatan bab.
-3. Kamu mendapat **nilai 0–100** dan masukan: yang **sudah tepat**, yang **terlewat**, dan yang **perlu diluruskan**, plus satu pertanyaan lanjutan.
-
-Nilai 60 ke atas memberi XP (sekali per bab). Bagian yang perlu diluruskan bisa langsung ditanyakan lewat tombol **Masih bingung? Tanya AI**.
-
-> Tidak perlu sempurna. Bagian yang terlewat justru menunjukkan apa yang perlu kamu baca ulang.`,
   },
   {
     slug: "cari-konsep",
@@ -511,14 +486,13 @@ Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut di
 | Materi baru selesai diproses | 10 |
 | Prediksi soal ujian selesai dibuat | 10 |
 | Selesai membaca satu bab | 2 |
-| Jelaskan dengan kata-katamu, nilai ≥ 60 | 3 |
 | Menjawab Latihan Soal Ujian, nilai ≥ 60 | 5 |
 | Tiap jawaban kuis yang benar | 5 |
 | Mengulang satu flashcard yang jatuh tempo | 1 |
 
 ## Supaya adil
 - XP materi dan prediksi maksimal untuk **5 dokumen per hari**.
-- Bab, Jelaskan, dan tiap soal ujian hanya memberi XP **sekali**. Bab harus berisi minimal 50 kata.
+- Bab dan tiap soal ujian hanya memberi XP **sekali**. Bab harus berisi minimal 50 kata.
 - Kuis yang diulang hanya memberi XP untuk **kenaikan** di atas nilai terbaikmu sebelumnya.
 - Flashcard yang belum jatuh tempo tidak memberi XP.
 
@@ -608,7 +582,7 @@ Bila masih bisa masuk, ganti kata sandi di [Profil](/profil). Akun yang masuk le
 
 Perubahan preferensi berlaku untuk hasil AI berikutnya. Catatan yang sudah ada tidak berubah, kecuali kamu memakai **Buat ulang semua catatan dengan AI** (ikon ubah di samping judul materi). Editan dan progres baca materi itu akan diganti.
 
-> Profil juga menampilkan **Statistik Belajar**: streak, XP, peringkat, hari aktif, materi, kuis, kartu dikuasai, dan bab yang sudah kamu jelaskan.`,
+> Profil juga menampilkan **Statistik Belajar**: streak, XP, peringkat, hari aktif, materi, kuis, dan kartu dikuasai.`,
   },
   {
     slug: "tampilan",

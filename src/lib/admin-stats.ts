@@ -85,7 +85,8 @@ const EVENT_LABEL: Record<string, string> = {
   "buat-kuis": "Membuat kuis",
   "ulang-kartu": "Mengulang flashcard",
   "jawab-soal": "Menjawab soal ujian",
-  jelaskan: "Menjelaskan dengan kata sendiri",
+  // "Jelaskan dengan kata-katamu" sudah dihapus (2026-10-12); label tetap supaya kejadian lama terbaca
+  jelaskan: "Menjelaskan dengan kata sendiri (lama)",
   mindmap: "Membuat mind map",
   "pahami-istilah": "Memahami istilah",
   chat: "Bertanya ke Chat AI",
@@ -119,7 +120,7 @@ export const eventLabel = (name: string) =>
 
 /** Kelompok kejadian untuk filter umpan aktivitas. */
 export const EVENT_GROUPS = {
-  belajar: { label: "Belajar", names: ["bab-selesai", "kuis-selesai", "ulang-kartu", "jawab-soal", "jelaskan", "pahami-istilah", "unggah"] },
+  belajar: { label: "Belajar", names: ["bab-selesai", "kuis-selesai", "ulang-kartu", "jawab-soal", "pahami-istilah", "unggah"] },
   ai: { label: "Pakai AI", names: ["chat", "buat-kuis", "mindmap", "ringkasan-kilat", "ubah-seleksi", "revisi-bab", "buat-soal"] },
   buka: { label: "Membuka halaman", names: [] as string[] },
   kunjungan: { label: "Kunjungan", names: ["kunjungan"] },
@@ -132,7 +133,6 @@ export const AI_EVENTS: [string, string][] = [
   ["chat", "Chat AI"],
   ["buat-kuis", "Membuat kuis"],
   ["jawab-soal", "Menilai jawaban soal ujian"],
-  ["jelaskan", "Menilai \"Jelaskan dengan kata-katamu\""],
   ["mindmap", "Membuat mind map bab"],
   ["pahami-istilah", "Pahami istilah lebih dalam"],
   ["ringkasan-kilat", "Ringkasan Kilat"],

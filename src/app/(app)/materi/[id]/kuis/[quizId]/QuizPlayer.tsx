@@ -480,7 +480,7 @@ export function QuizPlayer({
             key={i}
             className={cn(
               "h-1.5 flex-1 rounded-full transition-colors",
-              checked[i] ? (isRight(questions[i], answers[i]) ? "bg-success" : "bg-danger") : n === pos ? "bg-primary" : "bg-raised",
+              checked[i] ? (isRight(questions[i], answers[i]) ? "bg-success" : "bg-danger") : n === pos ? "bg-muted/30" : "bg-raised",
             )}
           />
         ))}

@@ -27,7 +27,7 @@ Mimics pelajarin.ai.
 
 ## Editing the chapter list (2026-09-27, like pelajarin.ai)
 - The "Ubah" button in the header of the chapter list (`ChapterList.tsx`) → every row gets a ⋯ drag handle (mouse & touch via pointer events; ↑/↓ on keyboard), the title can be typed directly, a delete icon (with confirmation), "+ Tambah bab" (empty chapter at the end), "✓ Selesai".
-- Each change is saved immediately, in order, to `PUT /api/materials/[id]/chapters` (`{ chapters: [{ from, title }] }`). That also moves chapter-numbered data (`readChapters`, `explainedChapters`, `share.chapters`, model `MindMap`) and replaces the old title in `Flashcard.topic` and `predictions.chapter`.
+- Each change is saved immediately, in order, to `PUT /api/materials/[id]/chapters` (`{ chapters: [{ from, title }] }`). That also moves chapter-numbered data (`readChapters`, `share.chapters`, model `MindMap`) and replaces the old title in `Flashcard.topic` and `predictions.chapter`.
 
 ## Sharing notes (2026-09-27)
 - A share icon next to edit/delete in the material title → `ShareDialog.tsx` ("Bagikan Catatan": tick Catatan / each chapter / Flashcards; the link icon = copy that part's link and share it at the same time; "N kali dilihat"; "Bagikan tautan" uses `navigator.share` on phones).
@@ -52,9 +52,8 @@ Mimics pelajarin.ai.
 - The AI answer avatar in all chats = the **mascot face without the hat** (`MascotFace`: orange circle, sparkling eyes, blushing cheeks, smiling mouth; so studying feels relaxed, not tense). The newest answer appears bouncing, blinking, sometimes tilting its head; while the AI thinks its eyes look up; while it writes, its mouth "talks".
 - **Rejected** (2026-09-28): the whole mascot head ("same as the logo, not creative") and the eyes alone ("weird"), also in the Tanya AI panel of the chapter page.
 
-## "Jelaskan dengan kata-katamu" (end of every chapter page, `ExplainBack.tsx`; Feynman / self-explanation)
-- The student writes an explanation (min. 15 words) → `POST /api/materials/[id]/chapters/[n]/explain` → `explainFeedback` in `study.ts` (DeepSeek `think`, the chapter notes as reference) → score 0–100 + "Sudah tepat / Yang terlewat / Perlu diluruskan" + a follow-up question.
-- A score ≥ 60 gives `XP.explain` once per chapter (`Material.explainedChapters`). There is a link "Lihat gambaran besarnya" to that chapter's Mind Map.
+## "Jelaskan dengan kata-katamu" (REMOVED 2026-10-12, owner: "terlalu generik")
+- The Feynman card at the end of every chapter (`ExplainBack.tsx`), its API (`POST .../chapters/[n]/explain`), `explainFeedback` in `study.ts`, `XP.explain`, and `Material.explainedChapters` are gone. Backup: `backup/jelaskan-kata-sendiri/`. Old `explainedChapters` data and `jelaskan` events stay in the DB (admin label ends with "(lama)"). Do not bring it back.
 
 ## Notion-style selection menu in chapter notes (`SelectionMenu.tsx`, TipTap BubbleMenu from `@tiptap/react/menus`)
 Added 2026-09-27; extended 2026-09-28 because the owner wanted an editor "like Notion, all in one".
@@ -76,6 +75,6 @@ Steps: choose a source → **Pilih Materi** → **Atur Catatan** → **Memproses
   - **YouTube:** paste a link (watch/youtu.be/shorts/live; `youtubeId` in `src/lib/youtube.ts`; thumbnail + **video title** preview — `GET /api/youtube/preview` fetches YouTube's public oEmbed, no API key; falls back to the label "Video YouTube" while loading or if the video is private/deleted, 2026-10-08 owner request "harusnya video youtube ganti dengan judul") → the server fetches the video's **subtitle transcript** through `youtubeTranscript` in `src/lib/youtube-transcript.ts` (uploader-made id/en subtitles preferred, then auto subtitles; no API key: InnerTube ANDROID client like youtube-transcript-api; it can break if YouTube changes). Form field `youtube` in `POST /api/materials`; video info in `Material.youtube` (`videoId`, `title`, `channel`, `seconds`, `lang`, `auto`); transcript in `Material.text`. A video without subtitles is rejected with a suggestion to use Tempel Teks; on failure the popup returns to the link field.
   - Audio-recording upload is no longer in the popup, but its server support (`transcribe()` Groq Whisper in `extractText`, `MAX_AUDIO_MB`) is intentionally kept.
 - **Pilih Materi:** drag/click, max `MAX_UPLOAD_FILES` = 5 files × 100 MB, merged into **one** material (`Material.files`).
-- **Atur Catatan:** course is **required** (`CourseSelect required size="lg"`), mode Kilat/Standar/Lengkap, writing style, language. Initial choices come from the onboarding profile via `defaultNoteSettings` + `/api/materials/options`. Stored in `Material.noteSettings`; prompts in `src/lib/note-settings.ts`.
+- **Atur Catatan:** course is **required** (`CourseSelect required size="lg"`), mode Kilat/Standar/Lengkap. Writing style & language dropdowns were **removed from the UI (owner: useless, 2026-10-15)** — the client still sends profile defaults (`tone`, `language`) from `/api/materials/options`, and the API still accepts them. Stored in `Material.noteSettings`; prompts in `src/lib/note-settings.ts`.
 - **Memproses Catatan:** upload progress via `upload()` XHR in `src/lib/fetcher.ts`.
 - The material title is made by AI from its content (`processMaterial(id, { autoTitle: true })`). The Dokumen page shows each file (`?f=n`, `/api/files/[id]?f=n`).

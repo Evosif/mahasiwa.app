@@ -19,7 +19,6 @@ const FEATURES: { label: string; open?: string; use?: string; useLabel?: string 
   { label: "Kuis", open: "buka:kuis", use: "kuis-selesai", useLabel: "dikerjakan" },
   { label: "Flashcards", open: "buka:flashcard", use: "ulang-kartu", useLabel: "kartu diulang" },
   { label: "Latihan Soal Ujian", open: "buka:prediksi", use: "jawab-soal", useLabel: "jawaban dinilai" },
-  { label: "Jelaskan dengan kata-katamu", use: "jelaskan", useLabel: "penjelasan dinilai" },
   { label: "Mind Map", open: "buka:mindmap", use: "mindmap", useLabel: "peta dibuat" },
   { label: "Istilah", open: "buka:istilah", use: "pahami-istilah", useLabel: "dipahami lebih dalam" },
   { label: "Chat", open: "buka:chat", use: "chat", useLabel: "pesan" },

@@ -41,7 +41,6 @@ const MaterialSchema = new Schema(
     readChapters: [Number], // nomor bab (mulai 0) yang sudah ditandai selesai dibaca
     // Ringkasan Kilat (lembar ringkas sebelum ujian); `hash` = sidik jari ringkasan saat dibuat
     cheatSheet: { hash: String, md: String, at: Date },
-    explainedChapters: [Number], // bab yang sudah dijelaskan dengan kata sendiri (nilai ≥ 60, dapat XP sekali)
     progress: String, // tahap proses AI yang sedang berjalan (ditampilkan di StatusPoller)
     // Tautan publik "Bagikan" (/b/[token]): bab (nomor mulai 0) & flashcard yang boleh dilihat tanpa akun
     share: { token: String, chapters: [Number], flashcards: Boolean, views: Number },

@@ -22,12 +22,12 @@ export const PUT = withAuth<{ id: string }>(async (req, session, { id }) => {
   if (!list?.length) return jsonError("Minimal harus ada satu bab");
   if (list.length > MAX_CHAPTERS) return jsonError(`Maksimal ${MAX_CHAPTERS} bab`);
 
-  // Lewat driver: field `share`/`explainedChapters` bisa belum dikenal schema server dev yang lama
+  // Lewat driver: field `share` bisa belum dikenal schema server dev yang lama
   const _id = new Types.ObjectId(id);
   const userId = new Types.ObjectId(session.userId);
   const raw = await Material.collection.findOne(
     { _id, userId, status: "ready" },
-    { projection: { summary: 1, readChapters: 1, explainedChapters: 1, share: 1, predictions: 1 } },
+    { projection: { summary: 1, readChapters: 1, share: 1, predictions: 1 } },
   );
   if (!raw) return jsonError("Materi tidak ditemukan", 404);
   const { intro, chapters } = splitChapters(raw.summary ?? "");
@@ -54,7 +54,6 @@ export const PUT = withAuth<{ id: string }>(async (req, session, { id }) => {
   const $set: Record<string, unknown> = {
     summary: joinChapters(intro, next),
     readChapters: remap(raw.readChapters),
-    explainedChapters: remap(raw.explainedChapters),
     updatedAt: new Date(),
   };
   if (raw.share?.token) {

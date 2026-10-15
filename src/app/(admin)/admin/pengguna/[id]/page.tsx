@@ -137,14 +137,13 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
 async function Overview({ user, active }: { user: UserDoc; active: string[] }) {
   const uid = user._id;
   const [materials, quizAgg, cards, mastered, xp30, events, chat, visits, engagement] = await Promise.all([
-    Material.aggregate<{ n: number; read: number; explained: number }>([
+    Material.aggregate<{ n: number; read: number }>([
       { $match: { userId: uid } },
       {
         $group: {
           _id: null,
           n: { $sum: 1 },
           read: { $sum: { $size: { $ifNull: ["$readChapters", []] } } },
-          explained: { $sum: { $size: { $ifNull: ["$explainedChapters", []] } } },
         },
       },
     ]),
@@ -198,7 +197,6 @@ async function Overview({ user, active }: { user: UserDoc; active: string[] }) {
         <Kpi label="Kuis dikerjakan" value={quiz?.n ?? 0} sub={quiz?.avg != null ? `rata-rata nilai ${Math.round(quiz.avg * 100)}` : "belum ada"} />
         <Kpi label="Kartu dikuasai" value={mastered} sub={`dari ${formatNumber(cards)} flashcard`} />
         <Kpi label="Pesan Chat AI" value={chats?.messages ?? 0} sub={`${formatNumber(chats?.threads ?? 0)} percakapan`} />
-        <Kpi label="Bab dijelaskan" value={mat?.explained ?? 0} sub="dengan kata-katanya sendiri (nilai ≥ 60)" />
       </KpiRow>
 
       <KpiRow>

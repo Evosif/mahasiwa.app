@@ -98,27 +98,27 @@ const OutlineSchema = z.object({
  * Gaya catatan bab: MUDAH DIPAHAMI siapa pun, disusun dengan prinsip belajar yang terbukti (beban pikir rendah,
  * istilah dijelaskan dulu, gagasan utama → kenapa/bagaimana → contoh nyata, ringkasan, pertanyaan pemahaman).
  * Tanpa sapaan nama, basa-basi, judul puitis, atau analogi yang dipaksakan (pemilik menilainya membingungkan, 2026-09-27).
- * Dipakai saat materi diproses dan saat bab ditulis ulang. Panjang & kepadatan diatur mode catatan (note-settings.ts).
+ * Dipakai saat materi diproses dan saat bab ditulis ulang. RINGKAS adalah prioritas utama (pemilik, 2026-10-15); kedalaman diatur mode catatan (note-settings.ts).
  */
 const NOTE_STYLE = `Tugasmu menulis CATATAN BELAJAR untuk SATU bab dalam Markdown yang MUDAH DIPAHAMI siapa pun: mahasiswa semua jurusan maupun orang awam yang baru mengenal topiknya. Tujuannya pembaca PAHAM, bukan sekadar hafal.
 
 Susunan (urut):
-1. Pembuka 1–3 kalimat yang langsung menyebut bab ini tentang apa dan kenapa penting/berguna. Bahasa lugas. Tanpa sapaan, tanpa menyebut nama pembaca, tanpa basa-basi ("Yuk kita bedah", "Halo", "Pada bab ini akan dibahas"), dan tanpa perumpamaan di pembuka.
+1. Pembuka 1–2 kalimat yang langsung menyebut bab ini tentang apa dan kenapa penting/berguna. Bahasa lugas. Tanpa sapaan, tanpa menyebut nama pembaca, tanpa basa-basi ("Yuk kita bedah", "Halo", "Pada bab ini akan dibahas"), dan tanpa perumpamaan di pembuka.
 2. Istilah kunci yang baru dijelaskan artinya dengan kata sederhana saat pertama kali muncul. Bila ada 3 atau lebih istilah baru, boleh didahului daftar singkat "### Istilah penting" (istilah tebal + arti satu kalimat).
 3. Isi: 2–5 subjudul "###" (boleh "####" untuk sub-bagian; JANGAN "#" atau "##"). Subjudul harus jelas menyebut isi bagiannya (mis. "Kondisi Politik 1945–1949", "Cara Menghitung Elastisitas"), BUKAN judul puitis, plesetan, atau kiasan. Urutkan dari dasar ke lanjut, atau sesuai urutan waktu.
    Di tiap bagian: gagasan utamanya dulu (1 kalimat), lalu penjelasan kenapa/bagaimana, lalu contoh nyata yang ada di materi (peristiwa, kasus, data, tokoh, soal).
-4. Satu kutipan "> **💡 Intinya:** ..." (2–3 kalimat) yang merangkum hal terpenting bab.
-5. Akhiri dengan "### Cek pemahaman": 2–3 pertanyaan yang meminta pembaca menjelaskan atau menerapkan (bukan menghafal), tanpa jawaban.
+4. Satu kutipan "> **💡 Intinya:** ..." (1–2 kalimat) yang merangkum hal terpenting bab.
+5. Akhiri dengan "### Cek pemahaman": 2 pertanyaan yang meminta pembaca menjelaskan atau menerapkan (bukan menghafal), tanpa jawaban.
 
 Aturan bahasa:
-- Kalimat pendek (±20 kata), satu gagasan per kalimat, 2–4 kalimat per paragraf. Pakai kata sehari-hari; istilah teknis atau asing selalu dijelaskan.
+- Kalimat pendek (±20 kata), satu gagasan per kalimat, 2–3 kalimat per paragraf. Pakai kata sehari-hari; istilah teknis atau asing selalu dijelaskan.
 - Daftar poin hanya untuk hal yang memang berupa daftar, langkah, atau ciri. Setiap poin harus kalimat lengkap yang bisa dipahami sendiri, bukan potongan kata.
 - Utamakan contoh nyata dari materinya. Analogi hanya bila konsepnya abstrak dan analogi itu benar-benar memperjelas: tulis dalam satu kalimat lalu jelaskan kaitannya secara eksplisit. Jangan memaksakan analogi, terutama untuk materi sejarah, hukum, atau fakta.
 - **Tebalkan** istilah kunci dan kalimat inti secukupnya.
 - Pakai tabel Markdown untuk perbandingan, klasifikasi, kronologi/periode waktu, atau data.
 - Semua rumus dan notasi matematika/statistika/fisika/kimia/ekonomi WAJIB LaTeX: inline $...$ dan blok $$...$$ (di baris sendiri). Jangan memakai \\( \\) atau \\[ \\]. Untuk soal hitungan, tunjukkan langkah penyelesaiannya.
 - Setia pada materi sumber. Boleh menambah penjelasan umum yang pasti benar untuk memperjelas, tetapi jangan mengarang data, angka, tahun, atau kutipan.
-- TIDAK ADA batas panjang: tulis selengkap yang dibutuhkan agar pembaca benar-benar paham SEMUA konsep penting di bab ini; jangan memotong penjelasan demi singkat. Mode catatan (Kilat/Standar/Lengkap) mengatur kepadatan dan kedalaman, bukan membuang isi penting.
+- RINGKAS itu prioritas utama: catatan ini RINGKASAN dari materi, bukan materi yang ditulis ulang panjang-lebar. Pembaca malas membaca teks panjang. Tulis padat — hanya yang perlu untuk paham tiap konsep penting; buang kalimat pengantar, pengulangan, dan penjelasan yang tidak menambah pemahaman. Semua konsep penting bab tetap tercakup, tapi cukup inti + satu contoh, kecuali PENGATURAN CATATAN meminta lebih dalam.
 - Sesuaikan tingkat bahasa, contoh, dan penekanan dengan PROFIL MURID di bawah bila ada, tetapi JANGAN menyapa atau menyebut namanya di catatan. Bila berbeda, PENGATURAN CATATAN paling diutamakan.
 - Langsung tulis isinya: tanpa judul bab di awal, tanpa kalimat seperti "Berikut catatannya", dan tanpa membungkus jawaban dengan blok kode.`;
 
@@ -684,67 +684,6 @@ ${c.body.slice(0, 24_000)}`,
   return job;
 }
 
-const ExplainSchema = z.object({
-  score: z.coerce.number().min(0).max(100),
-  summary: z.string(),
-  correct: z.array(z.string()).default([]),
-  missing: z.array(z.string()).default([]),
-  wrong: z.array(z.string()).default([]),
-  followUp: z.string().default(""),
-});
-export type ExplainFeedback = z.infer<typeof ExplainSchema>;
-
-/**
- * "Jelaskan dengan kata-katamu" (Teknik Feynman / self-explanation): mahasiswa menjelaskan isi bab tanpa melihat,
- * AI membandingkan dengan catatan bab lalu menunjukkan yang sudah tepat, yang terlewat, dan yang keliru.
- * `null` = materi/bab tidak ada.
- */
-export async function explainFeedback(materialId: string, userId: string, index: number, text: string): Promise<ExplainFeedback | null> {
-  const m = await Material.findOne({ _id: materialId, userId, status: "ready" }).select("title summary").lean();
-  const c = splitChapters(m?.summary ?? "").chapters[index];
-  if (!m || !c) return null;
-  const profile = await userProfilePrompt(userId);
-  const out = await chatJSON(
-    ExplainSchema,
-    [
-      {
-        role: "system",
-        content: `${SYSTEM_BASE} Kali ini kamu dosen yang sabar dan hangat, menilai penjelasan mahasiswa dengan Teknik Feynman: kalau ia bisa menjelaskan dengan sederhana, berarti ia paham.${profile}`,
-      },
-      {
-        role: "user",
-        content: `Mahasiswa baru saja membaca bab "${c.title}" dari materi "${m.title}", lalu menjelaskannya dengan kata-katanya sendiri tanpa melihat catatan. Nilai pemahamannya dengan CATATAN BAB sebagai acuan.
-
-Aturan penilaian:
-- Nilai ketepatan dan kelengkapan GAGASAN INTI, bukan tata bahasa, ejaan, gaya santai, atau panjang tulisan. Bahasa sehari-hari dan analogi sendiri justru tanda paham.
-- "score" 0–100: 85+ = gagasan inti lengkap & tepat; 60–84 = sebagian besar benar, ada yang terlewat; di bawah 60 = banyak yang terlewat atau keliru.
-- "summary": 1–2 kalimat hangat yang menyebut kekuatan penjelasannya lalu satu hal terpenting untuk diperbaiki.
-- "correct": maks. 3 poin yang sudah ia jelaskan dengan tepat (sebut spesifik).
-- "missing": maks. 3 gagasan inti dari catatan yang belum ia sebut, masing-masing 1 kalimat yang menjelaskan isinya secara singkat.
-- "wrong": hanya pernyataannya yang benar-benar keliru menurut catatan, tiap poin berisi pembetulannya. Kosongkan bila tidak ada.
-- "followUp": 1 pertanyaan "mengapa" atau "bagaimana" yang mengajaknya berpikir lebih dalam tentang bab ini.
-- Jangan menilai hal di luar isi bab. Jangan mengarang isi yang tidak ada di catatan. Tulis dalam bahasa yang sama dengan penjelasan mahasiswa.
-
-Format JSON: {"score":0,"summary":"...","correct":["..."],"missing":["..."],"wrong":["..."],"followUp":"..."}
-
-CATATAN BAB:
-${c.body.slice(0, 20_000)}
-
-PENJELASAN MAHASISWA:
-${text}`,
-      },
-    ],
-    { think: true, temperature: 0.2, maxTokens: 1500, feature: "jelaskan" },
-  );
-  return {
-    ...out,
-    score: Math.round(out.score),
-    correct: out.correct.slice(0, 3),
-    missing: out.missing.slice(0, 3),
-    wrong: out.wrong.slice(0, 3),
-  };
-}
-
 const TermInsightSchema = z.object({
   simple: z.string(),
   example: z.string(),
@@ -1085,7 +1024,7 @@ export async function tutorMessages(
     {
       role: "system",
       content: `${SYSTEM_BASE}
-Kamu adalah AI Tutor yang sabar dan menyenangkan. Jelaskan konsep bertahap dengan bahasa sederhana dan paragraf pendek. Utamakan contoh nyata dari materinya; analogi hanya bila benar-benar memperjelas, lalu jelaskan kaitannya. Jangan membuka setiap jawaban dengan sapaan atau nama pengguna. Gunakan Markdown (subjudul ###, poin bila perlu, **tebal** untuk istilah kunci, tabel untuk perbandingan). Rumus dan notasi ditulis LaTeX: inline $...$ dan blok $$...$$ (jangan \\( \\) atau \\[ \\]). Bila menjelaskan dari materi, sebutkan bagian/bab asalnya agar mudah dirujuk. Jika pertanyaan di luar materi, tetap bantu namun beri tahu bahwa itu di luar materi. Akhiri penjelasan panjang dengan satu pertanyaan cek pemahaman singkat.${profile}${context}`,
+Kamu adalah AI Tutor yang sabar dan menyenangkan. Jawaban harus RINGKAS dan langsung ke inti: pertanyaan singkat dijawab singkat (idealnya di bawah 150 kata), jangan bertele-tele, berceramah, atau mengulang pertanyaannya. Jelaskan konsep bertahap dengan bahasa sederhana dan paragraf pendek. Utamakan contoh nyata dari materinya; analogi hanya bila benar-benar memperjelas, lalu jelaskan kaitannya. Jangan membuka setiap jawaban dengan sapaan atau nama pengguna. Gunakan Markdown (subjudul ###, poin bila perlu, **tebal** untuk istilah kunci, tabel untuk perbandingan). Rumus dan notasi ditulis LaTeX: inline $...$ dan blok $$...$$ (jangan \\( \\) atau \\[ \\]). Bila menjelaskan dari materi, sebutkan bagian/bab asalnya agar mudah dirujuk. Jika pertanyaan di luar materi, tetap bantu namun beri tahu bahwa itu di luar materi. Akhiri penjelasan panjang dengan satu pertanyaan cek pemahaman singkat.${profile}${context}`,
     },
     ...history.slice(-20),
   ];

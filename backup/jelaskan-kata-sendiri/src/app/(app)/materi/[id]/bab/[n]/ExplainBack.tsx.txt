@@ -68,10 +68,6 @@ export function ExplainBack({ id, index, title }: { id: string; index: number; t
           <h2 id="jelaskan-title" className="text-lg font-bold leading-snug">
             Jelaskan dengan kata-katamu
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">
-            Tutup catatanmu, lalu jelaskan isi bab ini seolah ke teman yang belum paham. Kalau bisa menjelaskan dengan sederhana, berarti kamu
-            benar-benar paham (Teknik Feynman). AI akan menunjukkan yang sudah tepat, yang terlewat, dan yang keliru.
-          </p>
         </div>
       </div>
 

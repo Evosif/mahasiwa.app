@@ -58,7 +58,7 @@ The twelve rules that matter most:
 - **Goal:** help every student *understand* their material, with UI/UX that feels good on every device.
 - **Differentiators vs. the reference app pelajarin.ai:** (1) *understanding, not memorizing*; (2) *ready for Indonesian campus midterms/finals (UTS/UAS)*.
 - **Core learning loop** — every feature must ease one of these steps:
-  `Upload material → read chapters → understand (Explain-in-your-own-words, Terms, Mind Map, Chat) → practice (Quiz / Exam Questions / Quick Summary) → repeat (Flashcards)`.
+  `Upload material → read chapters → understand (Terms, Mind Map, Chat) → practice (Quiz / Exam Questions / Quick Summary) → repeat (Flashcards)`.
   XP, streak, and leaderboard are supporting actors only.
 - **Exam menu (`/ujian`) = exam-question prediction**, like pelajarin.ai: the user uploads old exam papers (several files/photos or text); the AI analyses the question patterns and produces predicted questions + answer keys (model `ExamPrediction`, `processExamPrediction` in `src/lib/study.ts`, API `/api/exam-predictions`). The "Buat Prediksi Soal Baru" popup (`ujian/NewPrediction.tsx`, 2026-09-28) is deliberately minimal: collection title*, course*, exam type (Latihan/Kuis/UTS/UAS → goes into `notes` for the prompt), file upload. Question count, supporting material, syllabus (kisi-kisi) and the paste-text tab were **removed from the UI** (the server still accepts them; count = 10; supporting material = newest material in the same course). Quizzes live in each material's own tab.
 
@@ -145,7 +145,7 @@ Key conventions:
 | **Flashcards**, **Jatuh tempo** | SM-2 cards; "due" cards |
 | **Ringkasan Kilat** | "quick summary" / cheat sheet per material |
 | **Istilah** | terms glossary with "Pahami lebih dalam" (understand deeper) |
-| **Jelaskan dengan kata-katamu** | "explain in your own words" (Feynman technique), AI-graded |
+| **Jelaskan dengan kata-katamu** | REMOVED 2026-10-12 (Feynman explain card); see §7 |
 | **Kenalan** | onboarding ("getting to know you") |
 | **Kilat / Standar / Lengkap** | note modes: quick / standard / complete |
 | **Dokumen** | preview of the original uploaded file |
@@ -159,7 +159,7 @@ Key conventions:
 
 ## 6. Product principles & direction
 
-**Pedagogy.** The owner gave freedom to change methods to make learning easier (2026-09-27). Build research-based features that keep students **active** (not just reading), with **understanding as the main goal**. The owner rejected anything that feels like "forced memorization": prioritize meaning, context, examples, and self-explanation; retrieval practice is a supplement and must **not** be framed as memorizing. Methods in use: retrieval practice (quiz, flashcards, exam questions), spaced repetition (SM-2), explaining in your own words (Feynman), big picture first then details, small but daily. Stay concise; do not add confusing steps.
+**Pedagogy.** The owner gave freedom to change methods to make learning easier (2026-09-27). Build research-based features that keep students **active** (not just reading), with **understanding as the main goal**. The owner rejected anything that feels like "forced memorization": prioritize meaning, context, examples, and self-explanation; retrieval practice is a supplement and must **not** be framed as memorizing. Methods in use: retrieval practice (quiz, flashcards, exam questions), spaced repetition (SM-2), big picture first then details, small but daily. Stay concise; do not add confusing steps.
 
 **Personalization (all majors).** Onboarding answers are the AI's main "reference" for personalizing every AI feature, like a teacher/psychologist who knows the student:
 - Collected: level (jenjang), semester (only D3/S1/S2), study program (free text, optional, `cleanProgram`), field, goal, campus exam format, what hinders studying, interests outside class (for *occasional* examples, never in questions), study time, explanation style, language style. The last three multiple-choice questions may be skipped. Shown and editable in Profil; aggregate in `/admin/demografi`.
@@ -189,6 +189,7 @@ Removed features — do not re-add in any form unless the owner asks. Old DB dat
 | **Dengarkan** (read chapter notes aloud) | 2026-09-28 | owner request | — |
 | **Rencana Belajar Hari Ini / "Langkah berikutnya"** (`todayPlan`, daily task row on Dashboard) | 2026-09-29 | owner: "not useful". Do not re-add as a card/task list in any form; "Kartu Jatuh Tempo" on Dashboard already shows where to start | `backup/rencana-hari-ini/` |
 | **Simulasi Ujian** (timed practice exam per course: MCQ + essay, "Ragu-ragu", letter-grade estimate) | 2026-09-29 | built and removed the same day, owner: "useless". Old collection `simulations` stays (account deletion still cleans it); old event labels end with "(lama)" | `backup/simulasi-ujian/` |
+| **"Jelaskan dengan kata-katamu"** (Feynman explain card at the end of each chapter: `ExplainBack.tsx`, `POST /api/materials/[id]/chapters/[n]/explain`, `explainFeedback` in `study.ts`, `XP.explain`, `Material.explainedChapters`, event `jelaskan`) | 2026-10-12 | owner: the description was "too generic". Old `explainedChapters` data and `jelaskan` events stay in the DB; admin label ends with "(lama)" | `backup/jelaskan-kata-sendiri/` |
 | **"Mulai"/"Lanjut" badge, "x/n selesai" counter, and green "Sudah dibaca" check** in the chapter list of `/materi/[id]` | 2026-10-08 | owner request: the badge looked buggy (a chapter only counts as read after its end is visible ≈ 4 s, so "Mulai" could stay after moving on) and reading progress "isn't relevant for a learning platform". `readChapters` tracking stays (XP/streak, Profil stats, quiz chapter list); cards show only number, title, chevron, "Kosong" | — |
 | AI "Tulis ulang bab" (rewrite chapter) button in the editor toolbar | 2026-09-27 | owner request. The endpoint stays: "Revise with AI" (`ReviseChapter.tsx`) and the report-and-fix flow at the end of the notes still use it | — |
 | Mind Map "Latihan" (guess node content) and "Hafalan" (memorize) mode for Terms | 2026-09-27 | overlaps Flashcards/Quiz; "too forced memorization" | — |
@@ -213,7 +214,7 @@ Rejected design directions (do not propose again):
 
 | Provider | Used for | Notes |
 | --- | --- | --- |
-| **DeepSeek via Nous Portal** (default + fallback) | tutor/chat (+ chat titles), grading (exam predictions and "Jelaskan dengan kata-katamu"), "Pahami lebih dalam" term insight, sample answers, **exam predictions from old exams** (`/ujian`), flashcard generation, selection edits ("Ubah dengan AI") | `AI_MODEL` = `deepseek/deepseek-v4.1-flash`; fallback `AI_FALLBACK_MODEL` = `deepseek-v4-flash`. **Never use a "pro" model — too expensive.** `think: true` turns reasoning on for answers that must be right (quiz keys, tutor, grading, exam predictions) |
+| **DeepSeek via Nous Portal** (default + fallback) | tutor/chat (+ chat titles), grading (exam predictions), "Pahami lebih dalam" term insight, sample answers, **exam predictions from old exams** (`/ujian`), flashcard generation, selection edits ("Ubah dengan AI") | `AI_MODEL` = `deepseek/deepseek-v4.1-flash`; fallback `AI_FALLBACK_MODEL` = `deepseek-v4-flash`. **Never use a "pro" model — too expensive.** `think: true` turns reasoning on for answers that must be right (quiz keys, tutor, grading, exam predictions) |
 | **Groq** (`fast: true`) | everything that must be fast: **processing material** (chapter outline, per-chapter notes via `writeChapter` — also used by `rewriteChapter`, summaries of very long material), **quizzes**, **per-material exam-style predictions**, **chapter mind maps**, **Ringkasan Kilat** | `openai/gpt-oss-120b`, **always** `reasoning_effort: "medium"` (owner judged results without reasoning as bad). If Groq fails or is rate-limited, DeepSeek takes over automatically |
 | **Mistral OCR** (`src/lib/extract.ts`) | PDF/DOCX/PPTX/images → Markdown (incl. scans and handwriting in photos) | falls back to local parsers on failure |
 | **Groq Whisper** | audio transcription | legacy: server support kept, no UI to upload audio |
@@ -230,7 +231,7 @@ Because chapter notes now go through Groq, watch their quality through reports i
 ### Chapter notes (`processMaterial` → `writeChapter` in `src/lib/study.ts`)
 - Pipeline: AI builds a chapter outline (as many chapters as the material needs, **max 20**), then writes each chapter's notes separately (3 at a time; progress shown by `StatusPoller`). Title is AI-generated from the content (`autoTitle`).
 - **Style = understandable to anyone** (`NOTE_STYLE`; changed 2026-09-27 because earlier notes confused readers: name greetings in every chapter, forced analogies like "think of starting a business", poetic subheadings). Plain opening of 1–3 sentences (what the chapter is about and why it matters; no greeting, no name, no filler); new terms explained first (optional `### Istilah penting`); descriptive `###` subheadings; each section = main idea → why/how → concrete example from the material; short sentences; bullets are full sentences; analogy only when it truly helps; tables for comparisons/chronology; LaTeX `$…$` / `$$…$$` for formulas; "💡 Intinya"; `### Cek pemahaman` (explain/apply, never memorize).
-- **Length is not capped.** The AI writes as completely as needed; the mode (Kilat / Standar / Lengkap, `MODE_RULES` in `note-settings.ts`, `LENGTH_RULES`) controls density and depth, **not** dropping important content.
+- **Brevity is the priority (2026-10-15):** the owner judged long notes "useless — nobody reads them"; notes are a SUMMARY, not a rewrite. `NOTE_STYLE` says RINGKAS first: every important concept still covered, but core + one example only. Tutor chat answers must also be concise (< 150 words for short questions). The mode (Kilat / Standar / Lengkap, `MODE_RULES` in `note-settings.ts`) controls depth within that brevity constraint.
 - The user's **name may appear only in conversation** (chat/tutor), never in notes, questions, or documents (`preferencesPrompt`).
 - Old materials can be refreshed with "Buat ulang semua catatan" (Ubah dialog).
 - Math renders with KaTeX (`remark-math` + `rehype-katex` in `Markdown`; `@tiptap/extension-mathematics` in the editor).
@@ -355,7 +356,7 @@ Per-feature detail lives in `.claude/rules/` (moved out of this file on 2026-09-
 | `pusat-bantuan.md` | `/bantuan` (deliberately plain, like docs) |
 | `landing.md` | `/`: section order, app-screenshot mockups, JSON-LD, light-only lock |
 | `onboarding.md` | `/onboarding` without an account, guest draft, guest analytics |
-| `materi-catatan.md` | material page, chapter list, sharing, chapter editor, Chat, Explain-in-your-own-words, selection menu & "/", "Materi Baru" popup, YouTube |
+| `materi-catatan.md` | material page, chapter list, sharing, chapter editor, Chat, selection menu & "/", "Materi Baru" popup, YouTube |
 | `materi-latihan.md` | Flashcards, Quiz, per-material exam practice, Quick Summary, honest XP, SRS |
 | `materi-paham.md` | Dokumen viewer, Mind Map, Istilah |
 | `admin.md` | `/admin` dashboard pages, active-time tracking, account moderation |

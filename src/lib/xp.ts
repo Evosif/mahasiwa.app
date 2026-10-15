@@ -11,7 +11,6 @@ export const XP = {
   quizPerCorrect: 5,
   flashcardReview: 1,
   chapter: 2, // selesai membaca satu bab (sekali per bab)
-  explain: 3, // "Jelaskan dengan kata-katamu" dengan nilai ≥ 60 (sekali per bab)
   essay: 5, // menjawab prediksi soal dengan nilai ≥ 60 (sekali per soal)
 } as const;
 
@@ -36,7 +35,7 @@ export async function awardXpOnce(collection: Collection, docId: unknown, userId
 
 /**
  * Tambah XP, perbarui streak harian, dan catat aktivitas hari ini. Satu update atomik (pipeline, lewat driver) supaya
- * dua pemberian XP yang bersamaan (mis. bab selesai + "Jelaskan" dinilai) tidak saling menimpa.
+ * dua pemberian XP yang bersamaan (mis. bab selesai + soal ujian dinilai) tidak saling menimpa.
  */
 export async function awardXp(userId: string, amount: number) {
   const today = todayWIB();

@@ -42,7 +42,7 @@ describe("deret & hitungan", () => {
 describe("eventLabel", () => {
   it("kejadian terkenal punya kalimat", () => {
     expect(eventLabel("kuis-selesai")).toBe("Menyelesaikan kuis");
-    expect(eventLabel("jelaskan")).toBe("Menjelaskan dengan kata sendiri");
+    expect(eventLabel("jelaskan")).toBe("Menjelaskan dengan kata sendiri (lama)");
     expect(eventLabel("kunjungan")).toBe("Membuka aplikasi");
   });
 

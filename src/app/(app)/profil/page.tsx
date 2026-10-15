@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, CalendarCheck, Flame, GraduationCap, Layers, Lightbulb, Mail, Pencil, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarCheck, Flame, GraduationCap, Layers, Mail, Pencil, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { bestStreak, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { MASTERED_DAYS, STUDY_CARDS } from "@/lib/flashcards";
@@ -59,7 +59,7 @@ function Stat({ icon: Icon, tone, label, value, unit, sub, href }: StatProps) {
 export default async function ProfilPage() {
   const user = await requireUser();
   const [materials, quizAgg, cards, mastered, acts, board] = await Promise.all([
-    Material.find({ userId: user._id }).select("readChapters explainedChapters").lean(),
+    Material.find({ userId: user._id }).select("readChapters").lean(),
     QuizAttempt.aggregate<{ n: number; avg: number | null }>([
       { $match: { userId: user._id } },
       { $group: { _id: null, n: { $sum: 1 }, avg: { $avg: { $cond: [{ $gt: ["$total", 0] }, { $divide: ["$score", "$total"] }, null] } } } },
@@ -80,7 +80,6 @@ export default async function ProfilPage() {
   const weekStart = todayWIB(6);
   const weekXp = acts.reduce((sum, a) => sum + (a.date >= weekStart ? a.xp : 0), 0);
   const chaptersRead = materials.reduce((sum, m) => sum + (m.readChapters?.length ?? 0), 0);
-  const explained = materials.reduce((sum, m) => sum + (m.explainedChapters?.length ?? 0), 0);
   const quiz = quizAgg[0];
 
   const stats: StatProps[] = [
@@ -91,13 +90,6 @@ export default async function ProfilPage() {
     { icon: BookOpen, tone: "primary", label: "Materi", value: materials.length, sub: `${formatNumber(chaptersRead)} bab selesai dibaca` },
     { icon: Target, tone: "info", label: "Kuis dikerjakan", value: quiz?.n ?? 0, sub: quiz?.avg != null ? `Rata-rata nilai ${Math.round(quiz.avg * 100)}` : "Belum ada kuis" },
     { icon: Layers, tone: "success", label: "Kartu dikuasai", value: mastered, sub: `dari ${formatNumber(cards)} flashcard` },
-    {
-      icon: Lightbulb,
-      tone: "accent",
-      label: "Bab dijelaskan",
-      value: explained,
-      sub: explained ? "dengan kata-katamu sendiri" : "Coba di akhir tiap bab",
-    },
   ];
 
   const prefs = [

@@ -9,7 +9,6 @@ import { BackToMaterial } from "../../SectionHeader";
 import { ChapterEditor } from "./ChapterEditor";
 import { ChapterChat } from "./ChapterChat";
 import { ReadTracker } from "./ReadTracker";
-import { ExplainBack } from "./ExplainBack";
 import { ChapterReport } from "./ChapterReport";
 import { ChatThread } from "@/models/ChatThread";
 
@@ -64,7 +63,6 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
         prevHref={prev?.href ?? null}
         nextHref={next?.href ?? null}
       />
-      <ExplainBack key={`explain-${id}-${index}`} id={id} index={index} title={chapter.title} />
 
       <nav aria-label="Pindah bab" className="no-print mt-12 grid gap-3 border-t-2 border-line pt-6 sm:grid-cols-2">
         {prev ? (

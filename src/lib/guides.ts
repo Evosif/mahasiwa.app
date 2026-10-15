@@ -35,7 +35,7 @@ export const GUIDES: Guide[] = [
     nav: "Cara belajar",
     keywords: "cara belajar efektif cara belajar ujian uts uas kuliah tips belajar mahasiswa",
     updated: "2026-10-10",
-    help: ["kuis", "flashcards", "jelaskan-dengan-kata-sendiri"],
+    help: ["kuis", "flashcards"],
     body: `Ujian tinggal dua minggu lagi, dan baru kali ini kamu membuka catatannya? Tenang, kamu tidak sendirian. Tapi sebelum menumpuk semuanya ke satu malam belajar maraton, ada baiknya tahu dulu: hasil riset puluhan tahun di bidang psikologi belajar menunjukkan bahwa **cara belajar menentukan hasil lebih besar daripada lama waktu belajar**.
 
 Halaman ini merangkum teknik-teknik yang paling sering terbukti berhasil — bukan mitos, bukan trik cepat — dan bagaimana mempraktikkannya untuk UTS atau UAS.
@@ -106,10 +106,9 @@ Semua teknik di atas sudah tertanam dalam alur mahasiswa.app, jadi kamu tidak pe
 
 - **Catatan per bab** dari materi kuliahmu (PDF, slide, foto catatan, sampai video) — tiap bab sudah menjelaskan istilahnya dulu, lalu contohnya.
 - **Kuis dan flashcard** otomatis dari materimu untuk latihan mengingat; flashcard menjadwalkan pengulangan untukmu.
-- **"Jelaskan dengan kata-katamu"** di tiap bab: tulis penjelasanmu, AI memberi umpan balik mana yang sudah paham dan mana yang goyah.
 - **Prediksi soal UTS/UAS** dari soal tahun lalu, lengkap dengan kunci jawaban.
 
-Daftar gratis di [mahasiswa.app](/register), upload satu materi, dan coba satu putaran penuh: baca satu bab, kerjakan kuisnya, lalu jelaskan isinya dengan kata-katamu sendiri.`,
+Daftar gratis di [mahasiswa.app](/register), upload satu materi, dan coba satu putaran penuh: baca satu bab dan kerjakan kuisnya.`,
     faqs: [
       {
         q: "Berapa jam sehari waktu belajar yang ideal?",
@@ -186,7 +185,7 @@ Kalau terasa banyak pekerjaan, itu memang pekerjaan yang dulu harus kamu lakukan
 
 Di [mahasiswa.app](/register) kamu bisa upload PDF, slide, foto catatan tulisan tangan, sampai video kuliah, dan AI menyusunnya menjadi **catatan per bab** yang siap dibaca: istilah penting dijelaskan dulu, tiap bagian punya contoh, dan rumus ditulis rapi.
 
-Kamu tetap memegang bagian terpentingnya: memahami dan menjelaskan ulang. Dari catatan itu kamu langsung bisa membuat **flashcard dan kuis** untuk latihan mengingat, melihat **mind map** untuk gambaran besar, dan mengecek pemahamanmu lewat "jelaskan dengan kata-katamu sendiri" — semua dari materi yang sama.
+Kamu tetap memegang bagian terpentingnya: memahami dan menjelaskan ulang. Dari catatan itu kamu langsung bisa membuat **flashcard dan kuis** untuk latihan mengingat dan melihat **mind map** untuk gambaran besar — semua dari materi yang sama.
 
 Panduan lengkap cara belajar dengan catatan AI ada di [cara belajar efektif untuk UTS & UAS](/belajar/cara-belajar-efektif-uts-uas).`,
     faqs: [
