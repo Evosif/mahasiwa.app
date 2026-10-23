@@ -9,7 +9,7 @@ paths:
 Konten SEO publik untuk mahasiswa yang mencari cara belajar / catatan / prediksi soal di Google & Bing. Dibangun 2026-10-10 atas izin pemilik ("boleh"), setelah landing page dinyatakan "sudah ok" dan TIDAK boleh diubah untuk ini — jangan menambah tautan panduan ke landing page.
 
 ## Struktur
-- **Data:** `src/lib/guides.ts` (murni, tanpa server-only) — daftar `GUIDES`: `{ slug, title, desc, nav, keywords, updated, body (Markdown), faqs }`. Tambah panduan = tambah satu objek; sitemap, nav header, dan daftar "Panduan lain" mengikuti otomatis.
+- **Data:** `src/lib/guides.ts` (murni, tanpa server-only) — daftar `GUIDES`: `{ slug, title, desc, nav, keywords, updated, body (Markdown), faqs }`. Tambah panduan = tambah satu objek; sitemap dan daftar "Panduan lain" mengikuti otomatis. Header `/belajar` sengaja TANPA tautan tengah (pemilik 2026-10-23: semua panduan "numpuk", 3 tautan inti pun ditolak — biarkan kosong) — `nav` hanya dokumentasi; tambah panduan tidak menambah apa pun di header.
 - **Halaman:** `src/app/belajar/` — `layout.tsx` (bingkai publik ala Pusat Bantuan: `LandingNav` + kaki sederhana), `page.tsx` (daftar panduan), `[slug]/page.tsx` (artikel). Gaya sengaja polos seperti dokumentasi: h1 + `ArticleBody` (dipakai ulang dari `@/app/bantuan/ArticleBody`), FAQ `<details>` seperti FAQ landing, kartu CTA `rounded-3xl border-2 border-line bg-card` → `/register`, tanpa maskot/ilustrasi.
 - **JSON-LD per artikel:** Article + BreadcrumbList + FAQPage (jawaban FAQ harus berdiri sendiri; juga dipakai Google). Nonce CSP dari header `x-nonce`, sama seperti landing dan bantuan.
 

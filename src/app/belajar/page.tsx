@@ -5,7 +5,8 @@ import { GUIDES } from "@/lib/guides";
 
 export const metadata: Metadata = {
   title: "Panduan Belajar untuk Mahasiswa",
-  description: "Kumpulan panduan belajar untuk mahasiswa: cara belajar efektif untuk UTS/UAS, membuat catatan kuliah, dan memprediksi soal ujian.",
+  description:
+    "Panduan belajar untuk mahasiswa: cara belajar efektif untuk UTS/UAS, membuat catatan kuliah, prediksi soal ujian, cara fokus belajar, mengingat materi lebih lama, dan belajar semalam sebelum ujian.",
   alternates: { canonical: "/belajar" },
 };
 

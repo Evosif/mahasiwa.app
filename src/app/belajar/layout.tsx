@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
-import { GUIDES } from "@/lib/guides";
 import { LandingNav } from "@/components/landing/LandingNav";
-
-// Tautan tengah = panduan yang tersedia (bukan kategori seperti Pusat Bantuan)
-const NAV = GUIDES.map((g) => ({ href: `/belajar/${g.slug}`, label: g.nav }));
 
 /** Kerangka /belajar: halaman publik tanpa sidebar, sama pola dengan Pusat Bantuan (header landing + kaki sederhana). */
 export default async function BelajarLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
-      <LandingNav signedIn={!!session} links={NAV} label="Panduan belajar" home={session ? "/dashboard" : "/"} theme />
+      {/* Tautan tengah sengaja kosong (pemilik 2026-10-23: daftar semua panduan "numpuk", 3 tautan pun ditolak).
+          Daftar panduan ada di /belajar, breadcrumb tiap artikel, dan "Panduan lain" di akhir artikel.
+          `links` WAJIB diisi kosong: bawaannya tautan bagian landing page. */}
+      <LandingNav signedIn={!!session} links={[]} label="Panduan belajar" home={session ? "/dashboard" : "/"} theme />
       <main className="flex-1 pb-16 sm:pb-20">{children}</main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted sm:px-6">

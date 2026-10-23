@@ -14,6 +14,8 @@ import { LightOnly } from "@/components/landing/LightOnly";
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
   description: SITE_DESCRIPTION,
+  // Next selalu merender canonical root tanpa garis miring ("https://mahasiswa.app") apa pun nilainya;
+  // Google menganggapnya sama dengan "https://mahasiswa.app/", jadi biarkan relatif seperti halaman lain.
   alternates: { canonical: "/" },
 };
 

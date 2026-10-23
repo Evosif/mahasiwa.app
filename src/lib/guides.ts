@@ -288,6 +288,234 @@ Satu hal yang perlu jujur: prediksi tetap prediksi. Ia membuat latihanmu terarah
       },
     ],
   },
+  {
+    slug: "cara-fokus-belajar",
+    title: "Cara Fokus Belajar yang Gampang Terganggu",
+    desc: "Fokus bukan bakat, tapi aturan main: jauhkan ponsel, pecah belajar jadi sesi pendek, dan miliki target jelas tiap sesi.",
+    nav: "Fokus belajar",
+    keywords: "cara fokus belajar susah fokus saat belajar gampang terganggu malas belajar tips fokus mahasiswa",
+    updated: "2026-10-23",
+    help: ["timer-fokus", "chat-ai", "alur-belajar"],
+    body: `Sudah duduk satu jam di depan catatan, tapi yang kepikiran malah jadwal nongkrong? Hampir semua mahasiswa mengalaminya. Kabar baiknya: fokus bukan bakat yang ada atau tidak — ia hasil dari **lingkungan yang tepat dan tugas yang jelas**. Dua-duanya bisa kamu atur.
+
+Panduan ini merangkum cara mengembalikan fokus saat belajar, dari yang paling sering menggagalkan (ponsel) sampai menyiasati rasa malas.
+
+## Musuh nomor satu ada di sakimu
+
+Kehadiran ponsel di meja belajar — bahkan dalam keadaan mati — sudah cukup memecah perhatian: sebagian pikiranmu sibuk menahan diri untuk tidak mengeceknya. Solusinya bukan mode senyap, tapi **jarak fisik**:
+
+- Simpan ponsel di tas, laci, atau ruang sebelah. Makin jauh, makin kuat fokusnya.
+- Kalau memang harus dipakai (materi ada di sana), aktifkan mode fokus dan matikan semua notifikasi.
+- Kalau takut ketinggalan kabar penting: satu hal penting jarang datang lewat notifikasi dalam 45 menit.
+
+Aturan yang sama berlaku untuk laptop: tutup semua tab dan obrolan yang tidak dipakai untuk belajar.
+
+## Belajar dalam sesi pendek, bukan maraton
+
+Fokus itu seperti otot: kuat di awal, melemah setelah dipakai lama tanpa jeda. Karena itu sesi idealnya **25–45 menit, lalu istirahat 5–10 menit**. Dalam tiga sesi seperti itu, total materi yang terserap biasanya lebih banyak daripada satu sesi dua jam yang setengahnya dipakai melamun.
+
+Aturan jeda yang penting: istirahat bukan berarti membuka media sosial — itu cuma menukar satu distraksi dengan distraksi lain. Berdiri, minum, gerakkan badan, lihat ke jauh. Mata dan pikiran memang butuh itu.
+
+## Miliki target per sesi, bukan "mau belajar"
+
+Kata "belajar" terlalu kabur untuk otak; yang kabur mudah ditunda. Ganti dengan target yang selesai bisa diceklis:
+
+- "Pahami bab 3 dan kerjakan 5 soalnya."
+- "Buat flashcard 10 istilah di bab 5."
+- "Tulis ulang ringkasan bab 2 dengan kata-kataku."
+
+Saat sesi berakhir dan target tercapai, kamu mendapat rasa berhasil — dan rasa berhasil itulah yang bikin sesi berikutnya lebih mudah dimulai.
+
+## Aturan dua menit untuk rasa malas
+
+Rasa malas paling besar **sebelum** mulai. Setelah lima menit pertama, biasanya badan sudah ikut. Makanya jangan bernegosiasi dengan diri sendiri tentang "nanti mulai": pakai aturan dua menit — kerjakan bagian paling kecil dan paling mudah dulu, cukup dua menit. Baca satu subjudul, atau kerjakan satu soal. Selesai dua menit, kamu biasanya sudah masuk alurnya.
+
+Kalau malasnya muncul **di tengah** belajar, sering kali itu tanda materinya terasa terlalu besar atau ada bagian yang tidak kamu pahami. Penawarnya: pecah jadi potongan lebih kecil, atau luruskan dulu bagian yang bikin buntu — tanya teman, dosen, atau AI, jangan berhenti diam di situ.
+
+## Siapkan pikiran yang datang dan pergi
+
+Pikiran melamun itu normal; yang penting adalah cara menyambutnya. Taruh kertas kecil di sebelahmu. Tiap kali muncul hal lain ("nanti belanja", "kangen nonton sesuatu"), tulis satu kata di kertas itu, lalu kembali ke materi. Tidak perlu dilawan, cukup ditunda ke jeda berikutnya.
+
+Dua kebiasaan kecil yang ikut membantu: belajar di tempat yang sama setiap hari (tempat jadi sinyal "waktu fokus") dan mulai di jam yang badanmu paling segar — kalau otakmu paling jalan malam, jangan paksa subuh.
+
+## Latih fokus sambil belajar di mahasiswa.app
+
+Di [mahasiswa.app](/register) alurnya sudah dibentuk supaya tiap sesi pendek dan bertarget: satu bab catatan, lalu kuisnya; sekelompok flashcard yang jatuh tempo hari ini; atau satu sesi **timer fokus** dengan durasi pilihanmu. Kalau mentok di satu bagian, tanya AI di halaman bab — lebih cepat daripada melamun sambil bingung.
+
+Untuk cara belajar yang benar di balik tiap sesinya (latihan mengingat, pengulangan berjarak), baca [cara belajar efektif untuk UTS & UAS](/belajar/cara-belajar-efektif-uts-uas).`,
+    faqs: [
+      {
+        q: "Berapa lama idealnya satu sesi belajar fokus?",
+        a: "Antara 25–45 menit, lalu istirahat 5–10 menit. Tidak ada angka ajaib yang cocok untuk semua orang — aturannya sederhana: berhenti dan beristirahat saat kamu sadar sudah dua-tiga kali membaca ulang kalimat yang sama.",
+      },
+      {
+        q: "Apakah mode senyap ponsel cukup supaya tetap fokus?",
+        a: "Kurang. Ponsel yang menyala di depan mata tetap memancing pikiran mengeceknya walau tanpa bunyi. Simpan di tas atau ruang lain lebih efektif; keinginan mengecek turun drastis begitu ponsel tidak terlihat dan tidak terjangkap tangan.",
+      },
+      {
+        q: "Kenapa saya cepat ngantuk setiap kali belajar?",
+        a: "Biasanya gabungan tiga hal: kurang tidur malam sebelumnya, belajar setelah makan berat, atau posisi tiduran. Coba duduk di meja dengan cahaya cukup, belajar di jam badanmu paling segar, dan mulai dari sesi pendek. Kalau ngantuknya datang setiap kali membuka materi tertentu, sering kali itu sebenarnya bosan, bukan kantuk — pecah materinya jadi bagian kecil supaya terasa lebih ringan.",
+      },
+    ],
+  },
+  {
+    slug: "cara-mengingat-materi-kuliah",
+    title: "Cara Mengingat Materi Kuliah Lebih Lama",
+    desc: "Kenapa materi cepat hilang setelah kuliah, dan cara menahannya: pahami dulu, uji ingatan tanpa catatan, lalu ulang dengan jeda makin panjang.",
+    nav: "Ingat materi",
+    keywords: "cara mengingat materi kuliah cepat lupa materi kuliah cara hafal rumus istilah susah mengingat kuliah",
+    updated: "2026-10-23",
+    help: ["flashcards", "ringkasan-kilat", "istilah", "kuis"],
+    body: `Lupa itu bukan kelemahanmu — itu cara kerja otak. Beberapa hari setelah kuliah, sebagian besar detail memang menguap; yang tersisa hanya garis besarnya. Yang membedakan mahasiswa yang "ingat semuanya" dan yang tidak bukan bakat otak, tapi **apa yang mereka lakukan setelah kelas selesai**.
+
+Panduan ini membahas cara membuat materi kuliah bertahan lama di ingatan — dengan paham, bukan hafalan mati.
+
+## Pahami dulu, baru ingat bisa menempel
+
+Otak hampir tidak menyimpan hal yang tidak dimengerti. Coba hafal deretan angka acak, lalu bandingkan dengan mengingat satu cerita: mana yang lebih mudah? Materi kuliah sama: **yang punya makna menyimpan diri lebih kuat daripada yang cuma dihafal**.
+
+Jadi sebelum menghafal apa pun, pastikan dulu kamu bisa menjawab:
+
+- Ini materinya bicara tentang apa, dalam satu kalimat?
+- Kenapa hal ini penting atau dipakai?
+- Ada contoh pemakaiannya yang nyata?
+
+Kalau salah satu tidak terjawab, berhenti menghafal dan pahami dulu — tanya teman, dosen, atau AI sampai jelas. Menghafal sesuatu yang tidak dipahami seperti menempel poster di dinding licin: sebentar lagi jatuh juga.
+
+## Uji ingatan, jangan baca ulang
+
+Kebiasaan paling umum — membaca ulang catatannya — ternyata cara terlemah untuk mengingat, karena yang dilatih hanya mata, bukan ingatan. Cara yang jauh lebih kuat: **memaksa otak mengeluarkan materi tanpa melihat catatan**.
+
+1. Setelah paham satu bab, tutup catatannya.
+2. Tulis di kertas: apa saja isi bab itu? Definisi, rumus, contoh.
+3. Buka catatan dan periksa — bagian yang hilang atau salah itulah yang harus kamu ulang.
+
+Satu kali mengingat lalu mengecek hasilnya memberi hasil lebih besar daripada tiga kali membaca ulang. Detailnya dibahas di [cara belajar efektif untuk UTS & UAS](/belajar/cara-belajar-efektif-uts-uas).
+
+## Ulangi dengan jeda yang makin panjang
+
+Mengingat sekali tidak cukup; ingatan perlu disegarkan tepat sebelum mulai luntur. Polanya: ulang di jeda yang makin lama makin renggang — misalnya besok, tiga hari lagi, satu minggu lagi, dua minggu lagi.
+
+Bosan mengatur jadwal sendiri? Kartu belajar (flashcard) melakukannya untukmu: kartu yang masih goyah muncul lagi besok, kartu yang sudah kuat munculnya makin jarang. Lima belas menit sehari sudah berdampak, asal rutin.
+
+## Istilah dan rumus: cara mengingatnya beda
+
+Dua jenis materi ini paling sering dicari saat ujian, dan keduanya butuh perlakuan khusus:
+
+- **Istilah**: buat kartu belajar dengan definisi versi sederhanamu di satu sisi, dan kalimat konteks pemakaiannya di sisi lain. Mengingat "kapan dipakai" lebih awet daripada menghafal definisi kamus.
+- **Rumus**: jangan hafal simbolnya saja — hafal **kapan rumus dipakai** dan kerjakan dua-tiga contoh soal dengannya. Rumus yang pernah kamu pakai jauh lebih sulit terlupakan daripada yang cuma dibaca.
+
+Untuk materi perbandingan (beda dua teori, tahapan proses, kronologi), tabel hampir selalu lebih mudah diingat daripada paragraf.
+
+## Hubungkan dengan yang sudah kamu kenal
+
+Ingatan menyukai jaringan, bukan lembaran lepas. Makin banyak kaitan, makin banyak jalan menuju materi itu saat kamu mencarinya:
+
+- Hubungkan konsep baru dengan kejadian nyata di sekitarmu.
+- Bandingkan dengan konsep lain yang mirip: apa bedanya?
+- Jelaskan ulang dengan kata-katamu sendiri — materi yang sudah "kamu miliki" dalam bahasamu sendiri paling sulit menguap. Caranya ada di panduan [membuat catatan kuliah](/belajar/cara-membuat-catatan-kuliah).
+
+## Tidur ikut menentukan
+
+Sebagian besar proses "menyimpan" ingatan terjadi saat tidur. Begadang belajar lalu ujian dengan tidur tiga jam sering berakhir buruk bukan karena materinya belum dibaca, tapi karena belum sempat tersimpan. Sesudah sesi belajar yang padat, tidur cukup malam itu bagian dari proses mengingatnya — bukan bonus.
+
+## Semua ini otomatis di mahasiswa.app
+
+Di [mahasiswa.app](/register) kamu upload materinya sekali, dan alat-alat di atas langsung tersusun: **catatan per bab** yang menjelaskan istilahnya dulu, **flashcard** yang menjadwalkan pengulangan otomatis, **kuis** untuk menguji ingatan tanpa catatan, dan **ringkasan kilat** satu halaman untuk penyegaran cepat menjelang ujian.`,
+    faqs: [
+      {
+        q: "Kenapa saya ingat materinya saat belajar, tapi lupa saat ujian?",
+        a: "Karena yang terasa 'sudah ingat' saat membaca ulang biasanya cuma rasa familiar, bukan ingatan yang siap dipakai. Ujian meminta kamu mengeluarkan materi tanpa catatan — jadi latihannya pun harus sama: tutup catatan, tulis isinya, baru periksa. Kalau bisa dalam latihan, kamu juga bisa saat ujian.",
+      },
+      {
+        q: "Apakah menghafal sama sekali tidak perlu?",
+        a: "Tetap perlu untuk hal-hal seperti istilah, rumus, dan angka penting — tapi hafalan paling awet kalau dilakukan setelah kamu paham, dan diulang dengan jeda (flashcard), bukan disambung berjam-jam dalam satu malam. Paham dulu, hafal sedikit, ulang rutin.",
+      },
+      {
+        q: "Berapa kali pengulangan dibutuhkan sampai materi benar-benar melekat?",
+        a: "Untuk materi kuliah biasanya cukup 4–5 kali pengulangan berjarak: hari yang sama, besok, tiga hari kemudian, seminggu kemudian, dan terakhir menjelang ujian. Masing-masing cukup 10–15 menit. Angka pastinya berbeda tiap orang dan tiap materi, tapi polanya sama: sedikit, rutin, berjarak.",
+      },
+    ],
+  },
+  {
+    slug: "belajar-semalam-sebelum-ujian",
+    title: "Belajar Semalam Sebelum Ujian: Panduan Darurat",
+    desc: "Ujian besok pagi dan materi belum tersentuh? Cara paling aman menyelamatkan nilai: pilih bab prioritas, pahami intinya, latih soal, dan tetap tidur.",
+    nav: "Saat-saat akhir",
+    keywords: "belajar semalam sebelum ujian belajar sehari sebelum ujian belajar kilat sebelum uts uas belajar cepat kuliah",
+    updated: "2026-10-23",
+    help: ["ringkasan-kilat", "prediksi-ujian", "soal-ujian"],
+    body: `Jujur dari awal: belajar semalam sebelum ujian bukan cara belajar yang baik, dan kalau masih ada waktu beberapa hari, [cara belajar yang benar](/belajar/cara-belajar-efektif-uts-uas) jauh lebih ampuh. Tapi kenyataan kadang begitu — ujian besok pagi, materi belum tersentuh, dan pilihan tinggal dua: menyerah atau memperbaiki keadaan.
+
+Panduan ini untuk situasi kedua: bukan "belajar semua dalam satu malam" (tidak mungkin), tapi **menghabiskan malam itu di tempat yang paling menentukan nilai**.
+
+## Langkah 1: Jangan mulai dari halaman pertama
+
+Refleks paling umum: membuka materi dari awal dan membaca berurutan. Itu rencana paling buruk untuk waktu sempit, karena bab di akhir sering tidak sempat tersentuh sama sekali — padahal belum tentu bobotnya kecil.
+
+Sebelum membaca apa pun, kumpulkan petunjuk soalnya dulu:
+
+- **Kisi-kisi** atau penjelasan dosen tentang cakupan ujian — petunjuk paling kuat.
+- **Soal tahun lalu** atau soal kuis di kelas — bab favorit dosen biasanya terlihat di situ.
+- Teman yang rajin: satu tanya "menurutmu yang pasti keluar bab mana?" sering menyelamatkan nilai.
+
+Kalau tidak ada petunjuk sama sekali, pakai peringkasannya: bab yang dibahas paling lama di kelas, ada tugasnya, atau paling sering ditekankan.
+
+## Langkah 2: Susun daftar prioritas, maksimal 4 bab
+
+Tulis semua bab ujian di kertas, lalu bagi jadi tiga golongan:
+
+| Golongan | Perlakuan |
+| --- | --- |
+| Pasti keluar, belum dikuasai | Dipelajari malam ini, sampai bisa |
+| Pasti keluar, sudah lumayan | Disegarkan saja (baca ringkasan + beberapa soal) |
+| Kemungkinan kecil keluar | Skip — jangan disentuh |
+
+Empat bab yang dipelajari serius jauh lebih menguntungkan daripada sembilan bab yang cuma dilewati pandang. Ujian menilai berapa banyak kamu jawab benar, bukan berapa halaman kamu baca.
+
+## Langkah 3: Untuk tiap bab, kejar intinya saja
+
+Dengan waktu terbatas, satu bab cukup 30–45 menit dengan urutan ini:
+
+1. **Baca ringkasannya** (atau baca cepat isi bab, fokus ke judul, definisi, rumus, dan contoh).
+2. **Tutup catatan, tulis ulang intinya** dengan kata-katamu: ini definisinya, ini rumusnya, ini contohnya. Kalau macet, itulah bagian yang belum kamu paham — baca lagi khusus bagian itu.
+3. **Kerjakan beberapa soal** dari bab yang sama. Mengingat lewat soal jauh lebih kuat daripada membaca lagi.
+4. Tulis **inti bab di satu kartu kecil** — ini bekalmu besok pagi.
+
+Sampai di sini kamu sudah tahu inti bab itu; detail lengkapnya memang dikorbankan, dan itu memang pilihan yang benar untuk malam darurat.
+
+## Langkah 4: Tidur. Serius.
+
+Godaan terbesar di malam darurat adalah menambah satu bab, lalu satu lagi, sampai jam tiga pagi. Itu biasanya merugikan dua kali: materi yang dipelajari begadangan tersimpan jauh lebih buruk (ingatan dikonsolidasi saat tidur), dan keesokan harinya kepalamu berkabut justru saat harus berpikir cepat.
+
+Aturannya sederhana: **berhenti dan tidur minimal 5–6 jam**. Satu jam belajar lalu tidur cukup sering menang melawan tiga jam belajar tanpa tidur.
+
+Pagi harinya, kebiasaan yang benar bukan membuka materi baru, tapi membaca ulang kartu-kartu inti dari semalam — 10–15 menit, cukup untuk menyegarkan semuanya.
+
+## Kalau cuma sempat satu bab
+
+Ambil bab dengan peluang keluar terbesar, kuasai sampai benar-benar bisa — bisa menjelaskan, bisa dipakai mengerjakan soal. Satu bab yang kamu kuasai penuh memberi poin lebih banyak daripada lima bab yang setengah ingat, karena jawaban setengah ingat di ujian mudah terlihat kosong.
+
+## Cara memangkas semuanya jadi satu jam di mahasiswa.app
+
+Kalau materinya sudah ada di [mahasiswa.app](/register), semua langkah di atas bisa dipercepat: **catatan per bab** sudah menjelaskan istilahnya dan intinya, **ringkasan kilat** merangkum satu materi jadi satu tampilan untuk dibaca cepat, dan **kuis** tiap bab menggantikan langkah "kerjakan soal". Untuk ujian yang punya soal tahun lalu, menu **Ujian** menganalisis polanya dan menyusun prediksi soal beserta kuncinya — persis daftar prioritas di Langkah 1, hanya lebih teliti.
+
+Kalau malam ini terlanjur darurat, besok setelah ujian adalah waktu terbaik untuk mulai lebih awal: upload materi mata kuliah berikutnya, dan biarkan flashcard-nya yang mengingatkanmu tiap hari.`,
+    faqs: [
+      {
+        q: "Berapa jam tidur minimum sebelum ujian?",
+        a: "Usahakan minimal 5–6 jam. Ingatan butuh tidur untuk tersimpan, dan otak kurang tidur lebih lambat menyeret informasi dari ingatan — persis keterampilan yang dipakai saat ujian. Sekali lagi: satu jam belajar disusul tidur cukup sering mengalahkan tiga jam belajar tanpa tidur.",
+      },
+      {
+        q: "Apakah kopi atau minuman energi membantu begadang belajar?",
+        a: "Kafein memang bisa menahan kantuk dan membantu fokus, tapi tidak menggantikan tidur — dan efeknya paling kuat justru kalau kamu tidak terbiasa. Amannya: secangkir kopi di awal sesi, bukan tengah malam, dan jangan coba minuman energi pertama kali pada malam sebelum ujian. Reaksi tiap orang berbeda dan bukan malam ujian saatnya mencoba.",
+      },
+      {
+        q: "Kalau materinya terlalu banyak, baca cepat semua bab atau pelajari sebagian saja?",
+        a: "Pelajari sebagian saja, sampai betul-betul bisa. Membaca cepat semua bab hanya memberi rasa familiar, dan rasa familiar hampir tidak memberi poin saat ujian. Empat bab yang dikuasai menghasilkan jawaban nyata; sembilan bab yang dilewati pandang biasanya tidak menghasilkan apa-apa.",
+      },
+    ],
+  },
 ];
 
 /** Panduan berdasarkan slug (untuk /belajar/[slug]). */
