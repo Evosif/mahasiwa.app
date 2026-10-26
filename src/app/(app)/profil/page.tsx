@@ -148,16 +148,10 @@ export default async function ProfilPage() {
         </div>
       </section>
 
-      {/* Pengaturan profil */}
-      <section className={`${panel} mt-5 p-5 sm:p-7`}>
-        <h2 className="text-xl font-bold">Pengaturan Profil</h2>
-        <ProfileForm name={user.name} university={user.university ?? ""} universityCode={user.universityCode ?? ""} campus={campus} />
-      </section>
-
       {/* Pengaturan tampilan (per perangkat) */}
       <section className={`${panel} mt-5 p-5 sm:p-7`}>
         <h2 className="text-xl font-bold">Pengaturan Tampilan</h2>
-        <p className="text-sm text-muted">Atur supaya nyaman dibaca lama. Disimpan di perangkat ini, jadi HP dan laptop bisa berbeda.</p>
+        <p className="text-sm text-muted">Disimpan di perangkat ini — HP dan laptop bisa berbeda.</p>
         <DisplaySettings />
       </section>
 
@@ -172,23 +166,21 @@ export default async function ProfilPage() {
             <Pencil className="size-4" /> Ubah
           </Link>
         </div>
-        <dl className="mt-3 divide-y divide-line">
+        <ul className="mt-4 flex flex-wrap gap-2">
           {prefs.map((x) => (
-            <div key={x.k} className="flex flex-col gap-0.5 py-3 text-sm sm:flex-row sm:justify-between sm:gap-6">
-              <dt className="text-muted">{x.k}</dt>
-              <dd className="font-medium sm:text-right">{x.v}</dd>
-            </div>
+            <li key={x.k} className="rounded-2xl bg-raised px-3 py-1.5 text-sm">
+              <span className="text-muted">{x.k}: </span>
+              <span className="font-medium">{x.v}</span>
+            </li>
           ))}
-        </dl>
+        </ul>
       </section>
 
       {/* Akun */}
       <section className={`${panel} mt-5 p-5 sm:p-7`}>
         <h2 className="text-xl font-bold">Akun</h2>
-        <div className="divide-y divide-line">
-          <Row title="Bergabung sejak" desc="Tanggal akun kamu dibuat">
-            <p className="font-medium sm:text-right">{formatDate(user.createdAt)}</p>
-          </Row>
+        <ProfileForm name={user.name} university={user.university ?? ""} universityCode={user.universityCode ?? ""} campus={campus} />
+        <div className="mt-1 divide-y divide-line border-t-2 border-line">
           <Row title="Kata sandi" desc={user.passwordHash ? "Ganti kata sandi yang dipakai untuk masuk" : "Akunmu masuk lewat Google"}>
             {user.passwordHash ? (
               <PasswordChange email={user.email} />

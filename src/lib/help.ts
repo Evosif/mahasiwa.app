@@ -529,7 +529,7 @@ Halaman [Streak](/streak) menampilkan kalender hari aktif per bulan, streak saat
 - **Semua Mahasiswa**, **Kampus Saya**, atau **Antarkampus** (total XP mahasiswa tiap kampus).
 - Urutkan berdasarkan XP **7 Hari** terakhir, XP **Total**, atau **Streak**.
 
-Tiga besar tampil di podium. Bila kamu belum di podium, kartu **Peringkatmu** menunjukkan berapa XP lagi untuk menyalip orang di atasmu.
+Tiga besar tampil di podium. Bila kamu sudah punya peringkat tapi belum di podium, kartu **Peringkatmu** menunjukkan berapa XP lagi untuk menyalip orang di atasmu.
 
 ## Kampus
 XP-mu ikut membawa nama kampus yang kamu pilih. Atur atau ganti kampus di [Profil](/profil).

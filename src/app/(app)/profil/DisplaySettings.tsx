@@ -66,7 +66,7 @@ export function DisplaySettings() {
   const d = useDisplay();
   return (
     <div className="mt-1 divide-y divide-line">
-      <Row title="Tema" desc="Otomatis mengikuti tema HP/laptop: terang di siang hari, gelap di malam hari bila perangkatmu diatur begitu">
+      <Row title="Tema" desc="Ikuti tema terang/gelap yang diatur di perangkatmu">
         <Segmented<ThemePref>
           label="Tema"
           value={d.theme}
@@ -94,10 +94,10 @@ export function DisplaySettings() {
           </div>
         </div>
         <p className="mt-3 rounded-2xl bg-raised px-4 py-3 leading-relaxed" style={{ fontSize: "var(--reading-size)", maxWidth: "var(--reading-width)" }}>
-          Contoh teks bacaan: belajar 25 menit lalu istirahat 5 menit membantu otak tetap segar. Pilih ukuran yang bisa kamu baca tanpa menyipitkan mata.
+          Contoh teks bacaan: pilih ukuran yang bisa kamu baca tanpa menyipitkan mata.
         </p>
       </div>
-      <Row title="Lebar baris" desc="Nyaman: ±70 huruf per baris, paling mudah diikuti mata saat membaca lama">
+      <Row title="Lebar baris" desc="±70 huruf per baris, paling nyaman diikuti mata">
         <Segmented<ReadWidth>
           label="Lebar baris"
           value={d.width}
@@ -108,7 +108,7 @@ export function DisplaySettings() {
           ]}
         />
       </Row>
-      <Row title="Kurangi animasi" desc="Matikan semua gerakan dan transisi. Bila perangkatmu diatur mengurangi gerakan, animasi otomatis hanya memudar.">
+      <Row title="Kurangi animasi" desc="Matikan gerakan dan transisi">
         <Switch label="Kurangi animasi" checked={d.motion === "reduce"} onChange={(v) => setDisplay("motion", v ? "reduce" : "auto")} />
       </Row>
     </div>

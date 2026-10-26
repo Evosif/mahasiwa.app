@@ -165,10 +165,10 @@ function Podium({ entries }: { entries: Entry[] }) {
 }
 
 /** Kartu posisimu (atau kampusmu): peringkat, nilai, dan berapa lagi untuk naik satu peringkat. Bukan salinan baris daftar. */
-function MyRankCard({ label, rank, value, unit, list }: { label: string; rank?: number; value: number; unit: "XP" | "hari"; list: { name: string; value: number }[] }) {
+function MyRankCard({ label, rank, value, unit, list, emptyHint }: { label: string; rank?: number; value: number; unit: "XP" | "hari"; list: { name: string; value: number }[]; emptyHint?: string }) {
   let hint: React.ReactNode;
   let progress: number | undefined;
-  if (rank === undefined) hint = unit === "hari" ? "Belajar hari ini untuk menyalakan streak-mu." : "Kumpulkan XP pertamamu untuk masuk papan peringkat.";
+  if (rank === undefined) hint = emptyHint ?? (unit === "hari" ? "Belajar hari ini untuk menyalakan streak-mu." : "Kumpulkan XP pertamamu untuk masuk papan peringkat.");
   else if (rank === 1) hint = "Kamu di puncak! Pertahankan posisimu.";
   else {
     const inList = rank <= list.length;
@@ -411,6 +411,7 @@ async function globalStreakRank(streak: number) {
 
 function StudentBoard({ rows, self, metric, campus, page, href }: { rows: StudentRow[]; self: Omit<StudentRow, "rank"> & { rank?: number }; metric: Metric; campus?: Campus; page: number; href: (page: number) => string }) {
   const streakMode = metric === "streak";
+  const weekly = metric === "minggu";
   const valueOf = (r: Omit<StudentRow, "rank">) => (streakMode ? r.streak : r.xp);
   const unit = streakMode ? "hari" : "XP";
   const total = pageCount(rows.length);
@@ -428,16 +429,19 @@ function StudentBoard({ rows, self, metric, campus, page, href }: { rows: Studen
   });
   // Tiga besar sudah tersorot di podium, jadi kartu "Peringkatmu" hanya menumpuk.
   const onPodium = podium && self.rank !== undefined && self.rank <= 3;
+  // Papan kosong + belum berperingkat: Empty state di bawah sudah menyapa, kartu hanya jadi dobel.
+  const showMyRank = !onPodium && (self.rank !== undefined || rows.length > 0);
 
   return (
     <>
-      {!onPodium && (
+      {showMyRank && (
         <MyRankCard
           label={campus ? "Peringkatmu di " + campusShortName(campus) : "Peringkatmu"}
           rank={self.rank}
           value={valueOf(self)}
           unit={unit}
           list={rows.map((r) => ({ name: r.name, value: valueOf(r) }))}
+          emptyHint={weekly ? "Kumpulkan XP minggu ini untuk masuk papan peringkat." : undefined}
         />
       )}
       {rows.length === 0 ? (
@@ -482,7 +486,14 @@ function CampusBoard({ ranking, ownCampus, metric, query, page }: { ranking: Cam
           <Link href="/profil" className="font-semibold text-primary hover:underline">Pilih kampus di profil</Link> agar XP-mu ikut membawa nama kampusmu.
         </p>
       ) : !(podium && own && own.rank <= 3) && (
-        <MyRankCard label="Kampusmu" rank={own?.rank} value={own?.xp ?? 0} unit="XP" list={ranking.map((c) => ({ name: campusShortName(c), value: c.xp }))} />
+        <MyRankCard
+          label="Kampusmu"
+          rank={own?.rank}
+          value={own?.xp ?? 0}
+          unit="XP"
+          list={ranking.map((c) => ({ name: campusShortName(c), value: c.xp }))}
+          emptyHint={metric === "minggu" ? "Kumpulkan XP minggu ini untuk masuk papan peringkat." : undefined}
+        />
       )}
       <form action="/leaderboard" method="get" role="search" className="mb-4 flex gap-2">
         <input type="hidden" name="tab" value="kampus" />
