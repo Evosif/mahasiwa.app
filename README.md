@@ -1,6 +1,17 @@
-# mahasiswa.app
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="public/logo-light.svg">
+    <img src="public/logo-light.svg" alt="mahasiswa.app" width="240">
+  </picture>
+</p>
 
-Platform belajar berbasis AI untuk mahasiswa Indonesia dari semua jurusan. Unggah materi kuliah (PDF, DOCX, PPTX, TXT, Markdown, foto/scan, video YouTube, atau tempel teks), lalu AI menyusun catatan per bab, mind map, istilah, flashcard, kuis, soal ujian, dan Ringkasan Kilat — dengan personalisasi dari profil belajar pengguna.
+<p align="center">
+  <b>Platform belajar berbasis AI untuk mahasiswa Indonesia dari semua jurusan.</b><br>
+  Produk startup edtech Indonesia — <a href="https://mahasiswa.app">mahasiswa.app</a>
+</p>
+
+Unggah materi kuliah (PDF, DOCX, PPTX, TXT, Markdown, foto/scan, video YouTube, atau tempel teks), lalu AI menyusun catatan per bab, mind map, istilah, flashcard, kuis, soal ujian, dan Ringkasan Kilat — dengan personalisasi dari profil belajar pengguna.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -219,3 +230,11 @@ backup/               cadangan fitur/logo yang sudah dihapus (.txt, tidak ikut b
 ```
 
 Catatan untuk AI assistant ada di `AGENTS.md` (aturan umum) dan `.claude/rules/` (detail per fitur).
+
+## Lisensi & Hak Cipta
+
+**Proprietary — Seluruh hak cipta dilindungi.** mahasiswa.app adalah produk startup edtech Indonesia. Kode sumber, desain, logo, maskot, teks, dan aset lain dalam repositori ini adalah milik eksklusif **mahasiswa.app**.
+
+Dilarang menyalin, memodifikasi, mendistribusikan, menjual, atau menggunakan bagian mana pun dari repositori ini — baik untuk kepentingan komersial maupun non-komersial — tanpa izin tertulis terlebih dahulu dari pemilik.
+
+© 2026 mahasiswa.app. Seluruh hak cipta dilindungi. Untuk pertanyaan lisensi atau kerja sama: [support@mahasiswa.app](mailto:support@mahasiswa.app).
