@@ -1,240 +1,240 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="public/logo-light.svg">
-    <img src="public/logo-light.svg" alt="mahasiswa.app" width="240">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/logo-light.png">
+    <img src="docs/logo-light.png" alt="mahasiswa.app" width="360">
   </picture>
 </p>
 
 <p align="center">
-  <b>Platform belajar berbasis AI untuk mahasiswa Indonesia dari semua jurusan.</b><br>
-  Produk startup edtech Indonesia — <a href="https://mahasiswa.app">mahasiswa.app</a>
+  <b>AI-powered study platform for Indonesian university students across all majors.</b><br>
+  An Indonesian edtech startup product — <a href="https://mahasiswa.app">mahasiswa.app</a>
 </p>
 
-Unggah materi kuliah (PDF, DOCX, PPTX, TXT, Markdown, foto/scan, video YouTube, atau tempel teks), lalu AI menyusun catatan per bab, mind map, istilah, flashcard, kuis, soal ujian, dan Ringkasan Kilat — dengan personalisasi dari profil belajar pengguna.
+Upload your course material (PDF, DOCX, PPTX, TXT, Markdown, photos/scans, YouTube videos, or pasted text), and AI turns it into chaptered notes, mind maps, term explanations, flashcards, quizzes, exam questions, and Quick Summaries — personalized to each student's learning profile.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com)
 
-## Fitur
+## Features
 
-**Belajar dari materi**
-- **Materi** — unggah hingga 5 file (100 MB/file; audio maks. 25 MB) atau tautan YouTube (transkrip subtitle) → AI menyusun bab dan menulis catatan tiap bab, lengkap dengan istilah kunci dan judul otomatis
-- **Catatan bab** — editor ala Notion (menu `/`, seleksi → Tanya AI / Ubah dengan AI), mode catatan Kilat / Standar / Lengkap, revisi bab dengan AI, dan tombol "Laporkan kesalahan"
-- **Mind Map, Istilah, Chat** — peta konsep per bab (bisa disusun ulang, layar penuh, unduh PNG), daftar istilah + "Pahami lebih dalam", tutor AI per materi / per bab
-- **Latihan** — Flashcards (SM-2), Kuis (pilihan ganda, benar/salah, isi titik-titik), Soal Ujian esai dengan penilaian AI, Ringkasan Kilat
-- **Dokumen** — pratinjau file asli (PDF, Office, slide, foto, video YouTube) beserta ekspor PDF
-- **Bagikan catatan** — tautan publik hanya-baca per bab/flashcard
+**Learning from your material**
+- **Materials** — upload up to 5 files (100 MB per file; audio max. 25 MB) or paste a YouTube link (subtitle transcript) → AI builds a chapter outline and writes notes for each chapter, including key terms and an auto-generated title
+- **Chapter notes** — Notion-style editor (`/` menu, selection → Ask AI / Edit with AI), Quick / Standard / Complete note modes, AI chapter revision, and a "Report an error" button
+- **Mind Map, Terms, Chat** — per-chapter concept map (drag to rearrange, fullscreen, PNG download), glossary with "Understand deeper", AI tutor for the whole material or a single chapter
+- **Practice** — Flashcards (SM-2), Quizzes (multiple choice, true/false, fill-in-the-blank), Essay Exam Questions graded by AI, Quick Summary
+- **Document** — original file preview (PDF, Office, slides, photos, YouTube videos) with PDF export
+- **Share notes** — public read-only links for selected chapters/flashcards
 
-**Lainnya**
-- **Ujian** — prediksi soal baru + kunci jawaban dari kumpulan soal ujian lama
-- **Mata Kuliah** — kelompokkan materi dan atur tanggal ujian (hitung mundur di Dashboard)
-- **Progres** — streak, XP, level, Leaderboard (pribadi & kampus), Timer Fokus
-- **Akun** — masuk/daftar email, "Lanjutkan dengan Google" (opsional), lupa/reset kata sandi, foto profil, hapus akun
-- **Admin** (`/admin`) — statistik pemakaian, moderasi pengguna, laporan kesalahan, demografi & analitik onboarding tamu
+**Everything else**
+- **Exam Prediction** — predicted exam questions + answer keys generated from past exam papers
+- **Courses** — group materials and set exam dates (countdown on the Dashboard)
+- **Progress** — streak, XP, levels, Leaderboard (personal & campus), Focus Timer
+- **Account** — email sign up / login, "Continue with Google" (optional), forgot/reset password, profile photo, account deletion
+- **Admin** (`/admin`) — usage statistics, user moderation, error reports, guest onboarding demographics & analytics
 
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · MongoDB (Mongoose 9) · TipTap 3 · KaTeX · zod · Vitest
 
-| Kebutuhan AI | Penyedia |
+| AI task | Provider |
 | --- | --- |
-| Cepat: kerangka & catatan bab, kuis, prediksi soal materi, mind map, Ringkasan Kilat | **Groq** (`openai/gpt-oss-120b`), cadangan DeepSeek |
-| Tutor/chat, penilaian jawaban, penjelasan istilah, prediksi soal ujian | **Nous** (`deepseek/deepseek-v4.1-flash`, cadangan `deepseek-v4-flash`) |
-| OCR dokumen & gambar | **Mistral OCR** |
-| Rekaman audio | **Groq Whisper** |
+| Fast: outline & chapter notes, quizzes, material exam questions, mind maps, Quick Summary | **Groq** (`openai/gpt-oss-120b`), DeepSeek fallback |
+| Tutor/chat, answer grading, term explanations, exam predictions | **Nous** (`deepseek/deepseek-v4.1-flash`, fallback `deepseek-v4-flash`) |
+| Document & image OCR | **Mistral OCR** |
+| Audio recordings | **Groq Whisper** |
 
-Data disimpan lokal: database di `./data/db`, file upload di `./storage/uploads`.
+Local data is stored on disk: database in `./data/db`, uploaded files in `./storage/uploads`.
 
-## Menjalankan
+## Getting Started
 
 ```bash
 npm install
-cp .env.example .env.local     # isi NOUS_API_KEY dan AUTH_SECRET
-npm run setup:db               # (Windows, sekali saja) unduh MongoDB portable ke ./.local
-npm run dev                    # nyalakan MongoDB lokal bila belum jalan, lalu web → http://localhost:3000
+cp .env.example .env.local     # fill in NOUS_API_KEY and AUTH_SECRET
+npm run setup:db               # (Windows, once) download portable MongoDB into ./.local
+npm run dev                    # starts local MongoDB if needed, then the web app → http://localhost:3000
 ```
 
-Jika MongoDB sudah terpasang di sistem, lewati `setup:db` — MongoDB dari PATH yang dipakai. `npm run db` menjalankan MongoDB saja.
+If MongoDB is already installed on your system, skip `setup:db` — the MongoDB on your PATH is used. `npm run db` starts MongoDB only.
 
-| Perintah | Kegunaan |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | MongoDB lokal (bila perlu) + Next.js dev server |
-| `npm run db` | MongoDB lokal saja |
+| `npm run dev` | Local MongoDB (if needed) + Next.js dev server |
+| `npm run db` | Local MongoDB only |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
-| `npm test` | Unit test Vitest untuk fungsi murni `src/lib` |
-| `npm run build` / `npm start` | build & jalankan produksi |
+| `npm test` | Vitest unit tests for pure functions in `src/lib` |
+| `npm run build` / `npm start` | Production build / run |
 
-Skrip lain di `scripts/`: `seed-leaderboard-demo.mjs` (akun demo leaderboard, hanya MongoDB lokal; `--remove` untuk menghapus), `update-campus-data.py` (perbarui `src/data/campuses.json` dari data PDDikti), `eval/` (materi uji kualitas catatan AI lintas jurusan).
+Other scripts in `scripts/`: `seed-leaderboard-demo.mjs` (demo leaderboard accounts, local MongoDB only; `--remove` to undo), `update-campus-data.py` (refresh `src/data/campuses.json` from PDDikti data), `eval/` (cross-major AI note quality fixtures).
 
-## Konfigurasi (`.env.local`)
+## Configuration (`.env.local`)
 
-| Variabel | Keterangan |
+| Variable | Description |
 | --- | --- |
 | `MONGODB_URI` | default `mongodb://127.0.0.1:27017/mahasiswa_app` |
-| `NOUS_API_KEY` | API key Nous Portal (`sk-nous-…`) |
+| `NOUS_API_KEY` | Nous Portal API key (`sk-nous-…`) |
 | `AI_BASE_URL` | `https://inference-api.nousresearch.com/v1` |
 | `AI_MODEL` / `AI_FALLBACK_MODEL` | default `deepseek/deepseek-v4.1-flash` / `deepseek/deepseek-v4-flash` |
-| `GROQ_API_KEY` | API key Groq (fitur cepat & transkripsi) |
+| `GROQ_API_KEY` | Groq API key (fast features & transcription) |
 | `GROQ_MODEL` | default `openai/gpt-oss-120b` |
 | `GROQ_WHISPER_MODEL` | default `whisper-large-v3-turbo` |
-| `MISTRAL_API_KEY` | API key Mistral untuk OCR dokumen & gambar |
+| `MISTRAL_API_KEY` | Mistral API key for document & image OCR |
 | `MISTRAL_OCR_MODEL` | default `mistral-ocr-latest` |
-| `AUTH_SECRET` | string acak ≥ 32 karakter untuk menandatangani sesi & token penampil Office — wajib di semua lingkungan; `npm run dev` membuatnya otomatis bila belum ada |
-| `APP_URL` | alamat publik (wajib di produksi): penampil Microsoft Office, tautan reset kata sandi, sitemap, gambar pratinjau |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | "Lanjutkan dengan Google" (opsional; kosong = tombol tidak tampil). Authorized redirect URI: `<APP_URL>/api/auth/google/callback` |
-| `RESEND_API_KEY` / `EMAIL_FROM` | email "Lupa kata sandi" lewat Resend; kosong = pengguna diminta menghubungi admin |
-| `RESET_EMAIL_DAILY_LIMIT` | batas total email reset per hari (bawaan 100) |
-| `CONTACT_EMAIL` | kontak di Kebijakan Privasi & Ketentuan Layanan |
-| `TRUSTED_PROXY` | set `1` hanya di produksi di belakang reverse proxy tepercaya (membaca IP klien dari entri terakhir `X-Forwarded-For`) |
+| `AUTH_SECRET` | random string ≥ 32 chars used to sign sessions & Office viewer tokens — required in every environment; `npm run dev` generates it automatically if missing |
+| `APP_URL` | public origin (required in production): Microsoft Office viewer, password reset links, sitemap, preview images |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | "Continue with Google" (optional; empty = button hidden). Authorized redirect URI: `<APP_URL>/api/auth/google/callback` |
+| `RESEND_API_KEY` / `EMAIL_FROM` | "Forgot password" email via Resend; empty = users are asked to contact the admin |
+| `RESET_EMAIL_DAILY_LIMIT` | total reset emails allowed per day (default 100) |
+| `CONTACT_EMAIL` | contact shown on the Privacy Policy & Terms of Service |
+| `TRUSTED_PROXY` | set to `1` only in production behind a trusted reverse proxy (reads the client IP from the last `X-Forwarded-For` entry) |
 
 ## API
 
-Semua endpoint berada di bawah `/api`. Respons error berbentuk `{ "error": "pesan" }` dengan status HTTP sesuai (400/401/403/404/409/413/429/500).
+All endpoints live under `/api`. Error responses have the shape `{ "error": "message" }` with the matching HTTP status (400/401/403/404/409/413/429/500).
 
-**Aturan umum**
-- Endpoint ber-sesi memakai cookie login (JWT) dan dibungkus `withAuth`: wajib login, memvalidasi parameter `id`, serta membatasi permintaan per pengguna (**120/menit**, GET juga 120/menit). POST ke `/api/chat`, `/api/exam-predictions`, dan `/api/materials` dibatasi lebih ketat: **12/menit** dan **300/hari**.
-- Endpoint publik tidak memerlukan sesi (auth, kampus, analitik onboarding tamu, file penampil Office bertoken).
-- Upload materi: maks. 5 file × 100 MB (audio maks. 25 MB/file); prediksi ujian: maks. 10 file × 100 MB.
-- Proses AI berjalan di latar belakang (`after`): endpoint pembuatan mengembalikan `id`, lalu status dipantau lewat `GET` endpoint terkait.
+**General rules**
+- Authenticated endpoints use the login cookie (JWT) and are wrapped in `withAuth`: they require login, validate the `id` parameter, and rate-limit requests per user (**120/min**; GET is also 120/min). POST requests to `/api/chat`, `/api/exam-predictions`, and `/api/materials` are limited more strictly: **12/min** and **300/day**.
+- Public endpoints require no session (auth, campuses, guest onboarding analytics, token-signed Office viewer files).
+- Material upload: max. 5 files × 100 MB (audio max. 25 MB per file); exam predictions: max. 10 files × 100 MB.
+- AI work runs in the background (`after`): creation endpoints return an `id`, then progress is polled via the matching `GET` endpoint.
 
-### Autentikasi & akun publik
+### Auth & public endpoints
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Daftar email & kata sandi (`{ email, password }`, sandi ≥ 8 karakter) |
-| `POST` | `/api/auth/login` | Masuk (`{ email, password }`) |
-| `POST` | `/api/auth/logout` | Keluar (hapus cookie sesi) |
-| `GET` | `/api/auth/logout` | Hapus cookie lalu arahkan ke `/login` (dipakai saat sesi dicabut) |
-| `POST` | `/api/auth/forgot` | Kirim email tautan reset (`{ email }`); jawaban selalu sama |
-| `POST` | `/api/auth/reset` | Simpan kata sandi baru dari token (`{ token, password }`) lalu masuk |
-| `GET` | `/api/auth/google` | Mulai OAuth Google (`?from=/login\|/register\|/onboarding&next=…`) |
-| `GET` | `/api/auth/google/callback` | Callback OAuth Google |
-| `GET` | `/api/campuses` | Cari daftar kampus (`?q=`) |
-| `POST` | `/api/onboarding/track` | Analitik tamu Kenalan (`{ gid, event, step?, answers?, error?, meta? }`) |
-| `GET` | `/api/office/[token]/[name]` | File DOCX/PPTX untuk penampil Microsoft Office (token bertanda tangan) |
+| `POST` | `/api/auth/register` | Sign up with email & password (`{ email, password }`, password ≥ 8 chars) |
+| `POST` | `/api/auth/login` | Log in (`{ email, password }`) |
+| `POST` | `/api/auth/logout` | Log out (clears the session cookie) |
+| `GET` | `/api/auth/logout` | Clear the cookie and redirect to `/login` (used when a session is revoked) |
+| `POST` | `/api/auth/forgot` | Send a password reset link email (`{ email }`); response is always identical |
+| `POST` | `/api/auth/reset` | Set a new password from a token (`{ token, password }`) and sign in |
+| `GET` | `/api/auth/google` | Start Google OAuth (`?from=/login\|/register\|/onboarding&next=…`) |
+| `GET` | `/api/auth/google/callback` | Google OAuth callback |
+| `GET` | `/api/campuses` | Search the campus list (`?q=`) |
+| `POST` | `/api/onboarding/track` | Guest onboarding analytics (`{ gid, event, step?, answers?, error?, meta? }`) |
+| `GET` | `/api/office/[token]/[name]` | DOCX/PPTX file for the Microsoft Office viewer (signed token) |
 
-### Materi & catatan
+### Materials & notes
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/materials` | Buat materi (multipart: `files`/`file`, `text`, atau `youtube`; `subject` wajib; `mode`/`tone`/`language` opsional) → `{ id }`, catatan ditulis di latar |
-| `GET` | `/api/materials/[id]` | Status proses (`status`, `progress`, `error`, `title`) |
-| `PATCH` | `/api/materials/[id]` | Tandai bab dibaca (`{ readChapter }`) atau ubah judul/mata kuliah (`{ title?, subject? }`) |
-| `DELETE` | `/api/materials/[id]` | Hapus materi beserta bab, kuis, flashcard, chat, mind map, istilah, dan file |
-| `POST` | `/api/materials/[id]/retry` | Proses ulang materi ("Coba lagi" / "Buat ulang semua catatan") |
-| `GET` | `/api/materials/options` | Daftar mata kuliah + pengaturan awal "Atur Catatan" |
-| `PUT` | `/api/materials/[id]/chapters` | Susun ulang / ganti judul / tambah / hapus bab (`{ chapters: [{ from, title }] }`) |
-| `PATCH` | `/api/materials/[id]/chapters/[n]` | Simpan isi bab (`{ title?, body }`) dengan pengecekan konflik |
-| `POST` | `/api/materials/[id]/chapters/[n]` | Tulis ulang bab dengan AI (`{ feedback? }`) |
-| `POST` | `/api/materials/[id]/chapters/[n]/revise` | "Ubah dengan AI" teks terpilih (`{ text, instruction }`) → `{ markdown }` |
-| `GET` / `PATCH` | `/api/materials/[id]/share` | Status/atur bagian yang dibagikan (`{ chapters?, flashcards? }`) |
-| `GET` | `/api/files/[id]` | File asli materi (`?f=<n>` untuk materi multi-file) |
-| `GET` | `/api/files/[id]/media` | Gambar di dalam slide PPTX (`?f=<file>&p=…`) |
-| `GET` | `/api/youtube/preview` | Pratinjau judul & channel video (`?id=<videoId>`) |
+| `POST` | `/api/materials` | Create a material (multipart: `files`/`file`, `text`, or `youtube`; `subject` required; `mode`/`tone`/`language` optional) → `{ id }`; notes are written in the background |
+| `GET` | `/api/materials/[id]` | Processing status (`status`, `progress`, `error`, `title`) |
+| `PATCH` | `/api/materials/[id]` | Mark a chapter as read (`{ readChapter }`) or edit title/course (`{ title?, subject? }`) |
+| `DELETE` | `/api/materials/[id]` | Delete the material with its chapters, quizzes, flashcards, chats, mind maps, terms, and files |
+| `POST` | `/api/materials/[id]/retry` | Reprocess the material ("Try again" / "Regenerate all notes") |
+| `GET` | `/api/materials/options` | Course list + initial "Note Settings" options |
+| `PUT` | `/api/materials/[id]/chapters` | Reorder / rename / add / remove chapters (`{ chapters: [{ from, title }] }`) |
+| `PATCH` | `/api/materials/[id]/chapters/[n]` | Save chapter body (`{ title?, body }`) with conflict detection |
+| `POST` | `/api/materials/[id]/chapters/[n]` | Rewrite a chapter with AI (`{ feedback? }`) |
+| `POST` | `/api/materials/[id]/chapters/[n]/revise` | "Edit with AI" on selected text (`{ text, instruction }`) → `{ markdown }` |
+| `GET` / `PATCH` | `/api/materials/[id]/share` | Read/update shared content (`{ chapters?, flashcards? }`) |
+| `GET` | `/api/files/[id]` | Original material file (`?f=<n>` for multi-file materials) |
+| `GET` | `/api/files/[id]/media` | Image inside a PPTX slide (`?f=<file>&p=…`) |
+| `GET` | `/api/youtube/preview` | Preview video title & channel (`?id=<videoId>`) |
 
-### Belajar & latihan
+### Study & practice
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/materials/[id]/mindmap` | Mind map bab (`{ chapter, force? }`) → `{ tree }` |
-| `POST` | `/api/materials/[id]/terms` | "Pahami lebih dalam" satu istilah (`{ term }`) |
-| `POST` | `/api/materials/[id]/summary-sheet` | Ringkasan Kilat (`{ force? }`) → `{ md }` |
-| `POST` | `/api/materials/[id]/predictions` | Buat 8 prediksi soal esai materi |
-| `POST` | `/api/materials/[id]/predictions/[i]/answer` | Contoh jawaban A untuk soal ke-`i` → `{ answer }` |
-| `POST` | `/api/materials/[id]/predictions/[i]/check` | Nilai jawaban esai (`{ answer }`) |
-| `POST` | `/api/materials/[id]/quiz` | Buat kuis (`{ count, difficulty, type: "pg"\|"bs"\|"isian", chapters }`) → `{ id }` |
-| `POST` | `/api/quiz/[id]/attempt` | Nilai jawaban kuis (`{ answers: (number\|string)[] }`) |
-| `POST` | `/api/quiz/[id]/cards` | Ubah soal yang salah menjadi flashcard (`{ indices }`) |
-| `POST` | `/api/materials/[id]/flashcards` | Buat flashcard AI (`{ count, replace? }`) → kartu terbaru |
-| `POST` | `/api/flashcards` | Tambah kartu manual (`{ materialId, front, back, topic? }`) |
-| `PATCH` / `DELETE` | `/api/flashcards/[id]` | Ubah isi kartu / hapus kartu |
-| `POST` | `/api/flashcards/[id]/review` | Ulas kartu SM-2 (`{ grade: 0–3 }`) → `{ dueAt, interval }` |
+| `POST` | `/api/materials/[id]/mindmap` | Chapter mind map (`{ chapter, force? }`) → `{ tree }` |
+| `POST` | `/api/materials/[id]/terms` | "Understand deeper" for one term (`{ term }`) |
+| `POST` | `/api/materials/[id]/summary-sheet` | Quick Summary (`{ force? }`) → `{ md }` |
+| `POST` | `/api/materials/[id]/predictions` | Generate 8 predicted essay questions for the material |
+| `POST` | `/api/materials/[id]/predictions/[i]/answer` | Model A-grade answer for question `i` → `{ answer }` |
+| `POST` | `/api/materials/[id]/predictions/[i]/check` | Grade an essay answer (`{ answer }`) |
+| `POST` | `/api/materials/[id]/quiz` | Create a quiz (`{ count, difficulty, type: "pg"\|"bs"\|"isian", chapters }`) → `{ id }` |
+| `POST` | `/api/quiz/[id]/attempt` | Grade quiz answers (`{ answers: (number\|string)[] }`) |
+| `POST` | `/api/quiz/[id]/cards` | Turn wrong answers into flashcards (`{ indices }`) |
+| `POST` | `/api/materials/[id]/flashcards` | Generate AI flashcards (`{ count, replace? }`) → latest deck |
+| `POST` | `/api/flashcards` | Add a manual card (`{ materialId, front, back, topic? }`) |
+| `PATCH` / `DELETE` | `/api/flashcards/[id]` | Edit / delete a card |
+| `POST` | `/api/flashcards/[id]/review` | Review a card with SM-2 (`{ grade: 0–3 }`) → `{ dueAt, interval }` |
 
-### Chat AI
+### AI Chat
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/chat` | Kirim pesan tutor (`{ message, threadId?, materialId?, chapter? }`); membalas stream teks + header `X-Thread-Id` |
-| `GET` | `/api/chat/[id]` | Isi percakapan (`{ title, messages }`) |
-| `DELETE` | `/api/chat/[id]` | Hapus percakapan |
+| `POST` | `/api/chat` | Send a tutor message (`{ message, threadId?, materialId?, chapter? }`); responds with a text stream + `X-Thread-Id` header |
+| `GET` | `/api/chat/[id]` | Conversation content (`{ title, messages }`) |
+| `DELETE` | `/api/chat/[id]` | Delete a conversation |
 
-### Ujian & mata kuliah
+### Exams & courses
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/exam-predictions` | Buat prediksi dari soal ujian lama (multipart: `files`, `text`, `title`, `subject`, `examType`, `count`, `notes`, `materialId`) → `{ id }` |
-| `GET` / `DELETE` | `/api/exam-predictions/[id]` | Status proses / hapus koleksi prediksi |
-| `POST` | `/api/exam-predictions/[id]/retry` | Proses ulang prediksi |
-| `GET` / `POST` | `/api/courses` | Daftar / tambah mata kuliah (`{ name }`) |
-| `PATCH` / `DELETE` | `/api/courses/[id]` | Ganti nama / hapus mata kuliah (materi tidak ikut terhapus) |
-| `PUT` | `/api/courses/[id]/exam` | Atur tanggal ujian (`{ date: "YYYY-MM-DD", label }`) atau hapus (`{ date: null }`) |
+| `POST` | `/api/exam-predictions` | Create predictions from past exam papers (multipart: `files`, `text`, `title`, `subject`, `examType`, `count`, `notes`, `materialId`) → `{ id }` |
+| `GET` / `DELETE` | `/api/exam-predictions/[id]` | Processing status / delete prediction set |
+| `POST` | `/api/exam-predictions/[id]/retry` | Reprocess predictions |
+| `GET` / `POST` | `/api/courses` | List / add a course (`{ name }`) |
+| `PATCH` / `DELETE` | `/api/courses/[id]` | Rename / delete a course (materials are kept) |
+| `PUT` | `/api/courses/[id]/exam` | Set the exam date (`{ date: "YYYY-MM-DD", label }`) or clear it (`{ date: null }`) |
 
-### Profil & lainnya
+### Profile & misc
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/onboarding` | Simpan jawaban Kenalan (profil & preferensi belajar) |
-| `PATCH` / `DELETE` | `/api/profile` | Ubah nama/kampus / hapus akun permanen (wajib sandi atau email) |
-| `POST` / `DELETE` | `/api/profile/avatar` | Unggah / hapus foto profil (JPG/PNG/WEBP, maks. 1 MB) |
-| `PUT` | `/api/profile/password` | Ganti kata sandi (wajib sandi lama; perangkat lain ikut keluar) |
-| `PUT` | `/api/profile/privacy` | Pengaturan privasi (`{ boardOptOut }`) |
-| `GET` | `/api/avatar/[id]` | Ambil foto profil (dibatasi sesuai hak lihat) |
-| `POST` | `/api/reports` | "Laporkan kesalahan" catatan/soal |
-| `POST` | `/api/track` | Detak waktu aktif & kunjungan halaman (`{ path, sec, view?, device?, pwa? }`) |
+| `POST` | `/api/onboarding` | Save onboarding answers (profile & learning preferences) |
+| `PATCH` / `DELETE` | `/api/profile` | Update name/campus / permanently delete the account (password or email confirmation required) |
+| `POST` / `DELETE` | `/api/profile/avatar` | Upload / remove profile photo (JPG/PNG/WEBP, max. 1 MB) |
+| `PUT` | `/api/profile/password` | Change password (current password required; other devices are signed out) |
+| `PUT` | `/api/profile/privacy` | Privacy settings (`{ boardOptOut }`) |
+| `GET` | `/api/avatar/[id]` | Fetch a profile photo (access-controlled) |
+| `POST` | `/api/reports` | "Report an error" on notes or questions |
+| `POST` | `/api/track` | Active time & page view heartbeat (`{ path, sec, view?, device?, pwa? }`) |
 
 ### Admin
 
-Hanya untuk akun di `ADMIN_EMAILS`; selain admin mendapat 404.
+Available only to accounts in `ADMIN_EMAILS`; everyone else receives 404.
 
-| Metode | Endpoint | Keterangan |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/admin/pengguna/[id]` | Tindakan pada pengguna: `blokir`, `buka-blokir`, `paksa-keluar`, `sembunyikan`, `catatan`, `internal`, `reset-sandi` |
-| `GET` | `/api/admin/pengguna/ekspor` | Ekspor daftar pengguna (CSV) sesuai filter |
-| `GET` | `/api/admin/onboarding/ekspor` | Ekspor data onboarding tamu (CSV) |
-| `PATCH` | `/api/admin/laporan/[id]` | Tandai laporan selesai / buka lagi (`{ resolved }`) |
+| `POST` | `/api/admin/pengguna/[id]` | User actions: `blokir`, `buka-blokir`, `paksa-keluar`, `sembunyikan`, `catatan`, `internal`, `reset-sandi` |
+| `GET` | `/api/admin/pengguna/ekspor` | Export the user list (CSV) matching current filters |
+| `GET` | `/api/admin/onboarding/ekspor` | Export guest onboarding data (CSV) |
+| `PATCH` | `/api/admin/laporan/[id]` | Mark a report resolved / reopen (`{ resolved }`) |
 
-## Publish (produksi)
+## Production Deployment
 
-1. **Server:** jalankan di VPS/container dengan **disk permanen** (file unggahan disimpan di `storage/uploads`) dan **satu instance** (batas permintaan & cache ada di memori). Platform serverless seperti Vercel tidak cocok tanpa memindahkan file ke object storage.
-2. **Database:** MongoDB produksi (mis. Atlas) di `MONGODB_URI`, dengan backup harian.
-3. **Env wajib:** `AUTH_SECRET` (≥ 32 karakter acak), `APP_URL` (https), `NOUS_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`; disarankan `RESEND_API_KEY` + `EMAIL_FROM` dan `CONTACT_EMAIL`.
-4. **Build & jalan:** `npm ci && npm run build && npm start` di belakang HTTPS (reverse proxy seperti Caddy/Nginx; header `X-Forwarded-For`/`Host` diteruskan) dan set `TRUSTED_PROXY=1`. Batas unggah 100 MB per file (maks. 5 file per materi = 500 MB): naikkan juga batas body di reverse proxy (mis. `client_max_body_size 512m;` di Nginx).
-5. **Setelah online:** buka `/admin` dengan akun admin (`ADMIN_EMAILS` di `src/lib/admin.ts`), tandai akun uji sebagai "akun uji", dan cek halaman `/privasi`, `/ketentuan`, `/lupa-sandi`, serta pratinjau tautan di WhatsApp.
-6. **Percepat indeksasi (Bing/Yandex):** kirim URL lewat IndexNow — key ada di `public/indexnow-<key>.txt`:
+1. **Server:** run on a VPS/container with a **persistent disk** (uploads live in `storage/uploads`) and a **single instance** (rate limits & caches are in memory). Serverless platforms like Vercel don't fit without moving files to object storage.
+2. **Database:** production MongoDB (e.g. Atlas) in `MONGODB_URI`, with daily backups.
+3. **Required env:** `AUTH_SECRET` (≥ 32 random chars), `APP_URL` (https), `NOUS_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`; recommended: `RESEND_API_KEY` + `EMAIL_FROM` and `CONTACT_EMAIL`.
+4. **Build & run:** `npm ci && npm run build && npm start` behind HTTPS (reverse proxy such as Caddy/Nginx; forward `X-Forwarded-For`/`Host`) and set `TRUSTED_PROXY=1`. Upload limit is 100 MB per file (max. 5 files per material = 500 MB): raise the reverse proxy body limit too (e.g. `client_max_body_size 512m;` in Nginx).
+5. **After launch:** open `/admin` with an admin account (`ADMIN_EMAILS` in `src/lib/admin.ts`), mark test accounts as "test account", and check `/privasi`, `/ketentuan`, `/lupa-sandi`, and link previews in WhatsApp.
+6. **Speed up indexing (Bing/Yandex):** submit URLs via IndexNow — the key is in `public/indexnow-<key>.txt`:
    `curl -X POST https://api.indexnow.org/indexnow -H "Content-Type: application/json" -d '{"host":"mahasiswa.app","key":"<key>","keyLocation":"https://mahasiswa.app/<key>.txt","urlList":["https://mahasiswa.app/"]}'`.
-   Google tidak memakai IndexNow; untuk Google cukup sitemap + Search Console.
+   Google doesn't use IndexNow; for Google, a sitemap + Search Console is enough.
 
-## Struktur
+## Project Structure
 
 ```
 src/app/page.tsx      landing page
 src/app/(auth)        login, register, lupa-sandi, reset-sandi
 src/app/(app)         dashboard, materi/[id]/…, ujian, mata-kuliah, flashcard, cari, streak, leaderboard, profil
-src/app/(admin)       dasbor admin (/admin, hanya ADMIN_EMAILS; selain admin dapat 404)
-src/app/(legal)       privasi, ketentuan
-src/app/onboarding    kenalan tanpa akun
-src/app/bantuan       Pusat Bantuan (isi di src/lib/help.ts)
-src/app/b/[token]     catatan yang dibagikan (tanpa login)
-src/app/api           route handler (lihat bagian API di atas)
-src/components        komponen bersama (ui.tsx, Modal, Dropdown, Markdown, Mascot, …); landing/ untuk landing page; mindmap/ untuk viewer Mind Map
-src/lib               ai.ts (Groq/Nous + cadangan), study/ (semua fitur AI belajar), chapters.ts, extract.ts (OCR), xp.ts, auth.ts, api.ts (withAuth)
-src/models            skema Mongoose
-src/proxy.ts          cek login, daftar halaman publik, dan CSP
-scripts/              dev server, MongoDB lokal, skrip data, materi uji AI
-docs/                 panduan uji pengguna
-backup/               cadangan fitur/logo yang sudah dihapus (.txt, tidak ikut build)
+src/app/(admin)       admin dashboard (/admin, ADMIN_EMAILS only; everyone else gets 404)
+src/app/(legal)       privasi, ketentuan (privacy policy, terms of service)
+src/app/onboarding    guest onboarding
+src/app/bantuan       Help Center (content in src/lib/help.ts)
+src/app/b/[token]     publicly shared notes (no login)
+src/app/api           route handlers (see the API section above)
+src/components        shared components (ui.tsx, Modal, Dropdown, Markdown, Mascot, …); landing/ for the landing page; mindmap/ for the Mind Map viewer
+src/lib               ai.ts (Groq/Nous + fallback), study/ (all AI study features), chapters.ts, extract.ts (OCR), xp.ts, auth.ts, api.ts (withAuth)
+src/models            Mongoose schemas
+src/proxy.ts          login check, public route allow-list, and CSP
+scripts/              dev server, local MongoDB, data scripts, AI quality fixtures
+docs/                 user testing guide, README logo assets
+backup/               removed features/logo backups (.txt, excluded from builds)
 ```
 
-Catatan untuk AI assistant ada di `AGENTS.md` (aturan umum) dan `.claude/rules/` (detail per fitur).
+Notes for AI assistants live in `AGENTS.md` (general rules) and `.claude/rules/` (per-feature details).
 
-## Lisensi & Hak Cipta
+## License & Copyright
 
-**Proprietary — Seluruh hak cipta dilindungi.** mahasiswa.app adalah produk startup edtech Indonesia. Kode sumber, desain, logo, maskot, teks, dan aset lain dalam repositori ini adalah milik eksklusif **mahasiswa.app**.
+**Proprietary — All rights reserved.** mahasiswa.app is an Indonesian edtech startup product. All source code, designs, logos, mascot assets, text, and other assets in this repository are the exclusive property of **mahasiswa.app**.
 
-Dilarang menyalin, memodifikasi, mendistribusikan, menjual, atau menggunakan bagian mana pun dari repositori ini — baik untuk kepentingan komersial maupun non-komersial — tanpa izin tertulis terlebih dahulu dari pemilik.
+No part of this repository may be copied, modified, distributed, sold, or used — for commercial or non-commercial purposes — without prior written permission from the owner.
 
-© 2026 mahasiswa.app. Seluruh hak cipta dilindungi. Untuk pertanyaan lisensi atau kerja sama: [support@mahasiswa.app](mailto:support@mahasiswa.app).
+© 2026 mahasiswa.app. All rights reserved. For licensing or partnership inquiries: [support@mahasiswa.app](mailto:support@mahasiswa.app).
