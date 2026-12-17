@@ -20,7 +20,7 @@ const MaterialSchema = new Schema(
     error: String,
     summary: { type: String, default: "" },
     keyTerms: [{ term: String, definition: String, _id: false }],
-    // Prediksi soal ujian materi (lihat generatePredictions di src/lib/study.ts). `type` = tingkat berpikir (Bloom),
+    // Prediksi soal ujian materi (lihat generatePredictions di src/lib/study/predictions.ts). `type` = tingkat berpikir (Bloom),
     // `attempt` = jawaban terakhir pengguna + penilaian AI (gradePrediction).
     predictions: [
       {

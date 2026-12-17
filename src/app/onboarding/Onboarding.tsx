@@ -472,8 +472,8 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
             />
             <p className="text-sm leading-relaxed text-muted">
               Dengan mendaftar, kamu menyetujui{" "}
-              <Link href="/ketentuan" target="_blank" className="font-semibold text-ink hover:underline">Ketentuan Layanan</Link> dan{" "}
-              <Link href="/privasi" target="_blank" className="font-semibold text-ink hover:underline">Kebijakan Privasi</Link>.
+              <Link href="/ketentuan" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink hover:underline">Ketentuan Layanan</Link> dan{" "}
+              <Link href="/privasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink hover:underline">Kebijakan Privasi</Link>.
             </p>
             <p className="text-sm text-muted">
               Sudah punya akun?{" "}

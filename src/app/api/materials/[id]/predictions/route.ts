@@ -13,7 +13,10 @@ export const POST = withAuth<{ id: string }>(async (_req, session, { id }) => {
   // Lewat driver: field baru (petunjuk, rubrik, …) tetap tersimpan walau schema di server dev masih versi lama.
   // Prediksi baru menggantikan yang lama beserta jawaban latihannya.
   const items = await generatePredictions(id, session.userId);
-  await Material.collection.updateOne({ _id: new Types.ObjectId(id) }, { $set: { predictions: items } });
+  await Material.collection.updateOne(
+    { _id: new Types.ObjectId(id), userId: new Types.ObjectId(session.userId), status: "ready" },
+    { $set: { predictions: items } },
+  );
   track(session.userId, "buat-soal");
   return NextResponse.json({ ok: true });
 });

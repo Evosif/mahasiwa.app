@@ -55,7 +55,7 @@ export async function linkGuest(gid: unknown, userId: Types.ObjectId | string, a
   if (typeof gid !== "string" || !/^[A-Za-z0-9-]{16,64}$/.test(gid)) return;
   const now = new Date();
   await GuestOnboarding.updateOne(
-    { gid },
+    { gid, linked: { $ne: true } },
     { $set: { linked: true, outcome: applied ? "daftar" : "masuk", userId, linkedAt: now, lastAt: now }, ...(applied ? { $min: { "stepAt.done": now } } : {}) },
   ).catch(() => {});
 }

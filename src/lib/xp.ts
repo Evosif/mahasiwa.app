@@ -54,7 +54,14 @@ export async function awardXp(userId: string, amount: number) {
     },
   ]);
   if (!res.matchedCount) return;
-  await Activity.updateOne({ userId: new Types.ObjectId(userId), date: today }, { $inc: { xp: amount } }, { upsert: true });
+  const filter = { userId: new Types.ObjectId(userId), date: today };
+  try {
+    await Activity.updateOne(filter, { $inc: { xp: amount } }, { upsert: true });
+  } catch (err) {
+    // Dua XP pertama di hari yang sama bersamaan: yang kalah upsert dapat E11000, cukup increment ulang.
+    if ((err as { code?: number })?.code !== 11000) throw err;
+    await Activity.updateOne(filter, { $inc: { xp: amount } });
+  }
 }
 
 /** Pengguna yang tampil di Leaderboard: sudah onboarding, tidak diblokir/disembunyikan, dan tidak memilih keluar. */

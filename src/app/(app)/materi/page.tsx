@@ -34,6 +34,7 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
       <form className="mb-4 mt-8">
         <LineInput
           name="q"
+          aria-label="Cari materi"
           defaultValue={q}
           enterKeyHint="search"
           submitOnEnter

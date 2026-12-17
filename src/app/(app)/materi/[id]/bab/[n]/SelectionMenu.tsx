@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowUp, Bold, Check, ChevronDown, Code, Highlighter, Italic
 import { ChatIcon } from "@/components/NoteIcons";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions } from "@/components/Modal";
 import { demoteHeadings, normalizeMath } from "@/lib/chapters";
 import { askAboutSelection } from "@/lib/note-events";
 import { api } from "@/lib/fetcher";
@@ -323,6 +323,7 @@ export function SelectionMenu({
               >
                 <input
                   autoComplete="off"
+                  aria-label="Perintah ubah bagian dengan AI"
                   value={custom}
                   onChange={(e) => setCustom(e.target.value)}
                   maxLength={300}
@@ -346,17 +347,14 @@ export function SelectionMenu({
           <div className="mt-4 max-h-[50dvh] overflow-y-auto rounded-2xl border-2 border-line bg-paper/60 p-4">
             <Markdown className="[--reading-size:15px]">{proposal.md}</Markdown>
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-end gap-2 max-sm:*:flex-1">
-            <button type="button" onClick={() => setProposal(null)} className="inline-flex h-11 items-center justify-center rounded-2xl px-4 text-sm font-bold text-ink transition-colors hover:bg-raised pointer-coarse:h-[46px]">
-              Batal
-            </button>
+          <ModalActions onCancel={() => setProposal(null)}>
             <Button type="button" variant="secondary" size="lg" onClick={() => apply("below")} className="btn-3d-line border-2">
               Sisipkan di bawah
             </Button>
             <Button type="button" size="lg" onClick={() => apply("replace")}>
               Ganti bagian ini
             </Button>
-          </div>
+          </ModalActions>
         </Modal>
       )}
     </>

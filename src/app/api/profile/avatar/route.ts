@@ -12,7 +12,9 @@ function sniff(b: Buffer) {
 }
 
 export const POST = withAuth(async (req, session) => {
-  const file = (await req.formData()).get("file");
+  const form = await req.formData().catch(() => null);
+  if (!form) return jsonError("File foto tidak valid");
+  const file = form.get("file");
   if (!(file instanceof File)) return jsonError("File foto tidak ada");
   if (file.size > MAX) return jsonError("Ukuran foto maksimal 1 MB");
   const buf = Buffer.from(await file.arrayBuffer());

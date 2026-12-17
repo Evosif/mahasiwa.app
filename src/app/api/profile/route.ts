@@ -16,7 +16,9 @@ const Body = z.object({
 });
 
 export const PATCH = withAuth(async (req, session) => {
-  const parsed = Body.safeParse(await req.json());
+  const raw = await req.json().catch(() => null);
+  if (!raw || typeof raw !== "object") return jsonError("Data tidak valid");
+  const parsed = Body.safeParse(raw);
   if (!parsed.success) return jsonError(parsed.error.issues[0].message);
   const { universityCode, university, ...rest } = parsed.data;
   if (universityCode && !campusByCode(universityCode)) return jsonError("Kampus tidak ditemukan dalam daftar.");
@@ -34,7 +36,8 @@ export const PATCH = withAuth(async (req, session) => {
  */
 export const DELETE = withAuth(async (req, session) => {
   if (!rateLimit(`delete-account:${session.userId}`, 5, 15 * 60_000)) return jsonError("Terlalu banyak percobaan. Coba lagi dalam 15 menit.", 429);
-  const { password, email } = await req.json().catch(() => ({}));
+  const raw = await req.json().catch(() => null);
+  const { password, email } = (raw && typeof raw === "object" ? raw : {}) as { password?: unknown; email?: unknown };
   const user = await User.findById(session.userId).select("passwordHash email").lean();
   if (!user) return jsonError("Akun tidak ditemukan", 404);
   if (isAdmin(user.email)) return jsonError("Akun admin tidak bisa dihapus dari sini.", 403);

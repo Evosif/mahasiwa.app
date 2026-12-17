@@ -43,7 +43,7 @@ export function ChapterList({ id, titles, words }: { id: string; titles: string[
   // Urutan bab di server (kunci per nomor bab) → dasar `from` saat menyimpan
   const server = useRef<Item[]>([]);
   const latest = useRef<Item[]>([]);
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const listRef = useRef<HTMLOListElement>(null);
   const geo = useRef<{ startY: number; tops: number[]; heights: number[] } | null>(null);
   const nonce = useRef(0);
@@ -57,14 +57,14 @@ export function ChapterList({ id, titles, words }: { id: string; titles: string[
     setEditing(true);
   }
 
-  /** Terapkan perubahan di layar lalu simpan (antre di belakang simpanan sebelumnya). */
-  function commit(list: Item[]) {
+  /** Terapkan perubahan di layar lalu simpan (antre di belakang simpanan sebelumnya). `true` = tersimpan. */
+  function commit(list: Item[]): Promise<boolean> {
     latest.current = list;
     setItems(list);
-    queue.current = queue.current.then(async () => {
+    const task = queue.current.then(async () => {
       const now = latest.current;
       const before = server.current;
-      if (now.length === before.length && now.every((it, i) => it.key === before[i].key && it.title === before[i].title)) return;
+      if (now.length === before.length && now.every((it, i) => it.key === before[i].key && it.title === before[i].title)) return true;
       setSaving(true);
       setError("");
       try {
@@ -79,15 +79,18 @@ export function ChapterList({ id, titles, words }: { id: string; titles: string[
         });
         server.current = now;
         router.refresh();
+        return true;
       } catch (err) {
         setError((err as Error).message);
         latest.current = before;
         setItems(before);
+        return false;
       } finally {
         setSaving(false);
       }
     });
-    return queue.current;
+    queue.current = task;
+    return task;
   }
 
   async function finish() {
@@ -271,10 +274,12 @@ export function ChapterList({ id, titles, words }: { id: string; titles: string[
       />
       {adding && (
         <AddChapterDialog
+          error={error}
           onClose={() => setAdding(false)}
           onAdd={async (title) => {
-            await commit([...items, { key: `n${nonce.current++}`, title }]);
-            setAdding(false);
+            const ok = await commit([...items, { key: `n${nonce.current++}`, title }]);
+            if (ok) setAdding(false);
+            return ok;
           }}
         />
       )}
@@ -310,7 +315,7 @@ function TitleInput({ title, label, onSave }: { title: string; label: string; on
   );
 }
 
-function AddChapterDialog({ onAdd, onClose }: { onAdd: (title: string) => Promise<void>; onClose: () => void }) {
+function AddChapterDialog({ onAdd, onClose, error }: { onAdd: (title: string) => Promise<boolean>; onClose: () => void; error?: string }) {
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(false);
   return (
@@ -330,6 +335,7 @@ function AddChapterDialog({ onAdd, onClose }: { onAdd: (title: string) => Promis
         <Label htmlFor="new-chapter">Judul bab</Label>
         <Input id="new-chapter" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} placeholder="Contoh: Latihan soal" autoFocus required />
       </div>
+      {error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}
       <ModalActions onCancel={onClose} disabled={saving}>
         <Button type="submit" size="lg" loading={saving} disabled={!title.trim()}>Tambah</Button>
       </ModalActions>

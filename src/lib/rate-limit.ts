@@ -1,4 +1,10 @@
 import "server-only";
+import { createHash } from "node:crypto";
+
+/** Kunci bucket untuk input pengguna (mis. email): di-hash supaya ukuran memori tetap pendek & tidak bisa dibanjiri string panjang. */
+export function rateLimitKey(value: string) {
+  return createHash("sha256").update(value.trim().toLowerCase().slice(0, 512)).digest("hex").slice(0, 40);
+}
 
 /**
  * Pembatas permintaan sederhana di memori server (cukup untuk satu instance server).

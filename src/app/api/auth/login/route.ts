@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { banActive, banMessage } from "@/lib/moderation";
 import { User } from "@/models/User";
 
@@ -14,10 +14,11 @@ export async function POST(req: Request) {
   // Batas per email TANPA IP (40/15 menit) mengunci per akun — tebakan dari banyak IP "berbeda" (header
   // palsu/botnet) tidak bisa memindahkan embernya; sandi yang dicetak salah 40x jelas bukan pengguna sah.
   const ip = clientIp(req);
-  const key = email.trim().toLowerCase();
+  const key = email.trim().toLowerCase().slice(0, 254);
+  const emailKey = rateLimitKey(key);
   if (
-    !rateLimit(`login-email:${key}`, 40, 15 * 60_000) ||
-    !rateLimit(`login:${ip}:${key}`, 10, 15 * 60_000) ||
+    !rateLimit(`login-email:${emailKey}`, 40, 15 * 60_000) ||
+    !rateLimit(`login:${ip}:${emailKey}`, 10, 15 * 60_000) ||
     !rateLimit(`login-ip:${ip}`, 100, 15 * 60_000)
   )
     return jsonError("Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.", 429);

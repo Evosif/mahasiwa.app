@@ -53,6 +53,14 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 const field =
   "w-full rounded-xl border border-line bg-card px-4 py-2.5 text-[16px] sm:text-sm text-ink placeholder:text-muted outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
 
+/** Kolom input di popup (45px, sudut besar, latar paper/60). */
+export const popupField =
+  "h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-primary sm:text-sm";
+export const popupFieldDanger = popupField.replace("focus:border-primary", "focus:border-danger");
+
+/** Dropdown pemilih percakapan/konteks di Chat (ada ikon di kiri). */
+export const chatPicker = "h-10 rounded-full border-2 border-line bg-card pl-9 pr-3 text-sm font-medium pointer-coarse:h-[44px]";
+
 // Default "off": tanpa atribut autocomplete, Chrome Android menampilkan baki saran isi-otomatis (sandi, kartu, alamat) di atas keyboard.
 export function Input({ className, autoComplete = "off", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(field, className)} autoComplete={autoComplete} {...props} />;

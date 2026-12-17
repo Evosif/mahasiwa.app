@@ -15,9 +15,16 @@ export function LogoutButton() {
       loading={busy}
       onClick={async () => {
         setBusy(true);
-        await fetch("/api/auth/logout", { method: "POST" });
-        router.replace("/login");
-        router.refresh();
+        try {
+          const res = await fetch("/api/auth/logout", { method: "POST" });
+          if (!res.ok) return;
+          router.replace("/login");
+          router.refresh();
+        } catch {
+          // gagal jaringan: biarkan tombol aktif lagi
+        } finally {
+          setBusy(false);
+        }
       }}
     >
       Keluar

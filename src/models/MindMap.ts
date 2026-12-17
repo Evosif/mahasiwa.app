@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-/** Mind map AI untuk satu bab materi (lihat generateMindMap di src/lib/study.ts). */
+/** Mind map AI untuk satu bab materi (lihat chapterMindMap di src/lib/study/mind-map.ts). */
 const MindMapSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },

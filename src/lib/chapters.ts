@@ -42,7 +42,7 @@ export function summarySnippet(md: string) {
     .slice(0, 150);
 }
 
-/** Panjang (karakter) deskripsi materi yang dianggap sudah singkat; lihat `shortenOverview` di study.ts. */
+/** Panjang (karakter) deskripsi materi yang dianggap sudah singkat; lihat `shortenOverview` di study/notes.ts. */
 export const BRIEF_MAX = 180;
 
 /** Pengantar sudah satu kalimat pendek (tidak perlu diringkas AI). Kosong = belum. */

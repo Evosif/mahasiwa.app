@@ -42,7 +42,7 @@ export function cleanTree(node: MindNode, depth = 0): MindNode {
   };
 }
 
-// Bagian penutup catatan AI yang bukan konsep (lihat NOTE_STYLE di src/lib/study.ts)
+// Bagian penutup catatan AI yang bukan konsep (lihat NOTE_STYLE di src/lib/study/notes.ts)
 const SKIP_HEADING = /^(cek pemahaman|uji pemahaman|latihan|pertanyaan|refleksi|istilah penting|key terms|check your understanding|quick check)/i;
 
 /**

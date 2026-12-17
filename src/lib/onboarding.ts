@@ -170,6 +170,7 @@ const FIELD_WORLD: Record<string, string> = {
   agama: "kehidupan beragama, kajian sumber/kitab, serta ibadah dan muamalah",
   pertanian: "lahan, tanaman, ternak, dan isu lingkungan",
   seni: "karya, proses kreatif, dan desain",
+  lainnya: "pengalaman sehari-hari dan bidang studi yang sedang ia tekuni",
 };
 
 const GOAL_RULES: Record<string, string> = {

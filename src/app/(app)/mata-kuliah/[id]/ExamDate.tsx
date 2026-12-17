@@ -3,15 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
-import { Button, ErrorText, Label } from "@/components/ui";
+import { Button, ErrorText, Label, popupField } from "@/components/ui";
 import { Dropdown } from "@/components/Dropdown";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
 import { dayWIB, todayWIB } from "@/lib/date";
 
 const LABELS = ["UTS", "UAS", "Kuis", "Ujian"];
-const field =
-  "h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-primary sm:text-sm";
 
 /** Tanggal ujian mata kuliah: pil hitung mundur + popup untuk mengatur/menghapus. */
 export function ExamDate({ courseId, date, label, countdown }: { courseId: string; date: string | null; label: string; countdown: string | null }) {
@@ -66,11 +64,11 @@ export function ExamDate({ courseId, date, label, countdown }: { courseId: strin
           <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_140px]">
             <div>
               <Label htmlFor="exam-date">Tanggal</Label>
-              <input id="exam-date" type="date" min={today} value={value} onChange={(e) => setValue(e.target.value)} className={field} required />
+              <input id="exam-date" type="date" min={today} value={value} onChange={(e) => setValue(e.target.value)} className={popupField} required />
             </div>
             <div>
               <Label>Jenis</Label>
-              <Dropdown value={kind} onChange={setKind} options={LABELS.map((l) => ({ value: l, label: l }))} className={field} aria-label="Jenis ujian" />
+              <Dropdown value={kind} onChange={setKind} options={LABELS.map((l) => ({ value: l, label: l }))} className={popupField} aria-label="Jenis ujian" />
             </div>
           </div>
           <div className="mt-3">

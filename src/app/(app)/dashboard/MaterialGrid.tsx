@@ -59,6 +59,7 @@ export function MaterialGrid({ items }: { items: MaterialCard[] }) {
         <div className="relative col-span-2 min-w-0 sm:min-w-60 sm:flex-1">
           <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
           <LineInput
+            aria-label="Cari judul materi"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);

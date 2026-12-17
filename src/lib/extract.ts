@@ -44,7 +44,7 @@ export async function extractText(buffer: Buffer, fileName: string): Promise<str
       console.error("Mistral OCR gagal, pakai parser lokal:", err);
     }
   } else if (isImage(ext)) {
-    throw new Error("Membaca gambar butuh MISTRAL_API_KEY");
+    throw new Error("Pembaca gambar sedang tidak tersedia");
   }
   return normalize(await localExtract(buffer, ext));
 }

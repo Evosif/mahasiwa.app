@@ -11,11 +11,13 @@ const store = g._mhsMemo ?? (g._mhsMemo = new Map());
 export function memo<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
   const hit = store.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
+  const entry: Entry = { at: 0, value: Promise.resolve() };
   const value = fn().catch((err) => {
-    store.delete(key);
+    if (store.get(key) === entry) store.delete(key);
     throw err;
   });
-  const entry = { at: Date.now(), value };
+  entry.at = Date.now();
+  entry.value = value;
   store.set(key, entry);
   // Buang setelah kedaluwarsa: hasil besar (mis. isi PPTX yang dibuka di halaman Dokumen) tidak boleh menumpuk di memori
   // server selamanya. `unref` supaya timer ini tidak menahan proses tetap hidup.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,22 +29,60 @@ export function Modal({
   className?: string;
 }) {
   const id = useId();
+  const overlay = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  const lockedRef = useRef(locked);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    lockedRef.current = locked;
+  }, [onClose, locked]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !locked && onClose();
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const currentOverlay = overlay.current;
+    const panel = currentOverlay?.querySelector<HTMLElement>('[role="dialog"],[role="alertdialog"]');
+    const focusables = () =>
+      [...(panel?.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])',
+      ) ?? [])].filter((el) => el.offsetParent !== null && !el.hasAttribute("disabled"));
+    // Fokus masuk ke popup (kecuali sudah ada autoFocus di dalamnya)
+    if (panel && !panel.contains(document.activeElement)) (focusables()[0] ?? panel).focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !lockedRef.current) onCloseRef.current();
+      if (e.key !== "Tab" || !panel) return;
+      const list = focusables();
+      if (!list.length) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !panel.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !panel.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
+      trigger?.focus?.();
     };
-  }, [locked, onClose]);
+  }, []);
 
   const panel = {
     role,
     "aria-modal": true,
     "aria-labelledby": id,
+    tabIndex: -1,
     // HP: muncul dari bawah (bottom sheet); tablet/desktop: di tengah.
     className: cn("glass-panel animate-in w-full max-w-[480px] rounded-t-3xl p-5 sm:rounded-3xl sm:p-7", className),
   };
@@ -71,6 +109,7 @@ export function Modal({
 
   return (
     <div
+      ref={overlay}
       className="fixed inset-0 z-50 grid items-end justify-items-center overflow-y-auto bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !locked && onClose()}
     >

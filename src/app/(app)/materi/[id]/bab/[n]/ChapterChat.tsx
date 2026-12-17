@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, MessageCircle, X } from "lucide-react";
-import { ChatBox, type Msg } from "@/components/ChatBox";
+import { ChatBox } from "@/components/ChatBox";
 import { Dropdown } from "@/components/Dropdown";
 import { BabIcon, ChatIcon } from "@/components/NoteIcons";
-import { ErrorText } from "@/components/ui";
-import { api } from "@/lib/fetcher";
+import { ErrorText, chatPicker } from "@/components/ui";
+import { useChatThreads } from "@/components/useChatThreads";
 import { ASK_AI, OPEN_CHAT, insertIntoNote } from "@/lib/note-events";
 import { cn } from "@/lib/utils";
 
@@ -31,15 +31,22 @@ export function ChapterChat({ id, index, threads: initialThreads }: { id: string
   const overlay = open && viewport === "mobile";
   const trigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const [threads, setThreads] = useState(initialThreads);
-  const [threadId, setThreadId] = useState("");
-  const [messages, setMessages] = useState<Msg[]>([]);
-  const [boxKey, setBoxKey] = useState(0);
+  const {
+    threads,
+    active: threadId,
+    messages,
+    boxKey,
+    loading,
+    error,
+    pick: pickThread,
+    onSent,
+    onThreadCreated,
+    loadTitle,
+  } = useChatThreads<Thread>({
+    initial: initialThreads,
+    makeThread: (newId, firstMessage) => ({ id: newId, title: firstMessage.split("\n")[0].slice(0, 80) }),
+  });
   const [scope, setScope] = useState<"bab" | "semua">("bab");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const firstMessage = useRef("");
-  const untitled = useRef("");
   const [ask, setAsk] = useState<{ text: string; id: number } | null>(null);
 
   // "Tanya AI" dari teks yang diseleksi di catatan: buka panel (konteks bab ini) lalu kirim pertanyaannya
@@ -75,37 +82,6 @@ export function ChapterChat({ id, index, threads: initialThreads }: { id: string
       returnFocus?.focus();
     };
   }, [open, overlay]);
-
-  async function pickThread(next: string) {
-    if (next === threadId) return;
-    setThreadId(next);
-    setError("");
-    if (!next) {
-      setMessages([]);
-      setBoxKey((k) => k + 1);
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await api<{ messages: Msg[] }>(`/api/chat/${next}`);
-      setMessages(data.messages);
-      setBoxKey((k) => k + 1);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // Judul buatan AI tersimpan bersamaan dengan jawaban pertama
-  async function loadTitle(threadId: string) {
-    if (threadId !== untitled.current) return;
-    untitled.current = "";
-    const data = await api<{ title: string }>(`/api/chat/${threadId}`).catch(() => null);
-    if (data?.title) setThreads((list) => list.map((t) => (t.id === threadId ? { ...t, title: data.title } : t)));
-  }
-
-  const control = "h-10 rounded-full border-2 border-line bg-card pl-9 pr-3 text-sm font-medium pointer-coarse:h-[44px]";
 
   if (viewport === "server") return null;
 
@@ -148,7 +124,7 @@ export function ChapterChat({ id, index, threads: initialThreads }: { id: string
               value={threadId}
               onChange={pickThread}
               options={[{ value: "", label: "Percakapan Baru" }, ...threads.map((t) => ({ value: t.id, label: t.title || "Percakapan" }))]}
-              className={control}
+              className={chatPicker}
             />
           </div>
           <div className="relative w-[132px] shrink-0">
@@ -161,7 +137,7 @@ export function ChapterChat({ id, index, threads: initialThreads }: { id: string
                 { value: "bab", label: "Bab ini" },
                 { value: "semua", label: "Semua bab" },
               ]}
-              className={control}
+              className={chatPicker}
             />
           </div>
           <button ref={closeButton} type="button" onClick={() => setOpen(false)} aria-label="Tutup panel" className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink pointer-coarse:size-[44px]">
@@ -180,14 +156,8 @@ export function ChapterChat({ id, index, threads: initialThreads }: { id: string
             threadId={threadId || undefined}
             initialMessages={messages}
             extraBody={{ chapter: scope === "bab" ? index : undefined }}
-            onSent={(message) => {
-              firstMessage.current = message;
-            }}
-            onThreadCreated={(newId) => {
-              untitled.current = newId;
-              setThreads((t) => [{ id: newId, title: firstMessage.current.split("\n")[0].slice(0, 80) }, ...t]);
-              setThreadId(newId);
-            }}
+            onSent={onSent}
+            onThreadCreated={onThreadCreated}
             onReplied={loadTitle}
             ask={ask}
             onAskHandled={() => setAsk(null)}

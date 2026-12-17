@@ -20,23 +20,26 @@ export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
   if (!m) return jsonError("Materi tidak ditemukan", 404);
   // Proses latar hilang (server dimulai ulang): tandai gagal supaya pengguna bisa "Coba lagi", bukan menunggu selamanya
   if (m.status === "processing" && m.updatedAt && Date.now() - new Date(m.updatedAt).getTime() > STALE_MS) {
-    await Material.updateOne({ _id: id, status: "processing" }, { $set: { status: "error", error: STALLED_ERROR }, $unset: { progress: 1 } });
+    await Material.updateOne({ _id: id, userId: session.userId, status: "processing" }, { $set: { status: "error", error: STALLED_ERROR }, $unset: { progress: 1 } });
     return NextResponse.json({ status: "error", error: STALLED_ERROR, title: m.title });
   }
   return NextResponse.json({ status: m.status, error: m.status === "error" ? publicProcessError(m.error) : undefined, title: m.title, progress: m.status === "processing" ? m.progress : undefined });
 });
 
 export const PATCH = withAuth<{ id: string }>(async (req, session, { id }) => {
-  const body = await req.json();
+  const raw = await req.json().catch(() => null);
+  if (!raw || typeof raw !== "object") return jsonError("Data tidak valid");
+  const body = raw as Record<string, unknown>;
   // Tandai bab selesai dibaca: hanya bab yang ada & berisi (bab kosong/pendek tidak dihitung, supaya progres & XP jujur).
   // Lewat driver langsung agar tetap tersimpan walau schema di server dev masih versi lama.
-  if (Number.isInteger(body.readChapter) && body.readChapter >= 0) {
+  const readChapter = body.readChapter;
+  if (typeof readChapter === "number" && Number.isInteger(readChapter) && readChapter >= 0) {
     const filter = { _id: new Types.ObjectId(id), userId: new Types.ObjectId(session.userId) };
     const m = await Material.collection.findOne(filter, { projection: { summary: 1 } });
     if (!m) return jsonError("Materi tidak ditemukan", 404);
-    const chapter = splitChapters(m.summary ?? "").chapters[body.readChapter];
+    const chapter = splitChapters(m.summary ?? "").chapters[readChapter];
     if (!chapter || !isReadable(chapter)) return NextResponse.json({ ok: true, counted: false });
-    const res = await Material.collection.updateOne(filter, { $addToSet: { readChapters: body.readChapter } });
+    const res = await Material.collection.updateOne(filter, { $addToSet: { readChapters: readChapter } });
     // Membaca bab juga menjaga streak (XP kecil, hanya saat bab baru pertama kali selesai)
     if (res.modifiedCount) {
       await awardXp(session.userId, XP.chapter);
@@ -61,12 +64,12 @@ export const DELETE = withAuth<{ id: string }>(async (_req, session, { id }) => 
   const m = await Material.findOneAndDelete({ _id: id, userId: session.userId });
   if (!m) return jsonError("Materi tidak ditemukan", 404);
   const paths = new Set([raw?.filePath, ...((raw?.files ?? []) as { path?: string }[]).map((f) => f.path)].filter((p): p is string => !!p));
-  const quizIds = (await Quiz.find({ materialId: id }).select("_id").lean()).map((q) => q._id);
+  const quizIds = (await Quiz.find({ materialId: id, userId: session.userId }).select("_id").lean()).map((q) => q._id);
   await Promise.all([
     Chunk.deleteMany({ materialId: id }),
     Flashcard.deleteMany({ materialId: id, userId: session.userId }),
-    QuizAttempt.deleteMany({ quizId: { $in: quizIds } }),
-    Quiz.deleteMany({ materialId: id }),
+    QuizAttempt.deleteMany({ quizId: { $in: quizIds }, userId: session.userId }),
+    Quiz.deleteMany({ materialId: id, userId: session.userId }),
     ChatThread.deleteMany({ materialId: id, userId: session.userId }),
     MindMap.deleteMany({ materialId: id, userId: session.userId }),
     TermInsight.deleteMany({ materialId: id, userId: session.userId }),

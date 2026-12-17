@@ -16,7 +16,11 @@ const EXAM_TYPES: Record<string, string> = { latihan: "latihan", kuis: "kuis", u
 
 /** Buat koleksi prediksi dari soal ujian lama (beberapa file dan/atau teks tempelan). */
 export const POST = withAuth(async (req, session) => {
-  const form = await req.formData();
+  // Tolak lebih awal sebelum seluruh body multipart ditampung di memori.
+  const declaredSize = Number(req.headers.get("content-length") ?? 0);
+  if (declaredSize > MAX_FILES * MAX_UPLOAD_BYTES + 10 * 1024 * 1024) return jsonError("Total ukuran file terlalu besar.", 413);
+  const form = await req.formData().catch(() => null);
+  if (!form) return jsonError("Data unggahan tidak valid");
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const pasted = String(form.get("text") ?? "").trim();
   let subject = cleanCourseName(form.get("subject"));

@@ -32,7 +32,7 @@ const NO_CAPTIONS = "Video ini tidak punya subtitle/transkrip. Pilih video yang 
 async function get(url: string, init: RequestInit = {}) {
   const res = await fetch(url, { ...init, headers: { ...HEADERS, ...init.headers }, signal: AbortSignal.timeout(20_000) });
   if (res.status === 429) throw new TranscriptError(BLOCKED);
-  if (!res.ok) throw new Error(`YouTube ${new URL(url).pathname} ${res.status}`);
+  if (!res.ok) throw new Error(`Permintaan transkrip YouTube gagal (${res.status})`);
   return res;
 }
 

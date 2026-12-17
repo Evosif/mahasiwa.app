@@ -81,6 +81,7 @@ export function ReviseChapter({ id, index, onDone }: { id: string; index: number
           <Textarea
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
+            aria-label="Perintah revisi bab"
             rows={3}
             maxLength={600}
             placeholder="Atau tulis sendiri, mis. tambahkan tabel perbandingan Orde Lama dan Orde Baru."

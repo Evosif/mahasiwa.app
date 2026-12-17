@@ -23,14 +23,20 @@ export function ReadTracker({
     const io = new IntersectionObserver(([entry]) => {
       clearTimeout(timer);
       if (!entry.isIntersecting || sent) return;
-      timer = setTimeout(() => {
-        sent = true;
-        io.disconnect();
-        fetch(`/api/materials/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ readChapter: index }),
-        }).catch(() => {});
+      timer = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/materials/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ readChapter: index }),
+          });
+          if (res.ok) {
+            sent = true;
+            io.disconnect();
+          }
+        } catch {
+          // gagal jaringan: biarkan observer mencoba lagi saat visibilitas akhir bab berubah
+        }
       }, 4000);
     });
     io.observe(end.current);

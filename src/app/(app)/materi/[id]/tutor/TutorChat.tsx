@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
-import { ChatBox, type Msg } from "@/components/ChatBox";
+import { ChatBox } from "@/components/ChatBox";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
 import { BabIcon } from "@/components/NoteIcons";
-import { ErrorText } from "@/components/ui";
-import { api } from "@/lib/fetcher";
+import { ErrorText, chatPicker } from "@/components/ui";
+import { useChatThreads } from "@/components/useChatThreads";
 import { cn } from "@/lib/utils";
 
 type Thread = { id: string; title: string; count: number; updatedAt: string };
 
 const DAY = 86_400_000;
-const control = "h-10 rounded-full border-2 border-line bg-card pl-9 pr-3 text-sm font-medium pointer-coarse:h-[44px]";
 
 function groupLabel(iso: string, now: number) {
   const age = now - new Date(iso).getTime();
@@ -29,84 +28,35 @@ export function TutorChat({
   chapters,
   threads: initial,
   initialQuestion,
+  now,
 }: {
   id: string;
   chapters: string[];
   threads: Thread[];
   /** Dari `?tanya=` (tombol "Masih bingung? Tanya AI"): dikirim otomatis di percakapan baru. */
   initialQuestion?: string;
+  /** Waktu server (ms) untuk label kelompok tanggal; dikirim dari server agar tidak berbeda saat hidrasi. */
+  now: number;
 }) {
-  const [now] = useState(() => Date.now());
-  const [threads, setThreads] = useState(initial);
-  const [active, setActive] = useState(""); // "" = percakapan baru
-  const [messages, setMessages] = useState<Msg[]>([]);
-  const [boxKey, setBoxKey] = useState(0);
+  const { threads, active, messages, boxKey, loading, error, pick, onSent, onThreadCreated, loadTitle, remove: removeThread } = useChatThreads<Thread>({
+    initial,
+    makeThread: (newId, firstMessage) => ({
+      id: newId,
+      title: firstMessage.split("\n")[0].slice(0, 80),
+      count: 2,
+      updatedAt: new Date().toISOString(),
+    }),
+    onSentToActive: (hit) => ({ ...hit, count: hit.count + 2, updatedAt: new Date().toISOString() }),
+  });
   const [scope, setScope] = useState("semua");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [deleting, setDeleting] = useState<Thread | null>(null);
-  const firstMessage = useRef("");
   useEffect(() => {
     if (initialQuestion) window.history.replaceState(null, "", window.location.pathname);
   }, [initialQuestion]);
-  const untitled = useRef("");
-
-  async function pick(next: string) {
-    if (next === active || loading) return;
-    setError("");
-    setActive(next);
-    if (!next) {
-      setMessages([]);
-      setBoxKey((k) => k + 1);
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await api<{ messages: Msg[] }>(`/api/chat/${next}`);
-      setMessages(data.messages);
-      setBoxKey((k) => k + 1);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function onSent(message: string) {
-    if (!active) {
-      firstMessage.current = message;
-      return;
-    }
-    const stamp = new Date().toISOString();
-    setThreads((list) => {
-      const hit = list.find((t) => t.id === active);
-      return hit ? [{ ...hit, count: hit.count + 2, updatedAt: stamp }, ...list.filter((t) => t.id !== active)] : list;
-    });
-  }
-
-  function onThreadCreated(newId: string) {
-    untitled.current = newId;
-    setThreads((list) => [{ id: newId, title: firstMessage.current.split("\n")[0].slice(0, 80), count: 2, updatedAt: new Date().toISOString() }, ...list]);
-    setActive(newId);
-  }
-
-  // Judul buatan AI tersimpan bersamaan dengan jawaban pertama
-  async function loadTitle(threadId: string) {
-    if (threadId !== untitled.current) return;
-    untitled.current = "";
-    const data = await api<{ title: string }>(`/api/chat/${threadId}`).catch(() => null);
-    if (data?.title) setThreads((list) => list.map((t) => (t.id === threadId ? { ...t, title: data.title } : t)));
-  }
 
   async function remove(t: Thread) {
-    await api(`/api/chat/${t.id}`, { method: "DELETE" });
-    setThreads((list) => list.filter((x) => x.id !== t.id));
+    await removeThread(t.id);
     setDeleting(null);
-    if (active === t.id) {
-      setActive("");
-      setMessages([]);
-      setBoxKey((k) => k + 1);
-    }
   }
 
   // Riwayat dikelompokkan per waktu; percakapan baru yang belum dikirim tampil paling atas
@@ -128,7 +78,7 @@ export function TutorChat({
         value={scope}
         onChange={setScope}
         options={[{ value: "semua", label: "Semua bab" }, ...chapters.map((c, i) => ({ value: String(i), label: `Bab ${i + 1}: ${c}` }))]}
-        className={control}
+        className={chatPicker}
       />
     </div>
   );

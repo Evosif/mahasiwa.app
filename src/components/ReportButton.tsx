@@ -118,6 +118,7 @@ export function ReportButton({
               <Textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
+                aria-label="Laporan kesalahan"
                 rows={3}
                 maxLength={1000}
                 placeholder="Contoh: tahun di bagian kedua salah, atau penjelasan rumusnya sulit dipahami."

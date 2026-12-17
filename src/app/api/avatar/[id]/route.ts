@@ -9,9 +9,9 @@ import { User } from "@/models/User";
  * tampil hanya bisa dilihat admin dan dirinya sendiri — foto bukan jalan untuk mengintip pengguna mana pun.
  */
 export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
-  const u = await User.findById(id).select("+avatar +avatarType bannedAt bannedUntil hideFromBoard boardOptOut");
+  const u = await User.findById(id).select("+avatar +avatarType bannedAt bannedUntil hideFromBoard boardOptOut onboarded");
   if (!u?.avatar) return jsonError("Foto tidak ditemukan", 404);
-  if (String(u._id) !== session.userId && (u.hideFromBoard || u.boardOptOut || banActive(u))) {
+  if (String(u._id) !== session.userId && (!u.onboarded || u.hideFromBoard || u.boardOptOut || banActive(u))) {
     if (!(await adminFromSession(session.userId))) return jsonError("Foto tidak ditemukan", 404);
   }
   return new Response(new Uint8Array(u.avatar), {

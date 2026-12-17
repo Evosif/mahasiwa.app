@@ -7,6 +7,7 @@ paths:
   - "src/app/api/materials/**"
   - "src/app/api/chat/**"
   - "src/components/ChatBox.tsx"
+  - "src/components/useChatThreads.ts"
   - "src/components/NewMaterial.tsx"
   - "src/lib/chapters.ts"
   - "src/lib/share.ts"
@@ -38,8 +39,8 @@ Mimics pelajarin.ai.
 Editable notes, like pelajarin.ai.
 - **Editor:** big title, a **single-row** toolbar (`ChapterEditor`, TipTap): Biasa/Judul/Subjudul, Format [highlight, clear format, text size], B I U S code, bullets/numbers/checklist, quote, code block, rule, link, table, **fx** LaTeX formula. The AI toolbar button "Tulis ulang bab" was **removed** at the owner's request 2026-09-27; don't add it back.
 - **Saving:** autosaves as Markdown to `PATCH /api/materials/[id]/chapters/[i]` (headings limited to `###`/`####` because `##` separates chapters). `POST` to the same route (rewrite the chapter with AI) is currently not used by the editor UI (it is used by "Revise with AI" and the report-and-fix flow, see below).
-- **Tanya AI panel** on the right (`ChapterChat`: docked at screens ≥ 1280px via `.chat-dock`, full screen on phone/tablet; "Bab ini"/"Semua bab" is sent as `chapter` to `/api/chat`).
-- The tutor conversation title is AI-generated from the first question (`chatTitle` in `study.ts`, saved before the stream closes; the client fetches it via `onReplied` → `GET /api/chat/[id]`).
+- **Tanya AI panel** on the right (`ChapterChat`: docked at screens ≥ 1280px via `.chat-dock`, full screen on phone/tablet; "Bab ini"/"Semua bab" is sent as `chapter` to `/api/chat`). `ChapterChat` and `TutorChat` share thread/message state via `useChatThreads` (`src/components/useChatThreads.ts`).
+- The tutor conversation title is AI-generated from the first question (`chatTitle` in `study/chat.ts`, saved before the stream closes; the client fetches it via `onReplied` → `GET /api/chat/[id]`).
 - On touch screens the editor starts in read mode ("Ubah catatan").
 - **Marked as done automatically** once the end of the chapter has been visible for ≈ 4 seconds (`Material.readChapters`, +2 XP once per chapter, also keeps the streak). **Only chapters that exist and have ≥ `MIN_READ_WORDS` (50) words** count (`isReadable` in `chapters.ts`, also checked on the server in `PATCH /api/materials/[id]`), so an empty chapter from "+ Tambah bab" isn't instantly ticked or rewarded.
 - The chapter list header shows only the "Ubah" button (no progress text). The progress bar was removed (2026-09-28); the "x/n selesai"/"✓ Semua selesai" counter, the "Mulai"/"Lanjut" badge, and the per-card green "Sudah dibaca" check were removed (2026-10-08, owner: reading progress isn't an achievement to display — the badge also looked buggy because a chapter only counts as read after its end is visible ≈ 4 s). A chapter card shows only the number, title, and chevron ("Kosong" for empty chapters). `readChapters` tracking itself stays (XP/streak, Profil stats, "Sudah dibaca" in the quiz chapter list).
@@ -59,7 +60,7 @@ Mimics pelajarin.ai.
 Added 2026-09-27; extended 2026-09-28 because the owner wanted an editor "like Notion, all in one".
 - A solid panel `z-40` that moves below the selection when it would overlap the toolbar (`flip` padding computed from `[data-note-toolbar]`; it used to be covered by the toolbar).
 - **Desktop:** Tanya AI, Ubah dengan AI, "Ubah jadi" (block type), B I U S code highlight, link. **Touch screens:** only the AI actions (formatting is in the keyboard bar). In read mode (touch) only Tanya AI. On phones the menu appears below the selection.
-- Selecting text → **Tanya AI** (event `mhs:ask-ai` in `src/lib/note-events.ts` → the `ChapterChat` panel opens with context "Bab ini" and the question is sent via the `ask` prop of `ChatBox`) and **Ubah dengan AI** (Perjelas, Sederhanakan, Tambah contoh, Lengkapi, Ringkas, Periksa kebenaran, or a custom command → `POST /api/materials/[id]/chapters/[n]/revise` → `reviseSelection` in `study.ts` (DeepSeek) → a proposal popup: "Ganti bagian ini" / "Sisipkan di bawah").
+- Selecting text → **Tanya AI** (event `mhs:ask-ai` in `src/lib/note-events.ts` → the `ChapterChat` panel opens with context "Bab ini" and the question is sent via the `ask` prop of `ChatBox`) and **Ubah dengan AI** (Perjelas, Sederhanakan, Tambah contoh, Lengkapi, Ringkas, Periksa kebenaran, or a custom command → `POST /api/materials/[id]/chapters/[n]/revise` → `reviseSelection` in `study/notes.ts` (DeepSeek) → a proposal popup: "Ganti bagian ini" / "Sisipkan di bawah").
 - Answers in the chapter's Chat AI panel have an **"Tambahkan ke catatan"** button (event `mhs:insert-note` → inserted at the end of the notes, autosaved).
 - A tip shows once (`mhs_tip_seleksi`).
 - At the end of the notes: **Revisi dengan AI** (`ReviseChapter.tsx`, the whole chapter per the choice/command → `rewriteChapter(..., feedback)`) and **Laporkan kesalahan**. Both are **not** in the toolbar (the toolbar button "Tulis ulang bab" stays absent).

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, KeyRound, Loader2, LogOut, Trash2 } from "lucide-react";
-import { Button, ErrorText, Input } from "@/components/ui";
+import { Button, ErrorText, Input, popupField, popupFieldDanger } from "@/components/ui";
 import { api } from "@/lib/fetcher";
 import { Avatar } from "@/components/Avatar";
 import { CampusField } from "@/components/CampusField";
@@ -107,7 +107,7 @@ function PasswordDialog({ email, onClose, onDone }: { email: string; onClose: ()
         autoFocus={key === "current"}
         required
         maxLength={200}
-        className="h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-primary sm:text-sm"
+        className={popupField}
       />
     </div>
   );
@@ -166,14 +166,24 @@ export function PasswordChange({ email }: { email: string }) {
 
 export function AccountActions() {
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
   return (
     <button
+      disabled={busy}
       onClick={async () => {
-        await fetch("/api/auth/logout", { method: "POST" });
-        router.replace("/login");
-        router.refresh();
+        setBusy(true);
+        try {
+          const res = await fetch("/api/auth/logout", { method: "POST" });
+          if (!res.ok) return;
+          router.replace("/login");
+          router.refresh();
+        } catch {
+          // koneksi gagal: tombol aktif lagi supaya bisa dicoba ulang
+        } finally {
+          setBusy(false);
+        }
       }}
-      className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-sm font-semibold text-danger transition hover:border-danger hover:bg-danger-soft"
+      className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-sm font-semibold text-danger transition hover:border-danger hover:bg-danger-soft disabled:opacity-50"
     >
       <LogOut className="size-4" /> Keluar dari akun
     </button>
@@ -288,8 +298,6 @@ export function DeleteAccount({ email, hasPassword }: { email: string; hasPasswo
     }
   }
 
-  const input =
-    "h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-danger sm:text-sm";
   return (
     <>
       <button
@@ -313,16 +321,16 @@ export function DeleteAccount({ email, hasPassword }: { email: string; hasPasswo
             <div>
               <label htmlFor="del-pw" className="mb-1.5 block text-sm font-semibold">{hasPassword ? "Kata sandi" : "Ketik email akunmu"}</label>
               {hasPassword ? (
-                <input id="del-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={200} autoFocus className={input} />
+                <input id="del-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={200} autoFocus className={popupFieldDanger} />
               ) : (
-                <input id="del-pw" type="email" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={email} autoComplete="off" required maxLength={200} autoFocus className={input} />
+                <input id="del-pw" type="email" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={email} autoComplete="off" required maxLength={200} autoFocus className={popupFieldDanger} />
               )}
             </div>
             <div>
               <label htmlFor="del-word" className="mb-1.5 block text-sm font-semibold">
                 Ketik <b className="text-danger">HAPUS</b> untuk konfirmasi
               </label>
-              <input id="del-word" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" className={input} />
+              <input id="del-word" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" className={popupFieldDanger} />
             </div>
           </div>
           <div className="mt-3 empty:hidden">

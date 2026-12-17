@@ -59,6 +59,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
         <LineInput
           name="q"
+          aria-label="Cari di catatan"
           defaultValue={q}
           autoFocus={!q}
           enterKeyHint="search"

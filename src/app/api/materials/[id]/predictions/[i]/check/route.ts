@@ -26,8 +26,18 @@ export const POST = withAuth<{ id: string; i: string }>(async (req, session, { i
   const passedBefore = !!(prev?.predictions as { attempt?: { passed?: boolean } }[] | undefined)?.[index]?.attempt?.passed;
   const passed = passedBefore || grade.score >= 60;
   await Material.collection.updateOne(filter, { $set: { [`predictions.${index}.attempt`]: { answer, ...grade, passed, at: new Date() } } });
-  const xp = passed && !passedBefore ? XP.essay : 0;
-  if (xp) await awardXp(session.userId, xp);
+  let xp = 0;
+  if (passed && !passedBefore) {
+    // Klaim atomik per nomor soal supaya dua permintaan bersamaan tidak memberi XP dua kali.
+    const claim = await Material.collection.updateOne(
+      { ...filter, essayXpIndexes: { $ne: index } },
+      { $addToSet: { essayXpIndexes: index } },
+    );
+    if (claim.modifiedCount) {
+      xp = XP.essay;
+      await awardXp(session.userId, xp);
+    }
+  }
 
   track(session.userId, "jawab-soal");
   return NextResponse.json({ ...grade, xp });

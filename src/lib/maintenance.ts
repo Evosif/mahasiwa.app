@@ -9,7 +9,7 @@ import { todayWIB } from "./date";
 
 /**
  * Pekerjaan AI berjalan lewat `after()` dan ikut hilang saat server dimatikan di tengah jalan (lihat STALE_MS di
- * study.ts). Saat server hidup kembali, materi/prediksi yang tertinggal "processing" pasti sudah tidak dikerjakan
+ * study/). Saat server hidup kembali, materi/prediksi yang tertinggal "processing" pasti sudah tidak dikerjakan
  * siapa pun: tandai jadi galat supaya pengguna bisa langsung klik "Coba lagi" tanpa menunggu batas macet 30 menit.
  * Dijalankan sekali saat server mulai (lewat connectDB) dan sekali tiap hari.
  */

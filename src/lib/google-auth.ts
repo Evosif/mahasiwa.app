@@ -167,7 +167,14 @@ export async function signInWithGoogle(p: GoogleProfile): Promise<SignIn> {
   if (user.googleId && user.googleId !== p.sub) throw new GoogleAuthError("google_gagal"); // email ini sudah tersambung ke akun Google lain
   if (banActive(user)) return { status: "banned" };
   if (!user.googleId) {
-    await User.updateOne({ _id: user._id, googleId: { $exists: false } }, { $set: { googleId: p.sub, passwordHash: "" }, $inc: { sessionVersion: 1 } });
+    const linked = await User.updateOne(
+      { _id: user._id, $or: [{ googleId: { $exists: false } }, { googleId: null }] },
+      { $set: { googleId: p.sub, passwordHash: "" }, $inc: { sessionVersion: 1 } },
+    );
+    if (!linked.modifiedCount) {
+      const fresh = await User.findById(user._id).select("googleId").lean();
+      if (fresh?.googleId !== p.sub) throw new GoogleAuthError("google_gagal");
+    }
     forgetGate(String(user._id));
   }
   return { status: "ok", id: String(user._id), name: user.name, onboarded: user.onboarded, created };

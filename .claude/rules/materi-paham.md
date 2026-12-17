@@ -4,6 +4,7 @@ paths:
   - "src/app/**/mindmap/**"
   - "src/app/**/istilah/**"
   - "src/components/MindMapView.tsx"
+  - "src/components/mindmap/**"
   - "src/lib/mindmap*.ts"
   - "src/lib/pptx.ts"
   - "src/lib/office-viewer.ts"
@@ -26,8 +27,8 @@ paths:
 ## Mind Map (`/materi/[id]/mindmap`, `MindMapPanel`, 2026-09-27)
 The owner asked for "better than pelajarin.ai" and responsive on every device.
 - **Tabs (pills):** **Ringkasan** (all chapters in one map, shown instantly without AI from the notes' `###` subheadings via `outlineTree` / `overviewTree` in `src/lib/mindmap.ts`) + one tab per chapter (`?bab=n`).
-- **Generation:** the chapter map is made by AI from the **chapter notes** (not the source file) when its tab is opened (`chapterMindMap` in `src/lib/study.ts`, Groq with reasoning + DeepSeek fallback, `POST /api/materials/[id]/mindmap`). Stored in model `MindMap` per chapter with a `hash` of the chapter content: if the notes change → banner "Perbarui mind map". The next chapter is prepared in the background (only 1). If AI fails → a map from the subheadings + "Coba lagi".
-- **Viewer** `src/components/MindMapView.tsx` (SVG; layout and PNG export in `src/lib/mindmap-layout.ts`; `.mm-*` styles in `globals.css`):
+- **Generation:** the chapter map is made by AI from the **chapter notes** (not the source file) when its tab is opened (`chapterMindMap` in `src/lib/study/mind-map.ts`, Groq with reasoning + DeepSeek fallback, `POST /api/materials/[id]/mindmap`). Stored in model `MindMap` per chapter with a `hash` of the chapter content: if the notes change → banner "Perbarui mind map". The next chapter is prepared in the background (only 1). If AI fails → a map from the subheadings + "Coba lagi".
+- **Viewer** `src/components/MindMapView.tsx` (SVG; state/interaction hook in `src/components/mindmap/useMindMap.ts`, canvas in `MindMapCanvas.tsx`, detail card in `MindMapInfoCard.tsx`, helper in `model.ts`; layout and PNG export in `src/lib/mindmap-layout.ts`; `.mm-*` styles in `globals.css`):
   - Orange 3D root, main branches in alternating colors (info/success/sun/primary), curved lines.
   - In a wide frame (desktop / landscape tablet) main branches are split to the **left and right of the root** so the map doesn't shrink (the owner complained the Ringkasan map opened at 45% zoom). Initial zoom at least 60% desktop / 72% phone; the rest can be panned.
   - **Nodes can be dragged and arranged by the user** (owner: "make it movable, arrange it myself"): mouse = drag a node; touch = hold ≈0.35 s then move; its branch follows. Saved per device in `localStorage` `mhs_mindmap:*`; the ↶ button restores the original layout.
@@ -43,4 +44,4 @@ The owner asked for "better than pelajarin.ai" and responsive on every device.
 ## Istilah (`/materi/[id]/istilah`, `TermsPanel`, 2026-09-27)
 Focus on **understanding, not memorizing** (a "Hafalan" mode was rejected: "too forced memorization").
 - One column `max-w-3xl`, search + highlight, grouped by letter.
-- Each term: its meaning + a "Pahami lebih dalam" button → the original sentence in the notes (context, computed on the server), a simple explanation, a real example, why it matters, what is often confused with it (AI `termInsight` in `study.ts`, `POST /api/materials/[id]/terms`, stored in model `TermInsight`), related terms (jump & highlight), a "Bab n" link.
+- Each term: its meaning + a "Pahami lebih dalam" button → the original sentence in the notes (context, computed on the server), a simple explanation, a real example, why it matters, what is often confused with it (AI `termInsight` in `study/terms.ts`, `POST /api/materials/[id]/terms`, stored in model `TermInsight`), related terms (jump & highlight), a "Bab n" link.

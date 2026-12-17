@@ -22,7 +22,11 @@ type SavedFile = { name: string; path: string; mimeType: string; size: number };
  * lalu AI menulis catatannya di latar belakang.
  */
 export const POST = withAuth(async (req, session) => {
-  const form = await req.formData();
+  // Tolak lebih awal sebelum seluruh body multipart ditampung di memori.
+  const declaredSize = Number(req.headers.get("content-length") ?? 0);
+  if (declaredSize > MAX_UPLOAD_FILES * MAX_UPLOAD_BYTES + 10 * 1024 * 1024) return jsonError("Total ukuran file terlalu besar.", 413);
+  const form = await req.formData().catch(() => null);
+  if (!form) return jsonError("Data unggahan tidak valid");
   const files = [...form.getAll("files"), form.get("file")].filter((f): f is File => f instanceof File && f.size > 0);
   const pasted = String(form.get("text") ?? "").trim();
   const link = String(form.get("youtube") ?? "").trim();

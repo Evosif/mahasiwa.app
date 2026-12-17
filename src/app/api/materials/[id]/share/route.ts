@@ -21,8 +21,10 @@ export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
   if (!m) return jsonError("Materi tidak ditemukan", 404);
   if (m.share?.token) return NextResponse.json(view(m.share));
   const share: Share = { token: randomBytes(12).toString("base64url"), chapters: [], flashcards: false, views: 0 };
-  await Material.collection.updateOne(filter, { $set: { share } });
-  return NextResponse.json(share);
+  // Hanya isi bila belum ada token: dua tab yang dibuka bersamaan mendapat token yang sama.
+  await Material.collection.updateOne({ ...filter, "share.token": { $exists: false } }, { $set: { share } });
+  const latest = await Material.collection.findOne(filter, { projection: { share: 1 } });
+  return NextResponse.json(view(latest?.share ?? share));
 });
 
 /** Ubah bagian yang dibagikan: `{ chapters?: number[], flashcards?: boolean }`. */
