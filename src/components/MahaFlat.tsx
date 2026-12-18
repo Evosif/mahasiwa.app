@@ -1,41 +1,51 @@
 /**
- * Maskot Maha v7 (redesign 2026-12-18, moodboard maskot flat & imut): badan kotak membulat oranye, mata gelap
- * berkilau, moncong & perut krem, pipi merona, senyum kecil berlidah, tangan & kaki pendek bulat (satu melambai),
- * topi toga kecil. Dua nada flat: anggota badan di belakang lebih gelap. Tanpa garis tepi.
- * Versi v7 pertama (kubah tanpa tangan, mata melotot, mulut bergigi) ditolak pemilik: "creepy, gak imut".
+ * Maskot Maha v7 (redesign 2026-12-18, moodboard maskot flat & imut): badan kotak membulat oranye dengan telinga
+ * bulat ala beruang, mata PUTIH dengan pupil gelap besar + titik kilau (seperti moodboard), moncong & perut krem,
+ * pipi merona, senyum kecil berlidah, tangan & kaki pendek bulat (tangan kiri melambai), topi toga kecil.
+ * Dua nada flat: anggota badan & telinga di belakang lebih gelap. Tanpa garis tepi.
  *
+ * Riwayat penolakan (jangan diulang): kubah tanpa tangan + mata melotot + mulut bergigi ("creepy, gak imut");
+ * mata hitam penuh tanpa putih ("sampah", "gak ada putihnya"). Bentuk moncong, mulut & pipi ini disukai pemilik: jangan diubah.
+ *
+ * Di Dashboard: miring, mengintip dari sisi kanan pita sambil bilang "Haloo!" (diatur di dashboard/page.tsx).
  * Warna dari token `--maha-*` / `--flat-amber` (globals.css), sama di kedua tema. Kedip lewat opacity kelopak
  * (bukan scaleY, lihat AGENTS.md §11), mati saat animasi dikurangi.
  */
+function Eye({ cx }: { cx: number }) {
+  return (
+    <>
+      <ellipse cx={cx} cy="98" rx="14.5" ry="16.5" fill="#fff" />
+      <ellipse cx={cx + 1.5} cy="99.5" rx="9" ry="10.5" fill="var(--maha-ink)" />
+      <circle cx={cx + 4.7} cy="95.5" r="3.3" fill="#fff" />
+    </>
+  );
+}
+
 export function MahaFlat({ className, title }: { className?: string; title?: string }) {
   return (
-    <svg
-      viewBox="0 0 200 220"
-      className={className}
-      role={title ? "img" : undefined}
-      aria-label={title}
-      aria-hidden={title ? undefined : true}
-    >
+    <svg viewBox="0 0 200 220" className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       <rect x="112" y="170" width="28" height="34" rx="13" fill="var(--maha-shade)" />
       <rect x="66" y="170" width="28" height="34" rx="13" fill="var(--maha-body)" />
       <path d="M158 122 172 150" stroke="var(--maha-shade)" strokeWidth="24" strokeLinecap="round" />
+      {/* telinga */}
+      <circle cx="54" cy="62" r="17" fill="var(--maha-body)" />
+      <circle cx="54" cy="62" r="8.5" fill="var(--maha-cream)" />
+      <circle cx="150" cy="62" r="17" fill="var(--maha-shade)" />
+      <circle cx="150" cy="62" r="8.5" fill="var(--maha-cream)" />
       <rect x="38" y="48" width="128" height="134" rx="54" fill="var(--maha-body)" />
       <ellipse cx="102" cy="160" rx="29" ry="18" fill="var(--maha-cream)" />
       <path className="maha-wave" d="M50 120 26 86" stroke="var(--maha-body)" strokeWidth="24" strokeLinecap="round" />
       <ellipse cx="62" cy="118" rx="9" ry="6" fill="var(--maha-blush)" fillOpacity=".45" />
       <ellipse cx="142" cy="118" rx="9" ry="6" fill="var(--maha-blush)" fillOpacity=".45" />
-      <ellipse cx="80" cy="100" rx="11" ry="13" fill="var(--maha-ink)" />
-      <ellipse cx="124" cy="100" rx="11" ry="13" fill="var(--maha-ink)" />
-      <circle cx="84" cy="95" r="4.2" fill="#fff" />
-      <circle cx="128" cy="95" r="4.2" fill="#fff" />
-      <circle cx="77" cy="105" r="1.8" fill="#fff" />
-      <circle cx="121" cy="105" r="1.8" fill="#fff" />
+      <Eye cx={79} />
+      <Eye cx={125} />
       {/* kelopak: menutup mata sekejap (kedip) */}
       <g className="maha-lids">
-        <ellipse cx="80" cy="100" rx="12.5" ry="14.5" fill="var(--maha-body)" />
-        <ellipse cx="124" cy="100" rx="12.5" ry="14.5" fill="var(--maha-body)" />
-        <path d="M70 102q10 6 20 0M114 102q10 6 20 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3" strokeLinecap="round" />
+        <ellipse cx="79" cy="98" rx="16" ry="18" fill="var(--maha-body)" />
+        <ellipse cx="125" cy="98" rx="16" ry="18" fill="var(--maha-body)" />
+        <path d="M67 100q12 7 24 0M113 100q12 7 24 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3" strokeLinecap="round" />
       </g>
+      {/* moncong & mulut (bentuk yang disukai pemilik; jangan diperkecil) */}
       <ellipse cx="102" cy="122" rx="19" ry="13" fill="var(--maha-cream)" />
       <path d="M96 114.5c0-2 2.6-3 6-3s6 1 6 3c0 2.4-3.4 4.8-6 4.8s-6-2.4-6-4.8Z" fill="var(--maha-ink)" />
       <path d="M94 124c2.2 3.4 5 5 8 5s5.8-1.6 8-5" fill="none" stroke="var(--maha-ink)" strokeWidth="2.6" strokeLinecap="round" />

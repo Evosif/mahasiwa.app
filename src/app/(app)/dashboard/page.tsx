@@ -89,13 +89,21 @@ export default async function Dashboard() {
               )}
             </div>
           )}
-          <NewMaterialButton className="hero-cta mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-primary">
+          <NewMaterialButton className="hero-cta mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-primary-ink">
             <Plus className="size-5" strokeWidth={2.5} /> Materi Baru
           </NewMaterialButton>
         </div>
         {/* lingkaran lembut di belakang Maha supaya badan oranyenya terbaca di atas pita oranye */}
-        <span aria-hidden className="absolute -bottom-10 right-[-1.5rem] size-[190px] rounded-full bg-white/12 sm:right-4 sm:size-[260px] lg:right-10" />
-        <MahaFlat className="maha-rise pointer-events-none absolute -bottom-4 right-1 w-[138px] sm:right-10 sm:w-[200px] lg:right-16" />
+        {/* Maha miring mengintip dari sisi kanan pita sambil bilang "Haloo!" */}
+        <div aria-hidden className="pointer-events-none absolute -bottom-5 -right-9 w-[175px] sm:-bottom-7 sm:-right-10 sm:w-[270px]">
+          <span className="maha-hello absolute -left-2 top-[18%] -translate-x-full rounded-2xl bg-white px-3 py-1.5 text-[13px] font-bold text-primary-ink sm:-left-4 sm:top-[6%] sm:px-4 sm:py-2 sm:text-base">
+            Haloo!
+            <span className="absolute -bottom-1.5 right-4 size-3 rotate-45 rounded-[2px] bg-white" />
+          </span>
+          <div className="maha-peek origin-bottom-right -rotate-[18deg]">
+            <MahaFlat className="w-full" />
+          </div>
+        </div>
       </section>
 
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">

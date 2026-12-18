@@ -1945,12 +1945,23 @@ body[data-note-bar] .chapter-chat-trigger {
   background: rgb(255 255 255 / 0.4);
 }
 /* Maha v7: muncul naik dari tepi bawah pita sekali, lalu sesekali berkedip */
-.maha-rise {
-  animation: maha-rise 0.5s var(--ease-out) 0.1s backwards;
+/* Maha mengintip: meluncur masuk dari sisi kanan pita, lalu balon "Haloo!" muncul */
+.maha-peek {
+  animation: maha-peek 0.55s var(--ease-out) 0.1s backwards;
 }
-@keyframes maha-rise {
+@keyframes maha-peek {
   from {
-    translate: 0 30%;
+    translate: 60% 15%;
+  }
+}
+.maha-hello {
+  transform-origin: 100% 100%;
+  animation: maha-hello 0.3s var(--ease-out) 0.6s backwards;
+}
+@keyframes maha-hello {
+  from {
+    opacity: 0;
+    scale: 0.8;
   }
 }
 /* Lambaian sekali saat muncul (tangan kiri berputar di bahu) */
@@ -1990,7 +2001,8 @@ body[data-note-bar] .chapter-chat-trigger {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .maha-rise {
+  .maha-peek,
+  .maha-hello {
     animation-name: page-in;
   }
   .maha-lids,

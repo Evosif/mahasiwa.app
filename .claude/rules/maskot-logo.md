@@ -22,9 +22,9 @@ paths:
 - **Whenever you change the logo,** bump `?v=` in `src/app/layout.tsx` and `src/components/Logo.tsx` (currently `?v=10`).
 
 ## Maha v7, flat & cute (2026-12-18, branch `redesign-jingga`, Dashboard only so far)
-- `src/components/MahaFlat.tsx` (server-safe SVG, viewBox 200×220): rounded-square orange body (`--maha-body`), back arm & back leg a shade darker (`--maha-shade`), cream muzzle + belly (`--maha-cream`), dark eyes with two white sparkle dots, blush cheeks, tiny smile with a pink tongue, short round arms/legs (left arm waves), small tilted graduation cap with an amber tassel. No outlines, no shading gradients.
-- Built from the owner's mascot moodboard (Duolingo-style bear/dog, Tao, Ago, a monkey mascot): **rounded-square body, sparkle eyes, muzzle patch, stubby limbs**. The first v7 (a tall dome without arms, huge white googly eyes with big pupils, open mouth with teeth) was rejected: **"creepy, gak imut"**. Don't go back to googly eyes or a toothy mouth.
-- Only on the Dashboard hero for now; the logo and the other poses (`Mascot.tsx`) are still v6. Roll out only after the owner approves v7.
+- `src/components/MahaFlat.tsx` (server-safe SVG, viewBox 200×220): rounded-square orange body (`--maha-body`) with round bear ears (cream inside), back arm/leg/ear a shade darker (`--maha-shade`), **white eyes with a big dark pupil + white sparkle** (moodboard style), cream muzzle + belly (`--maha-cream`), blush cheeks, small smile with a pink tongue, short round arms/legs (left arm waves once), small tilted graduation cap with an amber tassel. No outlines, no gradients. Blinks via opacity lids.
+- Built from the owner's mascot moodboard (Duolingo-style bear/dog, Tao, Ago, a monkey mascot). Rejected along the way, don't repeat: a dome without arms, googly eyes, toothy mouth ("creepy, gak imut"); **solid black eyes without white** ("sampah", "gak ada putihnya"). The owner likes this muzzle/mouth/cheeks: keep them.
+- **Dashboard pose:** tilted −18°, peeking in from the right edge of the orange band (slides in once, `.maha-peek`) with a white "Haloo!" speech bubble (`.maha-hello`, `text-primary-ink`). A straight front/close-up pose was judged not fitting there. The owner thinks v7 could become the logo: only after they approve. The logo and `Mascot.tsx` poses are still v6.
 
 ## Mascot across the site (2026-09-28)
 `<Mascot pose size>` (`src/components/Mascot.tsx`, client; unique clipPath ids via `useId`; an unknown pose falls back to `wave`, so removed old poses are safe).
