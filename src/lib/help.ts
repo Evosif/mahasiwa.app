@@ -451,9 +451,10 @@ Jawaban dengan nilai 60 ke atas memberi XP (sekali per soal). Klik **Buat ulang 
 
 ## Caranya
 1. Klik **Buat Prediksi**.
-2. Isi judul koleksi, mata kuliah, dan jenis ujian (Latihan, Kuis, UTS, atau UAS).
-3. Unggah soal lama: PDF, DOCX, PPTX, TXT, atau foto. Maksimal 10 file.
-4. AI menganalisis pola soalnya (topik yang sering muncul, bentuk soal, tingkat kesulitan), lalu menyusun prediksi soal beserta kunci jawabannya.
+2. Masukkan soal lamanya — **tidak wajib unggah file**: bisa unggah dokumen/foto (PDF, DOCX, PPTX, TXT, JPG, PNG; maksimal 10 file) **atau** tempel teks soalnya.
+3. Pilih mata kuliahnya lewat chip (biasanya sudah terisi otomatis; bisa diubah nanti).
+4. Judul koleksi dan jenis ujian sudah terisi otomatis dari nama file/teks — tinggal ubah kalau perlu, lalu klik **Buat Prediksi**.
+5. AI menganalisis pola soalnya (topik yang sering muncul, bentuk soal, tingkat kesulitan), lalu menyusun prediksi soal beserta kunci jawabannya.
 
 Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut dipakai sebagai acuan.
 

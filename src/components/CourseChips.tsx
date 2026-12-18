@@ -8,7 +8,9 @@ import { popupField } from "./ui";
 /**
  * Pilih mata kuliah lewat chip yang bisa diketuk (pola "mood chips" moodboard redesign 2026-12-18) — bukan
  * dropdown. Chip terpilih = pil jingga penuh; "+ Mata kuliah baru" bergaris putus mengubah baris menjadi kolom
- * nama. Membatalkan nama baru mengembalikan pilihan sebelumnya. `courses === null` = daftar belum dimuat.
+ * nama. Selama mengetik nama baru, kolom tetap terbuka (tidak berubah jadi chip walau namanya kebetulan sama
+ * dengan yang sudah ada — beri tanda halus). Membatalkan nama baru mengembalikan pilihan sebelumnya.
+ * `courses === null` = daftar belum dimuat.
  */
 export function CourseChips({
   courses,
@@ -25,9 +27,9 @@ export function CourseChips({
   const prev = useRef("");
   if (!courses) return null;
   const trimmed = value.trim();
-  const inList = courses.some((c) => c.toLowerCase() === trimmed.toLowerCase());
+  const existing = courses.find((c) => c.toLowerCase() === trimmed.toLowerCase());
   // Daftar kosong atau sedang menambah nama baru → kolom teks; selain itu chip.
-  const typing = courses.length === 0 || (adding && !inList);
+  const typing = courses.length === 0 || adding;
 
   const chip =
     "press inline-flex h-10 max-w-full items-center rounded-full border-2 px-4 text-sm font-bold transition-colors pointer-coarse:h-11";
@@ -73,31 +75,36 @@ export function CourseChips({
       )}
 
       {typing && (
-        <div className="relative">
-          <input
-            autoFocus={courses.length > 0}
-            autoComplete="off"
-            value={trimmed}
-            onChange={(e) => onChange(e.target.value)}
-            maxLength={80}
-            placeholder={courses.length ? "Nama mata kuliah baru" : "Mis. Fisika Dasar"}
-            aria-label="Nama mata kuliah"
-            className={cn(popupField, courses.length > 0 && "pr-11")}
-          />
-          {courses.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(false);
-                // Batal mengetik nama baru: pulihkan chip yang tadi terpilih
-                onChange(courses.some((c) => c.toLowerCase() === prev.current.toLowerCase()) ? prev.current : "");
-              }}
-              aria-label="Batal, pilih dari daftar"
-              title="Pilih dari daftar"
-              className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink"
-            >
-              <X className="size-4" />
-            </button>
+        <div>
+          <div className="relative">
+            <input
+              autoFocus={courses.length > 0}
+              autoComplete="off"
+              value={trimmed}
+              onChange={(e) => onChange(e.target.value)}
+              maxLength={80}
+              placeholder={courses.length ? "Nama mata kuliah baru" : "Mis. Fisika Dasar"}
+              aria-label="Nama mata kuliah"
+              className={cn(popupField, courses.length > 0 && "pr-11")}
+            />
+            {courses.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAdding(false);
+                  // Batal mengetik nama baru: pulihkan chip yang tadi terpilih
+                  onChange(courses.some((c) => c.toLowerCase() === prev.current.toLowerCase()) ? prev.current : "");
+                }}
+                aria-label="Batal, pilih dari daftar"
+                title="Pilih dari daftar"
+                className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          {existing && trimmed && existing.toLowerCase() === trimmed.toLowerCase() && (
+            <p className="mt-1.5 text-xs text-muted">Sudah ada di daftar — akan memakai &ldquo;{existing}&rdquo;.</p>
           )}
         </div>
       )}
