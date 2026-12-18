@@ -22,9 +22,12 @@ paths:
 - **Whenever you change the logo,** bump `?v=` in `src/app/layout.tsx` and `src/components/Logo.tsx` (currently `?v=10`).
 
 ## Maha v7, flat & cute (2026-12-18, branch `redesign-jingga`, Dashboard only so far)
-- `src/components/MahaFlat.tsx` (server-safe SVG, viewBox 200×220): rounded-square orange body (`--maha-body`) with round bear ears (cream inside), back arm/leg/ear a shade darker (`--maha-shade`), **white eyes with a big dark pupil + white sparkle** (moodboard style), cream muzzle + belly (`--maha-cream`), blush cheeks, small smile with a pink tongue, short round arms/legs (left arm waves once), small tilted graduation cap with an amber tassel. No outlines, no gradients. Blinks via opacity lids.
-- Built from the owner's mascot moodboard (Duolingo-style bear/dog, Tao, Ago, a monkey mascot). Rejected along the way, don't repeat: a dome without arms, googly eyes, toothy mouth ("creepy, gak imut"); **solid black eyes without white** ("sampah", "gak ada putihnya"). The owner likes this muzzle/mouth/cheeks: keep them.
-- **Dashboard pose:** tilted −18°, peeking in from the right edge of the orange band (slides in once, `.maha-peek`) with a white "Haloo!" speech bubble (`.maha-hello`, `text-primary-ink`). A straight front/close-up pose was judged not fitting there. The owner thinks v7 could become the logo: only after they approve. The logo and `Mascot.tsx` poses are still v6.
+- `src/components/MahaFlat.tsx` (server-safe SVG, viewBox 200×220): rounded-square orange body (`--maha-body`) with round bear ears (cream inside), back arm/leg/ear a shade darker (`--maha-shade`), cream belly (`--maha-cream`), short round arms/legs (left arm waves once), small tilted graduation cap with an amber tassel. No outlines, no gradients. Blinks via opacity lids.
+- **Face = minimalist** (owner's moodboard: the "Tao" sticker mascot): two small dark eyes whose top is cut by a gently sloping lid (lower toward the outside = friendly; sloping the other way looked angry, a flat half-circle looked bored/jutek), a small white sparkle, a small line smile. **No muzzle, no nose, no blush.** Eye shape is computed in `eyePath` (`EYE_R`, `EYE_CUT`, `EYE_TILT`).
+- Rejected along the way, don't repeat: a dome without arms, googly eyes, toothy mouth ("creepy, gak imut"); solid black eyes without white ("sampah"); big white eyes + muzzle + blush ("matanya jelek", "hilangin blush").
+- **Dashboard pose:** tilted −18°, peeking in from the right edge of the orange band (slides in once, `.maha-peek`) with a white "Haloo!" speech bubble (`.maha-hello`, `text-primary-ink`).
+- **`/maskot`** (`src/app/(app)/maskot/page.tsx`, login required, not in any menu, `noindex`): owner's review page showing Maha full-body on a card, on the orange band, and at 160/96/64/40 px. It is the one page allowed to show several mascots.
+- The owner thinks v7 could become the logo: only after they approve. The logo and `Mascot.tsx` poses are still v6.
 
 ## Mascot across the site (2026-09-28)
 `<Mascot pose size>` (`src/components/Mascot.tsx`, client; unique clipPath ids via `useId`; an unknown pose falls back to `wave`, so removed old poses are safe).
