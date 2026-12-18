@@ -7,6 +7,7 @@ import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseSelect } from "@/components/CourseSelect";
 import { FlatIcon } from "@/components/FlatIcon";
+import { MahaFlat } from "@/components/MahaFlat";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/limits";
@@ -127,8 +128,20 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       locked={loading}
       icon={<FlatIcon name="exam" className="size-10" />}
       title={loading ? "Membaca soal" : "Buat Prediksi"}
-      description={loading ? undefined : "Unggah soal ujian lama (dokumen atau foto). AI menebak soal yang mirip untuk latihan."}
+      description={loading ? undefined : "Unggah soal ujian lama — AI bantu tebak soal yang mirip buat latihan."}
     >
+      {loading ? (
+        <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
+          <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
+            <MahaFlat pose="exam" className="w-[76px] translate-y-1" />
+          </span>
+          <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
+            AI sedang mencari pola soal yang sering muncul. Halaman prediksi terbuka otomatis setelah selesai.
+          </p>
+        </div>
+      ) : (
+      <>
       <div className="mt-5 space-y-5">
         {/* Unggah soal: langkah utama, jadi ditaruh paling atas */}
         <div
@@ -147,7 +160,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
             <>
               <ul className="max-h-56 space-y-2 overflow-y-auto overscroll-contain">
                 {files.map((f, i) => (
-                  <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
+                  <li key={`${f.name}-${f.size}`} className="fade-up flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
                     <FlatIcon name={isImage(f.name) ? "photo" : "doc"} className="size-9 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{f.name}</p>
@@ -168,18 +181,23 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                   </li>
                 ))}
               </ul>
-              {files.length < MAX_FILES && (
-                <button
-                  type="button"
-                  onClick={() => inputRef.current?.click()}
-                  className={cn(
-                    "press mt-2.5 inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-dashed px-3.5 text-[13px] font-bold text-muted transition-colors hover:border-primary/60 hover:text-primary pointer-coarse:h-11",
-                    drag && "border-primary bg-primary-soft text-primary",
-                  )}
-                >
-                  <Plus className="size-4" strokeWidth={2.2} /> Tambah soal
-                </button>
-              )}
+              <div className="mt-2 flex items-center justify-between gap-3">
+                {files.length < MAX_FILES ? (
+                  <button
+                    type="button"
+                    onClick={() => inputRef.current?.click()}
+                    className={cn(
+                      "press inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-dashed px-3.5 text-[13px] font-bold text-muted transition-colors hover:border-primary/60 hover:text-primary pointer-coarse:h-11",
+                      drag && "border-primary bg-primary-soft text-primary",
+                    )}
+                  >
+                    <Plus className="size-4" strokeWidth={2.2} /> Tambah soal
+                  </button>
+                ) : (
+                  <span className="text-xs text-muted">Maksimal {MAX_FILES} file</span>
+                )}
+                <span className="shrink-0 text-xs text-muted">{files.length} file siap</span>
+              </div>
             </>
           ) : (
             <button
@@ -192,7 +210,8 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
             >
               <FlatIcon name="upload" className="size-11" />
               {/* Layar sentuh tidak bisa seret-lepas: cukup "ketuk untuk pilih" */}
-              <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Tarik soal ujian ke sini, atau klik untuk memilih</span>
+              <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Taruh soal ujianmu di sini</span>
+              <span className="mt-0.5 text-[13px] text-muted pointer-coarse:hidden">atau klik untuk memilih dari perangkat</span>
               <span className="mt-2.5 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih file atau foto soal</span>
               <span className="mt-1 text-xs text-muted">PDF, DOCX, PPTX, TXT, JPG, PNG · maks {MAX_FILES} berkas</span>
             </button>
@@ -212,7 +231,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
 
         <div>
           <label htmlFor="pred-title" className={popupLabel}>
-            Judul koleksi <span className="text-danger">*</span>
+            Judul koleksi
           </label>
           <input
             id="pred-title"
@@ -226,11 +245,15 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
             placeholder="Mis. Soal UAS Kalkulus 2024"
             className={popupField}
           />
+          {!titleEdited && title.trim() && (
+            <p className="mt-1.5 text-xs text-muted">Terisi otomatis dari nama file — ubah kalau perlu.</p>
+          )}
         </div>
 
         <div>
-          <span className={popupLabel}>
-            Mata kuliah <span className="text-danger">*</span>
+          <span className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
+            Mata kuliah
+            <span className="text-[11px] font-medium normal-case tracking-normal">bisa diubah nanti</span>
           </span>
           <CourseSelect required size="lg" courses={courses} value={course} onChange={setCourse} />
         </div>
@@ -271,7 +294,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                 </button>
               </div>
               {!typePicked && hinted !== "latihan" && (
-                <p className="mt-1.5 text-xs text-muted">Terdeteksi dari judul atau nama file.</p>
+                <p className="mt-1.5 text-xs text-muted">Ditebak dari judul atau nama file — bisa diubah.</p>
               )}
             </>
           )}
@@ -283,11 +306,22 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
           <ErrorText>{error}</ErrorText>
         </div>
       )}
+      {files.length > 0 && !ready && (
+        <p className="mt-4 text-xs text-muted">
+          {!title.trim()
+            ? "Tinggal isi judul koleksinya."
+            : courses.length === 0
+              ? "Tinggal tulis nama mata kuliahnya."
+              : "Tinggal pilih mata kuliahnya."}
+        </p>
+      )}
       <ModalActions onCancel={onClose} disabled={loading}>
-        <Button type="submit" size="lg" disabled={!ready} loading={loading}>
-          {loading ? "Membaca soal…" : "Buat Prediksi"}
+        <Button type="submit" size="lg" disabled={!ready}>
+          Buat Prediksi
         </Button>
       </ModalActions>
+      </>
+      )}
     </Modal>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { api, upload } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_MB } from "@/lib/limits";
@@ -13,6 +13,7 @@ import { Modal, ModalActions } from "./Modal";
 import { Button, ErrorText, popupLabel, popupTextarea } from "./ui";
 import { CourseSelect } from "./CourseSelect";
 import { FlatIcon } from "./FlatIcon";
+import { MahaFlat } from "./MahaFlat";
 
 // Satu kotak unggah untuk dokumen & foto sekaligus: pengguna tidak perlu memilih "Dokumen" atau "Foto" dulu.
 const FILE_EXTS = [".pdf", ".docx", ".pptx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".webp", ".avif"];
@@ -167,18 +168,22 @@ export function NewMaterialButton({ className, children, subject }: { className?
       {open && (
         <Modal
           className="sm:max-w-[520px]"
-          title={submitting ? "Membuat catatan" : "Materi Baru"}
-          description={submitting ? undefined : "Dari file, tautan YouTube, atau teks."}
+          title={submitting ? (progress < 1 ? "Mengunggah materi" : videoId ? "Mengambil transkrip video" : "Menyusun catatan") : "Materi Baru"}
+          description={submitting ? undefined : "Taruh materi kuliahmu di sini — nanti AI bantu susun catatannya."}
           icon={<FlatIcon name="book" className="size-10" />}
           onClose={() => setOpen(false)}
           onSubmit={create}
           locked={submitting}
         >
           {submitting ? (
-            <div role="status" className="mt-7 flex flex-col items-center pb-2 text-center">
+            <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
               {progress < 1 ? (
                 <>
-                  <p className="font-bold">Mengunggah… {Math.round(progress * 100)}%</p>
+                  <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
+                    <MahaFlat className="maha-wave w-[76px] translate-y-1" />
+                  </span>
+                  <p className="mt-4 font-bold">Mengunggah… {Math.round(progress * 100)}%</p>
+                  <p className="mt-1 text-xs text-muted">Sebentar ya, file-nya sedang dikirim.</p>
                   <div className="mt-4 h-4 w-full max-w-xs overflow-hidden rounded-full bg-raised">
                     <div
                       className="meter-fill relative h-full rounded-full transition-[width]"
@@ -188,9 +193,13 @@ export function NewMaterialButton({ className, children, subject }: { className?
                 </>
               ) : (
                 <>
-                  <span className="size-12 animate-spin rounded-full border-4 border-raised border-t-primary" aria-hidden />
-                  <p className="mt-4 font-bold">{videoId ? "Mengambil transkrip video…" : "Menyusun catatan…"}</p>
-                  <p className="mt-1 max-w-xs text-sm text-muted">Biasanya 1–2 menit. Halaman terbuka otomatis setelah catatan selesai.</p>
+                  <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
+                    <MahaFlat className="maha-wave w-[76px] translate-y-1" />
+                  </span>
+                  <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
+                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
+                    Santai saja, biasanya 1–2 menit. Halaman materi terbuka otomatis begitu selesai.
+                  </p>
                 </>
               )}
             </div>
@@ -214,7 +223,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
                     <>
                       <ul className="space-y-2">
                         {files.map((f, i) => (
-                          <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
+                          <li key={`${f.name}-${f.size}`} className="fade-up flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
                             <FlatIcon name={isImage(f.name) ? "photo" : "doc"} className="size-9 shrink-0" />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold">{f.name}</p>
@@ -262,7 +271,8 @@ export function NewMaterialButton({ className, children, subject }: { className?
                     >
                       <FlatIcon name="upload" className="size-11" />
                       {/* Layar sentuh tidak bisa seret-lepas: cukup "ketuk untuk pilih" */}
-                      <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Tarik file ke sini, atau klik untuk memilih</span>
+                      <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Taruh file kuliahmu di sini</span>
+                      <span className="mt-0.5 text-[13px] text-muted pointer-coarse:hidden">atau klik untuk memilih dari perangkat</span>
                       <span className="mt-2.5 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih file</span>
                       <span className="mt-1 text-xs text-muted">
                         PDF, DOCX, PPTX, TXT, atau foto · maks {MAX_UPLOAD_FILES} file ({MAX_UPLOAD_MB} MB/file)
@@ -344,22 +354,25 @@ export function NewMaterialButton({ className, children, subject }: { className?
                           </p>
                         </>
                       ) : linkLike ? (
-                        <p className="mt-2 text-xs text-danger">Tautan YouTube belum dikenali. Salin tautan dari tombol Bagikan di YouTube.</p>
+                        <p className="mt-2 text-xs text-muted">Sepertinya tautan YouTube belum lengkap — coba salin ulang dari tombol Bagikan di YouTube.</p>
                       ) : textLength > 0 ? (
-                        <p className="mt-2 text-xs text-muted">
-                          {textLength < MIN_TEXT
-                            ? `Minimal ${MIN_TEXT} karakter (sekarang ${textLength}).`
-                            : `${formatNumber(textLength)} karakter · siap dibuat`}
-                        </p>
+                        textLength < MIN_TEXT ? (
+                          <p className="mt-2 text-xs text-muted">Teksnya masih pendek — tambahkan sedikit lagi ({textLength}/{MIN_TEXT}).</p>
+                        ) : (
+                          <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-success">
+                            <Check className="size-3.5" strokeWidth={2.6} /> Siap dibuat ({formatNumber(textLength)} karakter)
+                          </p>
+                        )
                       ) : null}
                     </div>
                   </>
                 )}
 
-                {/* Mata kuliah: wajib, terisi cerdas bila bisa */}
+                {/* Mata kuliah: terisi cerdas bila bisa; tanpa tanda wajib yang menekan */}
                 <div>
-                  <span className={popupLabel}>
-                    Mata kuliah <span className="text-danger">*</span>
+                  <span className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
+                    Mata kuliah
+                    <span className="text-[11px] font-medium normal-case tracking-normal">bisa diubah nanti</span>
                   </span>
                   <CourseSelect required size="lg" courses={courses} value={course} onChange={setCourse} />
                 </div>
@@ -369,6 +382,11 @@ export function NewMaterialButton({ className, children, subject }: { className?
                 <div className="mt-4">
                   <ErrorText>{error}</ErrorText>
                 </div>
+              )}
+              {(hasFiles || trimmed) && !course.trim() && (
+                <p className="mt-4 text-xs text-muted">
+                  {courses.length === 0 ? "Tinggal tulis nama mata kuliahnya." : "Tinggal pilih mata kuliahnya."}
+                </p>
               )}
               <ModalActions onCancel={() => setOpen(false)} disabled={submitting}>
                 <Button type="submit" size="lg" disabled={!canSubmit}>
