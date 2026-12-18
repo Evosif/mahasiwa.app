@@ -25,12 +25,9 @@ const tokens = new Map<string, string>();
 for (const m of css.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})\s*;/g)) if (!tokens.has(m[1])) tokens.set(m[1], m[2]);
 const paint = (svg: string) => svg.replace(/var\((--[a-z0-9-]+)\)/g, (_, v: string) => tokens.get(v) ?? "#ff00ff");
 
-const BAND: Record<MahaPose, string> = {
-  wave: tokens.get("--primary-solid") ?? "#c2410c",
-  folder: tokens.get("--band-blue") ?? "#d9eaff",
-  exam: tokens.get("--band-green") ?? "#d5f2e0",
-  podium: tokens.get("--band-yellow") ?? "#fdedbd",
-};
+// Semua pita = jingga solid (--primary-solid); pita pastel per halaman ditolak pemilik
+const BAND_BG = tokens.get("--primary-solid") ?? "#c04a0e";
+const BAND: Record<MahaPose, string> = { wave: BAND_BG, folder: BAND_BG, exam: BAND_BG, podium: BAND_BG };
 const POSES = Object.keys(VIEW) as MahaPose[];
 
 async function png(svg: string) {

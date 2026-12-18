@@ -17,13 +17,12 @@ export default async function UjianPage() {
   return (
     <>
       <PageBand
-        tone="green"
         pose="exam"
         title="Prediksi Soal Ujian"
         description="Unggah soal ujian lama, AI menebak soal yang mungkin keluar beserta kuncinya."
         stats={items.length ? [`${items.length} koleksi`, `${questions} soal prediksi`] : undefined}
         action={
-          <NewPredictionButton className="btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:brightness-105">
+          <NewPredictionButton className="hero-cta inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-primary-ink">
             <Plus className="size-5" strokeWidth={2.5} /> Buat Prediksi
           </NewPredictionButton>
         }

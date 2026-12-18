@@ -39,7 +39,6 @@ export default async function MataKuliahPage() {
   return (
     <>
       <PageBand
-        tone="blue"
         pose="folder"
         title="Mata Kuliah"
         description="Kelompokkan materi per mata kuliah dan pasang tanggal ujiannya."

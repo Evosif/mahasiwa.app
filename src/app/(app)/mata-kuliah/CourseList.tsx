@@ -71,7 +71,7 @@ export function NewCourseButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:brightness-105"
+        className="hero-cta inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-primary-ink"
       >
         <Plus className="size-5" strokeWidth={2.5} /> Tambah Mata Kuliah
       </button>

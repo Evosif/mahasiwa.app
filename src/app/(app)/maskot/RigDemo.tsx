@@ -18,19 +18,19 @@ export function RigDemo() {
           <figcaption className="mt-2 text-sm text-muted">Dashboard · menyapa</figcaption>
         </figure>
         <figure>
-          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-band-blue sm:h-[250px]">
+          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
             <MahaBandSide key={run} pose="folder" />
           </div>
           <figcaption className="mt-2 text-sm text-muted">Mata Kuliah · memeluk map</figcaption>
         </figure>
         <figure>
-          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-band-green sm:h-[250px]">
+          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
             <MahaBandSide key={run} pose="exam" />
           </div>
           <figcaption className="mt-2 text-sm text-muted">Ujian · mengangkat lembar ujian</figcaption>
         </figure>
         <figure>
-          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-band-yellow sm:h-[250px]">
+          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
             <MahaBandSide key={run} pose="podium" />
           </div>
           <figcaption className="mt-2 text-sm text-muted">Leaderboard · bersandar di podium</figcaption>

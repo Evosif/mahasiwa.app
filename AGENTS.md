@@ -426,7 +426,7 @@ To look at a moodboard image: download it with `curl` into the job/OS temp folde
 
 ### 15.3 The feel, in words
 - **Minimal, flat, colorful, calm.** Big rounded shapes, solid fills, two tones max per object, no outlines, no gradients, no glow, no glassmorphism on cards, no sparkles/confetti ("slop").
-- **Brand stays orange** (`--primary`): primary buttons, Maha's body, the Dashboard hero. Other colors appear as *flat illustration fills* (`--flat-*`) and *pastel page bands* (`--band-*`), never as a new accent for buttons/text.
+- **Brand stays orange** (`--primary`): primary buttons, Maha's body, the Dashboard hero. Other colors appear only as *flat illustration fills* (`--flat-*`), never as a new accent for buttons/text. **Every page header band is solid orange** like the Dashboard: pastel blue/green/yellow bands were built and rejected ("gak suka pewarnaan header selain dashboard"); pages differ by Maha's pose, not by band color.
 - **Numbers are hero content**: flat icon + big bold number + small muted label (Duolingo "Overview"). Progress = thick (16px) rounded bars, amber → green when done, never red.
 - **Fewer words.** The owner cut long empty-state texts ("terlalu ramai"): one title, one short line, one or two buttons.
 - **One mascot per screen.** If a page band has Maha, empty states on that page use a flat icon instead.
@@ -443,8 +443,8 @@ To look at a moodboard image: download it with `curl` into the job/OS temp folde
 ### 15.5 Building blocks (use these)
 | Need | Use |
 | --- | --- |
-| Page header with mascot | `PageBand` (`src/components/PageBand.tsx`): `tone` blue/green/yellow (`bg-band-*`), `pose`, `title`, one-line `description`, `stats` pills, `action` (orange `btn-3d` button). Text `ink`, description `ink/80`. |
-| Dashboard hero | solid `bg-primary` band + `MahaBandCorner` (see `dashboard/page.tsx`) — only the Dashboard uses the solid orange hero. |
+| Page header with mascot | `PageBand` (`src/components/PageBand.tsx`): solid `bg-primary` band, `pose`, `title`, one-line `description`, `stats` pills (`bg-white/15`), `action` (white `hero-cta` button). White text. |
+| Dashboard hero | `bg-primary` band + `MahaBandCorner` close-up + greeting (see `dashboard/page.tsx`) — only the Dashboard has the greeting and the waving close-up. |
 | Flat icons for numbers/progress | `FlatIcon` (flame, book, cards, trophy, bolt, target, shield, shield-empty, calendar, exam) and `FlatFolder tone` + `toneFor(id)` (stable color per item). Line icons (lucide) stay for actions/navigation. |
 | Meter row (label + value + thick bar + hint) | `Meter` in `dashboard/page.tsx` (`.meter-fill .bar-grow`, colors `--flat-amber/green/orange`). Copy the pattern. |
 | Section label | `font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted` |
@@ -462,7 +462,7 @@ Code: `src/components/MahaFlat.tsx` (`MahaFigure` = the drawing, `MahaFlat` = st
   3. Drawing order decides what is in front: back arm (shade) → legs → ears → body → [object + arms] → belly → face → cap. An object held in front of the belly goes *after* the belly (folder). For something the body stands *behind* (podium), draw it outside the body group and draw the arms again after it inside another `data-rig="body"` group (the rig fills every element with the same `data-rig` name).
   4. The pose must change the **body pose** (arm positions), not only the object; it must not be a celebration pose (rejected); the held object must overlap the orange body or have contrast with the band.
   5. Render: `npx tsx scripts/maha-preview.tsx poses <tmp>/poses.png < /dev/null`, open the PNG, fix, repeat until nothing looks off at 100% (arm joins, paw overlaps, clipped edges, crop cutting the object).
-- Page → pose: Dashboard `wave` (close-up, corner of the orange hero), Mata Kuliah `folder` (blue band), Ujian `exam` (green band), Leaderboard `podium` (yellow band). Next pages need their own pose (ideas: Streak = holding a flame/calendar, Profil = holding an ID card at the chest, Flashcard = holding a card up to read). Old v6 `Mascot.tsx` poses are still used on pages not yet redesigned; replace them page by page.
+- Page → pose: Dashboard `wave` (close-up, corner of the orange hero), Mata Kuliah `folder`, Ujian `exam`, Leaderboard `podium` (all in orange page bands). Next pages need their own pose (ideas: Streak = holding a flame/calendar, Profil = holding an ID card at the chest, Flashcard = holding a card up to read). Old v6 `Mascot.tsx` poses are still used on pages not yet redesigned; replace them page by page.
 
 ### 15.7 Maha animation — how the rig works and how to change it
 The owner wanted it "kaya rigging VTuber" (moving parts with springs), **not** CSS keyframes ("kaku"), and later "terlalu fluid" (too bouncy). Current values are approved.
@@ -478,8 +478,8 @@ Done and approved by the owner:
 - Stage 1: press feel, native-feel motion, loading skeletons (§9).
 - Dashboard: orange hero + Maha rig, "Hari ini" meters, "Ringkasan" overview, flat format badges, short empty state.
 - Maha v7 (shape, face, rig, calm damping, squash blink) and `/maskot` (review page: all poses, all band entrances with "Putar ulang", sizes).
-- Mata Kuliah (blue band, folder pose, colored flat folders, exam pills, compact detail sections) and Ujian (green band, exam pose, flat exam icon, topic chips).
+- Mata Kuliah (orange band, folder pose, colored flat folders, exam pills, compact detail sections) and Ujian (orange band, exam pose, flat exam icon, topic chips).
 
-- **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`, built 2026-12-18, waiting for the owner's review): yellow band (`--band-yellow`) with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Every existing behavior was kept (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
+- **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`, built 2026-12-18, approved): orange band with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Every existing behavior was kept (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
 
 Next, one page per request (ask the owner which): Streak, Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing. The logo stays v6 until the owner approves using Maha v7 for it.

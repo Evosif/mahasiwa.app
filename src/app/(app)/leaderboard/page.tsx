@@ -590,7 +590,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
 
   return (
     <div className="mx-auto max-w-[880px]">
-      <PageBand tone="yellow" pose="podium" title="Leaderboard" description={description} />
+      <PageBand pose="podium" title="Leaderboard" description={description} />
       {me.boardOptOut && (
         <p className="mb-4 rounded-2xl border-2 border-line bg-card px-4 py-3 text-sm text-muted">
           Kamu sedang disembunyikan dari Leaderboard, jadi pengguna lain tidak melihatmu di sini.{" "}
