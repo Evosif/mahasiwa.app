@@ -1283,6 +1283,16 @@ details[open] > .faq-answer {
   }
 }
 
+/* Ikon menu utama (NavIcons.tsx): bagian .nav-tint terisi tipis warna teks saat menu aktif */
+.nav-tint {
+  fill: currentColor;
+  fill-opacity: 0;
+  transition: fill-opacity 0.15s var(--ease-out);
+}
+[aria-current="page"] .nav-tint {
+  fill-opacity: 0.2;
+}
+
 /* Area menu sidebar yang bisa di-scroll */
 .sidebar-scroll {
   overflow-y: auto;

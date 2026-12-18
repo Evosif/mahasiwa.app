@@ -1,16 +1,18 @@
 import {
-  Activity, ChartPie, Clock, Database, FileText, Flag, LayoutDashboard, Puzzle, ScrollText, TrendingDown, TrendingUp, UserPlus, Users,
+  Activity, BookA, ChartPie, Clock, Database, FileText, Flag, LayoutDashboard, Puzzle, ScrollText, Target, TrendingDown, TrendingUp, UserPlus, Users,
 } from "lucide-react";
+import { BabIcon, ChatIcon, DokumenIcon, FlashcardsIcon, KuisIcon, MindMapIcon } from "@/components/NoteIcons";
+import { NavCourse, NavDashboard, NavExam, NavFlame, NavTrophy, NavUser } from "@/components/NavIcons";
 
 // Urutan: belajar (Dashboard → Mata Kuliah → Ujian), progres (Leaderboard → Streak), akun (Profil).
-// Ikonnya ikon flat berwarna, dipetakan per href di Sidebar.tsx (FLAT).
+// Ikon garis satu warna (NavIcons.tsx); menu aktif = ikon "terisi" tipis lewat .nav-tint.
 export const NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/mata-kuliah", label: "Mata Kuliah" },
-  { href: "/ujian", label: "Ujian" },
-  { href: "/leaderboard", label: "Leaderboard" },
-  { href: "/streak", label: "Streak" },
-  { href: "/profil", label: "Profil" },
+  { href: "/dashboard", label: "Dashboard", icon: NavDashboard },
+  { href: "/mata-kuliah", label: "Mata Kuliah", icon: NavCourse },
+  { href: "/ujian", label: "Ujian", icon: NavExam },
+  { href: "/leaderboard", label: "Leaderboard", icon: NavTrophy },
+  { href: "/streak", label: "Streak", icon: NavFlame },
+  { href: "/profil", label: "Profil", icon: NavUser },
 ] as const;
 
 /** Halaman di luar menu tetap menyorot menu induknya. */
@@ -27,20 +29,20 @@ export function activeHref(pathname: string) {
   return parent?.[1] ?? null;
 }
 
-/** Menu "Materi" saat membuka satu materi (sidebar desktop, laci ☰ di HP/tablet). Ikon flat per slug ada di Sidebar.tsx. */
+/** Menu "Materi" saat membuka satu materi (sidebar desktop, laci ☰ di HP/tablet). Ikon meniru pelajarin.ai. */
 export const MATERIAL_NAV = [
   // Urutan mengikuti alur belajar (2026-09-28): pahami materi dulu, lalu latihan dari yang ringan sampai siap ujian;
   // Dokumen (pratinjau file yang diunggah) selalu terakhir
-  { slug: "", label: "Bab" },
-  { slug: "mindmap", label: "Mind Map" },
-  { slug: "istilah", label: "Istilah" },
-  { slug: "tutor", label: "Chat" },
+  { slug: "", label: "Bab", icon: BabIcon },
+  { slug: "mindmap", label: "Mind Map", icon: MindMapIcon },
+  { slug: "istilah", label: "Istilah", icon: BookA },
+  { slug: "tutor", label: "Chat", icon: ChatIcon },
   // Tiap latihan langsung di menu (hub "Latihan" dianggap terlalu banyak langkah, 2026-09-27)
-  { slug: "flashcard", label: "Flashcards" },
-  { slug: "kuis", label: "Kuis" },
-  { slug: "prediksi", label: "Soal Ujian" },
-  { slug: "ringkasan", label: "Ringkasan Kilat" },
-  { slug: "dokumen", label: "Dokumen" },
+  { slug: "flashcard", label: "Flashcards", icon: FlashcardsIcon },
+  { slug: "kuis", label: "Kuis", icon: KuisIcon },
+  { slug: "prediksi", label: "Soal Ujian", icon: Target },
+  { slug: "ringkasan", label: "Ringkasan Kilat", icon: FileText },
+  { slug: "dokumen", label: "Dokumen", icon: DokumenIcon },
 ] as const;
 
 /** `/materi/<id>/<bagian>` → id materi + bagian aktif ("" untuk daftar/baca bab). */
