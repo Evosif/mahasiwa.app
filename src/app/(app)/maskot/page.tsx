@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { MahaFlat } from "@/components/MahaFlat";
+import { RigDemo } from "./RigDemo";
 
 export const metadata = { title: "Maskot", robots: { index: false } };
 
@@ -23,6 +24,11 @@ export default async function MaskotPage() {
           <p className="mt-4 text-sm text-white/90">Di atas pita jingga</p>
         </section>
       </div>
+
+      <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "80ms" }}>
+        <h2 className="mb-4 font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Animasi masuk Dashboard</h2>
+        <RigDemo />
+      </section>
 
       <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "120ms" }}>
         <h2 className="font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Ukuran</h2>

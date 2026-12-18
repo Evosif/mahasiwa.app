@@ -16,11 +16,11 @@
 
 /** Mata (moodboard beruang flat): bola putih besar yang hampir bersentuhan, pupil lonjong tegak condong ke tengah
  * (ke arah hidung), dan kilau berupa "gigitan" putih di sudut kiri atas pupil. */
-const EYES = [
+export const EYES = [
   { cx: 84, px: 89 },
   { cx: 120, px: 115 },
 ];
-const EYE_Y = 100;
+export const EYE_Y = 100;
 
 /** Tabung melengkung & meruncing (lengan/kaki): kurva kuadrat p0 → p1 → p2, tebal w0 di pangkal ke w2 di ujung,
  * kedua ujung bulat. Dihitung sekali saat modul dimuat. */
@@ -54,7 +54,7 @@ function limb(p0: Pt, p1: Pt, p2: Pt, w0: number, w2: number) {
   };
 }
 
-function Limb({
+export function Limb({
   shape,
   fill,
 }: {
@@ -84,16 +84,16 @@ function softRect(
 // Bentuk dibuat sedikit "terdistorsi" ala referensi beruang flat: badan kotak membulat dengan sudut tak seragam &
 // sedikit condong (skew), lengan melengkung seperti pisang & meruncing, kaki kacang pendek yang agak mengangkang,
 // telinga oval miring ke luar, seluruh badan miring sedikit. Wajah TIDAK ikut condong.
-const BODY_PATH = softRect(38, 49, 128, 134, [48, 54, 42, 46]);
+export const BODY_PATH = softRect(38, 49, 128, 134, [48, 54, 42, 46]);
 const ARM_WAVE = limb([54, 126], [31, 121], [24, 89], 28, 24);
 // Close-up: tangan diangkat lebih tinggi supaya tapaknya melambai tepat di samping wajah
-const ARM_WAVE_CLOSE = limb([52, 128], [24, 120], [20, 78], 28, 25);
+export const ARM_WAVE_CLOSE = limb([52, 128], [24, 120], [20, 78], 28, 25);
 
 /** full = seluruh badan; closeup = kepala sampai dada (Dashboard, muncul dari tepi bawah pita). */
-const VIEW = { full: "0 0 200 220", closeup: "0 12 196 158" } as const;
-const ARM_REST = limb([150, 128], [171, 134], [170, 158], 27, 23);
-const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
-const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
+export const VIEW = { full: "0 0 200 220", closeup: "0 12 196 158" } as const;
+export const ARM_REST = limb([150, 128], [171, 134], [170, 158], 27, 23);
+export const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
+export const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
 
 export function MahaFlat({
   className,

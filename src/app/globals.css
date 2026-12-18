@@ -1944,19 +1944,12 @@ body[data-note-bar] .chapter-chat-trigger {
   background: rgb(255 255 255 / 0.4);
 }
 /* Maha v7: muncul naik dari tepi bawah pita sekali, lalu sesekali berkedip */
-/* Maha v7 — urutan masuk Dashboard (≈ 0,1–2,2 dtk, sekali tiap halaman dibuka):
-   1. naik dari pojok kanan bawah pita dengan sedikit pantulan,
-   2. melambai 3 kali dengan ayunan lebar (harus jelas terlihat),
-   3. kedip dua kali, lalu sesekali kedip lagi (siklus 9 dtk: kedip ganda + kedip tunggal).
-   Saat prefers-reduced-motion (laptop pemilik mematikan efek animasi Windows) masuknya cukup memudar, tapi
-   lambaian & kedip TETAP jalan (gerak kecil di dalam maskot); saklar "Kurangi animasi" mematikan semuanya. */
-.maha-peek {
-  animation: maha-peek 0.6s cubic-bezier(0.34, 1.45, 0.64, 1) 0.1s backwards;
-}
-@keyframes maha-peek {
-  from {
-    translate: 40% 45%;
-  }
+/* Maha v7. Animasi masuk Dashboard = rig JS (src/lib/maha-rig.ts, src/components/MahaRig.tsx), bukan CSS; jalan juga
+   saat prefers-reduced-motion (laptop pemilik mematikan efek animasi Windows & ingin melihatnya). Saklar
+   "Kurangi animasi" mengosongkan semua transform rig = pose akhir yang diam.
+   Di bawah ini hanya gerak MahaFlat statis (/maskot): lambaian sekali + kedip sesekali. */
+[data-motion="reduce"] [data-rig] {
+  transform: none !important;
 }
 .maha-wave {
   transform-box: fill-box;
@@ -2004,10 +1997,5 @@ body[data-note-bar] .chapter-chat-trigger {
   50.6%,
   51.8% {
     opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .maha-peek {
-    animation: page-in 0.4s var(--ease-out) 0.1s backwards;
   }
 }

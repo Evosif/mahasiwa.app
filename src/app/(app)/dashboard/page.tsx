@@ -5,7 +5,7 @@ import { levelFromXp, liveStreak, MAX_FREEZES, xpRank } from "@/lib/xp";
 import { dailyXpGoal } from "@/lib/onboarding";
 import { CountUp } from "@/components/ui";
 import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
-import { MahaFlat } from "@/components/MahaFlat";
+import { MahaBandCorner } from "@/components/MahaRig";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { Material } from "@/models/Material";
 import { Flashcard } from "@/models/Flashcard";
@@ -93,12 +93,8 @@ export default async function Dashboard() {
             <Plus className="size-5" strokeWidth={2.5} /> Materi Baru
           </NewMaterialButton>
         </div>
-        {/* Maha close-up: kepala sampai dada, miring, muncul dari pojok kanan bawah pita sambil melambai */}
-        <div aria-hidden className="pointer-events-none absolute -bottom-2.5 -right-4 w-[185px] sm:-bottom-3 sm:-right-1 sm:w-[250px] lg:right-1 lg:w-[320px]">
-          <div className="maha-peek origin-bottom-right -rotate-6">
-            <MahaFlat crop="closeup" className="w-full overflow-visible" />
-          </div>
-        </div>
+        {/* Maha close-up yang di-rig: topi mengintip → mata muncul & kedip → melompat ke ukuran normal sambil menyapa */}
+        <MahaBandCorner />
       </section>
 
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
