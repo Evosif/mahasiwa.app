@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 
 const NEW = "__new__";
 
-// Ukuran kolom: "md" untuk form biasa, "lg" untuk popup Materi Baru (seperti pelajarin.ai).
+// Ukuran kolom: "md" untuk form biasa, "lg" untuk popup (selaras dengan popupField di ui.tsx).
 const SIZES = {
   md: { box: "h-[42px] rounded-xl border bg-card px-4", text: "text-sm", input: "text-[16px] sm:text-sm" },
-  lg: { box: "h-12 rounded-2xl border-2 bg-paper/60 px-4", text: "text-sm", input: "text-[16px] sm:text-sm" },
+  lg: { box: "h-12 rounded-2xl border-2 border-line bg-paper px-4", text: "text-sm", input: "text-[16px] sm:text-sm" },
 };
 
 /**
@@ -35,13 +35,13 @@ export function CourseSelect({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             maxLength={80}
-            placeholder={courses.length ? "Nama mata kuliah baru" : "Nama mata kuliah, mis. Fisika Dasar"}
+            placeholder={courses.length ? "Nama mata kuliah baru" : "Mis. Fisika Dasar"}
             aria-label="Nama mata kuliah baru"
             // Teks 16px di HP supaya iOS tidak zoom
             className={cn(
               SIZES[size].box,
               SIZES[size].input,
-              "w-full border-line pr-11 text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15",
+              "w-full border-line pr-11 text-ink outline-none transition-colors placeholder:text-muted focus:border-primary",
             )}
           />
           {courses.length > 0 && (

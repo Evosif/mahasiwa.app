@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Share2, Sparkles, Trash2 } from "lucide-react";
-import { Button, ErrorText, Input, Label } from "@/components/ui";
+import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseSelect } from "@/components/CourseSelect";
@@ -104,19 +104,21 @@ function EditDialog({
   return (
     <Modal title="Ubah Materi" onClose={onClose} onSubmit={save} locked={saving}>
       <div className="mt-5">
-        <Label htmlFor="material-title">Judul</Label>
-        <Input id="material-title" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} required />
-        <Label className="mt-4">Mata kuliah</Label>
+        <label htmlFor="material-title" className={popupLabel}>Judul</label>
+        <input id="material-title" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} required className={popupField} />
+        <span className={cn(popupLabel, "mt-4")}>Mata kuliah</span>
         <CourseSelect courses={subjects} value={course} onChange={setCourse} />
       </div>
       <button
         type="button"
         onClick={onRegenerate}
-        className="mt-5 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-line px-4 py-3 text-left text-sm transition-colors hover:border-primary/50 pointer-coarse:min-h-[44px]"
+        className="press mt-5 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-paper px-4 py-3 text-left text-sm transition-colors hover:border-primary/50 pointer-coarse:min-h-[44px]"
       >
-        <Sparkles className="size-5 shrink-0 text-primary" />
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+          <Sparkles className="size-5" strokeWidth={1.8} />
+        </span>
         <span>
-          <b className="block font-semibold">Buat ulang semua catatan dengan AI</b>
+          <b className="block font-bold">Buat ulang semua catatan dengan AI</b>
           <span className="text-muted">Bab & catatan baru yang disesuaikan dengan cara belajarmu.</span>
         </span>
       </button>

@@ -2,29 +2,32 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpToLine, Image as ImageIcon, Sparkles, X } from "lucide-react";
-import { Button, ErrorText, Input } from "@/components/ui";
-import { Dropdown } from "@/components/Dropdown";
+import { Plus, X } from "lucide-react";
+import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseSelect } from "@/components/CourseSelect";
-import { FileFilledIcon } from "@/components/NoteIcons";
+import { FlatIcon } from "@/components/FlatIcon";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/limits";
+import { pickCourse, readLastCourse, rememberCourse } from "@/lib/last-course";
+import { detectExamType, type ExamType } from "@/lib/exam-type";
 
 const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.avif";
 const MAX_FILES = 10;
-const EXAM_TYPES = [
+const EXAM_TYPES: { value: ExamType; label: string }[] = [
   { value: "latihan", label: "Latihan" },
   { value: "kuis", label: "Kuis" },
   { value: "uts", label: "UTS" },
   { value: "uas", label: "UAS" },
 ];
-
-// Seperti popup Materi Baru (pelajarin.ai): label kecil kapital, kolom bertepi tebal.
-const fieldLabel = "mb-2 block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted";
-const field = "h-12 rounded-2xl border-2 border-line bg-paper/60 px-4 text-sm";
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
+
+/** Judul usulan dari nama file: "UAS_Ekonomi_2024.pdf" → "UAS Ekonomi 2024". */
+function titleFromFile(name: string) {
+  const base = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return base.slice(0, 150);
+}
 
 /** Tombol yang membuka popup "Buat Prediksi": unggah soal ujian lama lalu AI memprediksi soal berikutnya.
  * `subject` = mata kuliah yang langsung terpilih (dari halaman mata kuliah). */
@@ -45,9 +48,12 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
+  const [titleEdited, setTitleEdited] = useState(false);
   const [course, setCourse] = useState(subject);
   const [courses, setCourses] = useState<string[]>([]);
-  const [examType, setExamType] = useState("latihan");
+  const [examType, setExamType] = useState<ExamType>("latihan");
+  const [typePicked, setTypePicked] = useState(false);
+  const [showType, setShowType] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState("");
@@ -55,9 +61,13 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
 
   useEffect(() => {
     api<{ courses: string[] }>("/api/courses")
-      .then((r) => setCourses(r.courses))
+      .then((r) => {
+        setCourses(r.courses);
+        // Mata kuliah terisi cerdas: dari halaman mata kuliah, terakhir dipakai, atau satu-satunya
+        setCourse((cur) => cur || pickCourse(subject, r.courses, readLastCourse()));
+      })
       .catch(() => {});
-  }, []);
+  }, [subject]);
 
   function addFiles(list: FileList | null) {
     if (!list) return;
@@ -71,8 +81,22 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       if (!next.some((x) => x.name === f.name && x.size === f.size)) next.push(f);
     }
     if (next.length > MAX_FILES) setError(`Maksimal ${MAX_FILES} file`);
-    setFiles(next.slice(0, MAX_FILES));
+    const kept = next.slice(0, MAX_FILES);
+    // Judul belum disentuh: pakai nama file pertama supaya pengguna tidak perlu mengetik ulang
+    if (!titleEdited && kept[0]) setTitle((cur) => (cur.trim() ? cur : titleFromFile(kept[0].name)));
+    setFiles(kept);
   }
+
+  // Jenis ujian ditebak dari judul & nama file (UTS/UAS/Kuis); pengguna tidak perlu memilih kecuali mau mengubah
+  const hinted = detectExamType(title, ...files.map((f) => f.name));
+  const effectiveType = typePicked ? examType : hinted;
+
+  function pickType(t: ExamType) {
+    setTypePicked(true);
+    setExamType(t);
+    setShowType(false);
+  }
+  const typeLabel = EXAM_TYPES.find((t) => t.value === effectiveType)?.label ?? "Latihan";
 
   const ready = !!title.trim() && !!course.trim() && files.length > 0;
 
@@ -82,12 +106,13 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
     setError("");
     const form = new FormData();
     form.set("title", title.trim());
-    form.set("subject", course);
-    form.set("examType", examType);
+    form.set("subject", course.trim());
+    form.set("examType", effectiveType);
     files.forEach((f) => form.append("files", f));
     setLoading(true);
     try {
       const { id } = await api<{ id: string }>("/api/exam-predictions", { method: "POST", body: form });
+      rememberCourse(course);
       router.push(`/ujian/${id}`);
     } catch (err) {
       setError((err as Error).message);
@@ -100,67 +125,78 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       onClose={onClose}
       onSubmit={onSubmit}
       locked={loading}
-      title="Buat Prediksi Soal Baru"
-      description="Unggah soal ujian lama (PDF, dokumen, atau foto) untuk diprediksi AI."
+      icon={<FlatIcon name="exam" className="size-10" />}
+      title={loading ? "Membaca soal" : "Buat Prediksi"}
+      description={loading ? undefined : "Unggah soal ujian lama (dokumen atau foto). AI menebak soal yang mirip untuk latihan."}
     >
       <div className="mt-5 space-y-5">
-        <div>
-          <label htmlFor="pred-title" className={fieldLabel}>
-            Judul koleksi <span className="text-danger">*</span>
-          </label>
-          <Input
-            id="pred-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={150}
-            placeholder="Contoh: Soal UAS Kalkulus 2024"
-            className="h-12 rounded-2xl border-2 bg-paper/60"
-          />
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
-          <div>
-            <span className={fieldLabel}>
-              Mata kuliah <span className="text-danger">*</span>
-            </span>
-            <CourseSelect required size="lg" courses={courses} value={course} onChange={setCourse} />
-          </div>
-          <div>
-            <span className={fieldLabel}>Jenis ujian</span>
-            <Dropdown aria-label="Jenis ujian" value={examType} onChange={setExamType} options={EXAM_TYPES} className={field} />
-          </div>
-        </div>
-
-        <div>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              addFiles(e.dataTransfer.files);
-            }}
-            className={cn(
-              "flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-5 py-7 text-center transition-colors",
-              drag ? "border-primary bg-primary-soft" : "border-line bg-paper/40 hover:border-primary/50",
-            )}
-          >
-            <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
-              <ArrowUpToLine className="size-5" />
-            </span>
-            {/* Layar sentuh tidak bisa seret-lepas: cukup "ketuk untuk pilih" */}
-            <span className="mt-3 text-sm font-bold pointer-coarse:hidden">Tarik & lepas soal di sini</span>
-            <span className="mt-0.5 text-sm text-muted pointer-coarse:hidden">atau klik untuk pilih file</span>
-            <span className="mt-3 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk pilih file atau foto soal</span>
-            <span className="mt-1 text-xs text-muted">
-              PDF, DOCX, PPTX, TXT, JPG, PNG (maks {MAX_UPLOAD_MB}MB, {MAX_FILES} berkas)
-            </span>
-          </button>
+        {/* Unggah soal: langkah utama, jadi ditaruh paling atas */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            addFiles(e.dataTransfer.files);
+          }}
+        >
+          {files.length > 0 ? (
+            <>
+              <ul className="max-h-56 space-y-2 overflow-y-auto overscroll-contain">
+                {files.map((f, i) => (
+                  <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
+                    <FlatIcon name={isImage(f.name) ? "photo" : "doc"} className="size-9 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{f.name}</p>
+                      <p className="text-xs text-muted">{formatBytes(f.size)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = files.filter((_, j) => j !== i);
+                        setFiles(next);
+                        if (!next.length && !titleEdited) setTitle("");
+                      }}
+                      aria-label={`Hapus ${f.name}`}
+                      className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:text-ink pointer-coarse:size-[44px]"
+                    >
+                      <X className="size-[18px]" strokeWidth={1.6} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {files.length < MAX_FILES && (
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className={cn(
+                    "press mt-2.5 inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-dashed px-3.5 text-[13px] font-bold text-muted transition-colors hover:border-primary/60 hover:text-primary pointer-coarse:h-11",
+                    drag && "border-primary bg-primary-soft text-primary",
+                  )}
+                >
+                  <Plus className="size-4" strokeWidth={2.2} /> Tambah soal
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className={cn(
+                "flex w-full flex-col items-center rounded-2xl border-2 border-dashed px-5 py-5 text-center transition-colors",
+                drag ? "border-primary bg-primary-soft" : "border-line bg-paper hover:border-primary/50",
+              )}
+            >
+              <FlatIcon name="upload" className="size-11" />
+              {/* Layar sentuh tidak bisa seret-lepas: cukup "ketuk untuk pilih" */}
+              <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Tarik soal ujian ke sini, atau klik untuk memilih</span>
+              <span className="mt-2.5 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih file atau foto soal</span>
+              <span className="mt-1 text-xs text-muted">PDF, DOCX, PPTX, TXT, JPG, PNG · maks {MAX_FILES} berkas</span>
+            </button>
+          )}
           <input
             ref={inputRef}
             type="file"
@@ -172,28 +208,72 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
               e.target.value = "";
             }}
           />
-          {files.length > 0 && (
-            <ul className="mt-3 space-y-2">
-              {files.map((f, i) => (
-                <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper/60 px-3 py-2">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
-                    {isImage(f.name) ? <ImageIcon className="size-4" /> : <FileFilledIcon className="size-4" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{f.name}</p>
-                    <p className="text-xs text-muted">{formatBytes(f.size)}</p>
-                  </div>
+        </div>
+
+        <div>
+          <label htmlFor="pred-title" className={popupLabel}>
+            Judul koleksi <span className="text-danger">*</span>
+          </label>
+          <input
+            id="pred-title"
+            autoComplete="off"
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setTitleEdited(true);
+            }}
+            maxLength={150}
+            placeholder="Mis. Soal UAS Kalkulus 2024"
+            className={popupField}
+          />
+        </div>
+
+        <div>
+          <span className={popupLabel}>
+            Mata kuliah <span className="text-danger">*</span>
+          </span>
+          <CourseSelect required size="lg" courses={courses} value={course} onChange={setCourse} />
+        </div>
+
+        <div>
+          <span className={popupLabel}>Jenis ujian</span>
+          {showType ? (
+            <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-4 gap-1 rounded-2xl bg-raised p-1">
+              {EXAM_TYPES.map((t) => {
+                const on = effectiveType === t.value;
+                return (
                   <button
+                    key={t.value}
                     type="button"
-                    onClick={() => setFiles((list) => list.filter((_, j) => j !== i))}
-                    aria-label={`Hapus ${f.name}`}
-                    className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:text-ink pointer-coarse:size-[44px]"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => pickType(t.value)}
+                    className={cn(
+                      "press h-10 rounded-xl text-[13px] font-bold transition-colors pointer-coarse:h-11 sm:text-sm",
+                      on ? "bg-primary text-on-primary" : "text-muted hover:text-ink",
+                    )}
                   >
-                    <X className="size-[18px]" strokeWidth={1.5} />
+                    {t.label}
                   </button>
-                </li>
-              ))}
-            </ul>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              <div className="flex h-12 items-center justify-between gap-3 rounded-2xl border-2 border-line bg-paper px-4">
+                <span className="text-sm font-semibold">{typeLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => setShowType(true)}
+                  className="press rounded-lg px-1.5 py-0.5 text-[13px] font-bold text-primary hover:underline pointer-coarse:py-2"
+                >
+                  Ubah
+                </button>
+              </div>
+              {!typePicked && hinted !== "latihan" && (
+                <p className="mt-1.5 text-xs text-muted">Terdeteksi dari judul atau nama file.</p>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -205,7 +285,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       )}
       <ModalActions onCancel={onClose} disabled={loading}>
         <Button type="submit" size="lg" disabled={!ready} loading={loading}>
-          {!loading && <Sparkles className="size-4" />} {loading ? "Membaca soal…" : "Buat Prediksi"}
+          {loading ? "Membaca soal…" : "Buat Prediksi"}
         </Button>
       </ModalActions>
     </Modal>

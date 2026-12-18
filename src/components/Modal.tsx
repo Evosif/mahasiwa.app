@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Kerangka popup seragam (meniru pelajarin.ai): judul kiri + tombol ✕, isi, lalu tombol aksi rata kanan.
- * Beri `onSubmit` agar panel menjadi <form>.
+ * Kerangka popup seragam: kartu solid, ikon flat + judul tebal (identitas tugas), deskripsi singkat bila perlu,
+ * isi, lalu aksi. Sengaja tanpa pita/stepper — kejelasan tugas yang diutamakan. Beri `onSubmit` agar panel menjadi <form>.
  */
 export function Modal({
   title,
   description,
+  icon,
   onClose,
   onSubmit,
   children,
@@ -20,6 +22,8 @@ export function Modal({
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** Ikon flat berwarna di kiri judul (mis. `FlatFolder`, `FlatIcon`), ukuran `size-11`. */
+  icon?: React.ReactNode;
   onClose: () => void;
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
   children?: React.ReactNode;
@@ -45,8 +49,8 @@ export function Modal({
       [...(panel?.querySelectorAll<HTMLElement>(
         'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])',
       ) ?? [])].filter((el) => el.offsetParent !== null && !el.hasAttribute("disabled"));
-    // Fokus masuk ke popup (kecuali sudah ada autoFocus di dalamnya)
-    if (panel && !panel.contains(document.activeElement)) (focusables()[0] ?? panel).focus();
+    // Fokus masuk ke panel itu sendiri (tidak ke tombol ✕), kecuali ada autoFocus di dalamnya.
+    if (panel && !panel.contains(document.activeElement)) panel.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !lockedRef.current) onCloseRef.current();
@@ -84,37 +88,48 @@ export function Modal({
     "aria-labelledby": id,
     tabIndex: -1,
     // HP: muncul dari bawah (bottom sheet); tablet/desktop: di tengah.
-    className: cn("glass-panel animate-in w-full max-w-[480px] rounded-t-3xl p-5 sm:rounded-3xl sm:p-7", className),
+    className: cn(
+      "modal-in modal-panel relative w-full max-w-[480px] rounded-t-[28px] bg-card p-5 text-ink outline-none sm:rounded-[28px] sm:p-6",
+      className,
+    ),
   };
   const body = (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 id={id} className="text-lg font-bold leading-snug sm:text-xl">{title}</h2>
-          {description && <div className="mt-1 text-sm leading-relaxed text-muted">{description}</div>}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {icon && <span className="shrink-0">{icon}</span>}
+          <h2 id={id} className="min-w-0 text-[19px] font-bold leading-tight sm:text-[20px]">
+            {title}
+          </h2>
         </div>
         <button
           type="button"
           onClick={onClose}
           disabled={locked}
           aria-label="Tutup"
-          className="-mr-2 -mt-1 grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:text-ink disabled:opacity-50 pointer-coarse:size-[44px]"
+          className="-mr-2 -mt-1 grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink disabled:opacity-50 pointer-coarse:size-[44px]"
         >
-          <X className="size-5" strokeWidth={1.5} />
+          <X className="size-5" strokeWidth={1.8} />
         </button>
       </div>
+      {description && <div className="mt-1.5 text-sm leading-relaxed text-muted">{description}</div>}
       {children}
     </>
   );
 
-  return (
+  // Lewat portal ke wadah lapisan aplikasi: kalau dirender di dalam <main> (overflow-x-clip), latar redup hanya
+  // menutup area isi dan bar atas/sidebar tetap terang. Portal membuat seluruh layar ikut meredup.
+  const host = typeof document === "undefined" ? null : (document.getElementById("app-overlays") ?? document.body);
+  if (!host) return null;
+  return createPortal(
     <div
       ref={overlay}
-      className="fixed inset-0 z-50 grid items-end justify-items-center overflow-y-auto overscroll-contain bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+      className="modal-backdrop fixed inset-0 z-50 grid items-end justify-items-center overflow-y-auto overscroll-contain bg-black/45 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !locked && onClose()}
     >
       {onSubmit ? <form onSubmit={onSubmit} {...panel}>{body}</form> : <div {...panel}>{body}</div>}
-    </div>
+    </div>,
+    host,
   );
 }
 
@@ -130,7 +145,7 @@ export function ModalActions({
         onClick={onCancel}
         disabled={disabled}
         autoFocus={focusCancel}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-ink transition-colors hover:bg-raised disabled:opacity-50 pointer-coarse:h-[46px]"
+        className="press inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-muted transition-colors hover:bg-raised hover:text-ink disabled:opacity-50 pointer-coarse:h-[46px]"
       >
         {cancelLabel}
       </button>

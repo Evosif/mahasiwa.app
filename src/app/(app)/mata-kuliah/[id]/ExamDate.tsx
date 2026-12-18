@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
-import { Button, ErrorText, Label, popupField } from "@/components/ui";
+import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { Dropdown } from "@/components/Dropdown";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
@@ -63,11 +63,11 @@ export function ExamDate({ courseId, date, label, countdown }: { courseId: strin
         >
           <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_140px]">
             <div>
-              <Label htmlFor="exam-date">Tanggal</Label>
+              <label htmlFor="exam-date" className={popupLabel}>Tanggal</label>
               <input id="exam-date" type="date" min={today} value={value} onChange={(e) => setValue(e.target.value)} className={popupField} required />
             </div>
             <div>
-              <Label>Jenis</Label>
+              <span className={popupLabel}>Jenis</span>
               <Dropdown value={kind} onChange={setKind} options={LABELS.map((l) => ({ value: l, label: l }))} className={popupField} aria-label="Jenis ujian" />
             </div>
           </div>

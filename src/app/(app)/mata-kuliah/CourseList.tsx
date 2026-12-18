@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { Button, ErrorText, Label } from "@/components/ui";
+import { Button, ErrorText, popupField } from "@/components/ui";
 import { LineInput } from "@/components/LineInput";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
-import { FlatFolder, toneFor } from "@/components/FlatIcon";
+import { FlatFolder, toneFor, type FlatTone } from "@/components/FlatIcon";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +18,9 @@ export type CourseItem = { id: string; name: string; notes: number; predictions:
 const PAGE = 12;
 const iconBtn = "grid size-9 place-items-center rounded-full text-muted transition-colors pointer-coarse:size-[44px]";
 
-/** Popup isi nama mata kuliah (tambah baru / ganti nama). */
-function CourseDialog({ title, initial = "", onSave, onClose }: { title: string; initial?: string; onSave: (name: string) => Promise<void>; onClose: () => void }) {
+/** Popup isi nama mata kuliah (tambah baru / ganti nama): ikon map flat + satu kolom, tanpa label & deskripsi
+ *  karena judul popup sudah menjelaskan isinya. */
+function CourseDialog({ title, tone, initial = "", onSave, onClose }: { title: string; tone: FlatTone; initial?: string; onSave: (name: string) => Promise<void>; onClose: () => void }) {
   const [name, setName] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -38,23 +39,19 @@ function CourseDialog({ title, initial = "", onSave, onClose }: { title: string;
   }
 
   return (
-    <Modal title={title} onClose={onClose} onSubmit={submit} locked={saving}>
-      <div className="mt-5">
-        <Label htmlFor="course-name">Nama mata kuliah</Label>
-        {/* Gaya kolom popup seperti "Tautan video" di Materi Baru; teks 16px di HP supaya iOS tidak zoom */}
-        <LineInput
-          id="course-name"
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={80}
-          placeholder="Contoh: Pengantar Ekonomi"
-          required
-          submitOnEnter
-          className="h-12 leading-12 w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15 sm:text-sm"
-        />
-      </div>
-      {error && <div className="mt-4"><ErrorText>{error}</ErrorText></div>}
+    <Modal title={title} icon={<FlatFolder tone={tone} className="size-10" />} onClose={onClose} onSubmit={submit} locked={saving}>
+      <LineInput
+        autoFocus
+        aria-label="Nama mata kuliah"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={80}
+        placeholder="Mis. Pengantar Ekonomi"
+        required
+        submitOnEnter
+        className={cn(popupField, "mt-5 leading-[3rem]")}
+      />
+      {error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}
       <ModalActions onCancel={onClose} disabled={saving}>
         <Button type="submit" size="lg" loading={saving} disabled={!name.trim() || name.trim() === initial}>Simpan</Button>
       </ModalActions>
@@ -78,6 +75,7 @@ export function NewCourseButton() {
       {open && (
         <CourseDialog
           title="Tambah Mata Kuliah"
+          tone="blue"
           onSave={async (name) => {
             await api("/api/courses", { json: { name } });
             router.refresh();
@@ -229,6 +227,7 @@ export function CourseList({ items }: { items: CourseItem[] }) {
       {editing && (
         <CourseDialog
           title="Ganti Nama Mata Kuliah"
+          tone={toneFor(editing.id)}
           initial={editing.name}
           onSave={async (name) => {
             await api(`/api/courses/${editing.id}`, { method: "PATCH", json: { name } });

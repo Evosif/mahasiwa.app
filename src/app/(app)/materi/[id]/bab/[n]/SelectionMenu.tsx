@@ -344,7 +344,7 @@ export function SelectionMenu({
 
       {proposal && (
         <Modal title={`Usulan AI · ${proposal.label}`} description="Periksa dulu, lalu pilih cara memakainya." onClose={() => setProposal(null)} className="sm:max-w-[560px]">
-          <div className="mt-4 max-h-[50dvh] overflow-y-auto rounded-2xl border-2 border-line bg-paper/60 p-4">
+          <div className="mt-5 max-h-[50dvh] overflow-y-auto rounded-2xl border-2 border-line bg-paper p-4">
             <Markdown className="[--reading-size:15px]">{proposal.md}</Markdown>
           </div>
           <ModalActions onCancel={() => setProposal(null)}>

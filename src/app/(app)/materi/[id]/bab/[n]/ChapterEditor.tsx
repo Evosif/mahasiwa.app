@@ -547,7 +547,7 @@ function MathDialog({ editor, edit, onClose }: { editor: Editor; edit: MathEdit;
         spellCheck={false}
         aria-label="Rumus LaTeX"
         placeholder="E = mc^2"
-        className="mt-3 w-full resize-y rounded-xl border border-line bg-card px-3.5 py-2.5 font-mono text-[16px] outline-none focus:border-primary sm:text-sm"
+        className="mt-4 min-h-24 w-full resize-y rounded-2xl border-2 border-line bg-paper px-4 py-3 font-mono text-[16px] leading-relaxed outline-none transition-colors focus:border-primary sm:text-sm"
       />
       <div className="mt-2 flex flex-wrap gap-1.5">
         {EXAMPLES.map((x) => (
@@ -556,7 +556,7 @@ function MathDialog({ editor, edit, onClose }: { editor: Editor; edit: MathEdit;
           </button>
         ))}
       </div>
-      <div className="mt-4 grid min-h-16 place-items-center overflow-x-auto rounded-2xl bg-paper px-4 py-3 text-ink">
+      <div className="mt-4 grid min-h-16 place-items-center overflow-x-auto rounded-2xl border-2 border-line bg-paper px-4 py-3 text-ink">
         {preview ? <div dangerouslySetInnerHTML={{ __html: preview }} /> : <span className="text-sm text-muted">Pratinjau rumus</span>}
       </div>
       <ModalActions onCancel={onClose}>

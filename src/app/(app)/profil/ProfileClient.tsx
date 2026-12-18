@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, KeyRound, Loader2, LogOut, Trash2 } from "lucide-react";
-import { Button, ErrorText, Input, popupField, popupFieldDanger } from "@/components/ui";
+import { Button, ErrorText, Input, popupField, popupFieldDanger, popupLabel } from "@/components/ui";
 import { api } from "@/lib/fetcher";
 import { Avatar } from "@/components/Avatar";
 import { CampusField } from "@/components/CampusField";
@@ -97,7 +97,7 @@ function PasswordDialog({ email, onClose, onDone }: { email: string; onClose: ()
 
   const field = (key: keyof PasswordForm, label: string, autoComplete: string) => (
     <div>
-      <label htmlFor={`pw-${key}`} className="mb-1.5 block text-sm font-semibold">{label}</label>
+      <label htmlFor={`pw-${key}`} className={popupLabel}>{label}</label>
       <input
         id={`pw-${key}`}
         type={show ? "text" : "password"}
@@ -239,16 +239,17 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
     }
   }
 
+  // Ditaruh di pita jingga Profil: lingkaran putih bercincin, tombol kamera kecil, teks putih
   return (
-    <div className="flex shrink-0 flex-col items-center gap-2">
+    <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
       <button
         type="button"
         onClick={() => input.current?.click()}
         disabled={busy}
-        className="group relative rounded-full"
+        className="press group relative rounded-full"
         aria-label="Ganti foto profil"
       >
-        <Avatar id={id} name={name} v={v} className="size-20 bg-primary-soft text-3xl text-primary sm:size-24 sm:text-4xl" />
+        <Avatar id={id} name={name} v={v} className="size-20 bg-white text-3xl text-primary-ink ring-4 ring-white/25 sm:size-28 sm:text-5xl" />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
           <Camera className="size-6" />
         </span>
@@ -257,19 +258,22 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
             <Loader2 className="size-6 animate-spin" />
           </span>
         )}
+        <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-[3px] border-[var(--primary-solid)] bg-white text-primary-ink sm:size-9">
+          <Camera className="size-4" strokeWidth={2.4} />
+        </span>
       </button>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      <div className="flex items-center gap-3 text-xs font-medium text-muted">
-        <button type="button" onClick={() => input.current?.click()} disabled={busy} className="hover:text-primary">
+      <div className="flex items-center gap-3 text-xs font-bold text-white">
+        <button type="button" onClick={() => input.current?.click()} disabled={busy} className="hover:underline">
           {v > 0 ? "Ganti foto" : "Tambah foto"}
         </button>
         {v > 0 && (
-          <button type="button" onClick={remove} disabled={busy} className="hover:text-danger" aria-label="Hapus foto">
-            <Trash2 className="size-3.5" />
+          <button type="button" onClick={remove} disabled={busy} className="grid size-6 place-items-center rounded-full hover:bg-white/15" aria-label="Hapus foto">
+            <Trash2 className="size-3.5" strokeWidth={2.4} />
           </button>
         )}
       </div>
-      {error && <p className="max-w-40 text-center text-xs text-danger">{error}</p>}
+      {error && <p className="max-w-48 rounded-lg bg-white px-2 py-1 text-center text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -319,7 +323,7 @@ export function DeleteAccount({ email, hasPassword }: { email: string; hasPasswo
           <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
           <div className="mt-5 space-y-4">
             <div>
-              <label htmlFor="del-pw" className="mb-1.5 block text-sm font-semibold">{hasPassword ? "Kata sandi" : "Ketik email akunmu"}</label>
+              <label htmlFor="del-pw" className={popupLabel}>{hasPassword ? "Kata sandi" : "Ketik email akunmu"}</label>
               {hasPassword ? (
                 <input id="del-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={200} autoFocus className={popupFieldDanger} />
               ) : (
@@ -327,7 +331,7 @@ export function DeleteAccount({ email, hasPassword }: { email: string; hasPasswo
               )}
             </div>
             <div>
-              <label htmlFor="del-word" className="mb-1.5 block text-sm font-semibold">
+              <label htmlFor="del-word" className={popupLabel}>
                 Ketik <b className="text-danger">HAPUS</b> untuk konfirmasi
               </label>
               <input id="del-word" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" className={popupFieldDanger} />

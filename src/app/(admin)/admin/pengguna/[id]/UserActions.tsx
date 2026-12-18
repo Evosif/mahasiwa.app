@@ -147,8 +147,8 @@ function BanDialog({ name, onClose, onSubmit }: { name: string; onClose: () => v
       onSubmit={submit}
       locked={busy}
     >
-      <p className="mb-2 mt-5 text-sm font-semibold">Lama blokir</p>
-      <div role="radiogroup" aria-label="Lama blokir" className="grid grid-cols-5 gap-1 rounded-2xl border-2 border-line bg-paper/60 p-1">
+      <p className="mb-2 mt-5 text-[12px] font-bold uppercase tracking-[0.08em] text-muted">Lama blokir</p>
+      <div role="radiogroup" aria-label="Lama blokir" className="grid grid-cols-5 gap-1 rounded-2xl border-2 border-line bg-paper p-1">
         {BAN_DAYS.map((d) => (
           <button
             key={d}
@@ -163,10 +163,10 @@ function BanDialog({ name, onClose, onSubmit }: { name: string; onClose: () => v
         ))}
       </div>
       <p className="mt-1.5 text-xs text-muted">{banDaysLabel(days)}{days ? ", lalu otomatis terbuka." : ", sampai dibuka admin."}</p>
-      <label htmlFor="ban-reason" className="mb-2 mt-5 block text-sm font-semibold">
-        Alasan <span className="font-normal text-muted">(ditampilkan ke pengguna)</span>
+      <label htmlFor="ban-reason" className="mb-2 mt-5 block text-[12px] font-bold uppercase tracking-[0.08em] text-muted">
+        Alasan <span className="font-semibold normal-case tracking-normal">(ditampilkan ke pengguna)</span>
       </label>
-      <Textarea id="ban-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Mis. spam, akun dipakai bersama, curang di peringkat" className="min-h-20 rounded-2xl border-2 bg-paper/60" />
+      <textarea id="ban-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Mis. spam, akun dipakai bersama, curang di peringkat" className="min-h-20 w-full resize-y rounded-2xl border-2 border-line bg-paper px-4 py-3 text-[16px] leading-relaxed text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm" />
       {error && (
         <div className="mt-4">
           <ErrorText>{error}</ErrorText>

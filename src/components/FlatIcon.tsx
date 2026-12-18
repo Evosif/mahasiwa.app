@@ -5,7 +5,22 @@ import { cn } from "@/lib/utils";
  * tepi, warna dari token `--flat-*` (sama di kedua tema). Dipakai sebagai penanda angka & progres, bukan tombol;
  * ikon aksi/navigasi tetap ikon garis (sidebar berwarna ditolak; pengecualian: api saat streak tinggi).
  */
-export type FlatIconName = "flame" | "book" | "cards" | "trophy" | "bolt" | "target" | "shield" | "shield-empty" | "calendar" | "exam";
+export type FlatIconName =
+  | "flame"
+  | "book"
+  | "cards"
+  | "trophy"
+  | "bolt"
+  | "target"
+  | "shield"
+  | "shield-empty"
+  | "calendar"
+  | "exam"
+  | "doc"
+  | "photo"
+  | "video"
+  | "text"
+  | "upload";
 
 const PATHS: Record<FlatIconName, React.ReactNode> = {
   flame: (
@@ -77,6 +92,50 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <path d="m9.3 15.4 1.7 1.7 3-3.4M9.3 22.4l1.7 1.7 3-3.4" fill="none" stroke="var(--flat-green)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="16" y="14.6" width="6.5" height="2.4" rx="1.2" fill="var(--line)" />
       <rect x="16" y="21.6" width="5" height="2.4" rx="1.2" fill="var(--line)" />
+    </>
+  ),
+  // dokumen: halaman biru bersudut terlipat + baris teks putih
+  doc: (
+    <>
+      <rect x="5" y="3" width="22" height="26" rx="4.5" fill="var(--flat-blue)" />
+      <path fill="var(--flat-blue-deep)" d="M19 3l8 8h-5.5A2.5 2.5 0 0 1 19 8.5Z" />
+      <rect x="9.5" y="14" width="13" height="2.7" rx="1.35" fill="#fff" />
+      <rect x="9.5" y="19.6" width="9" height="2.7" rx="1.35" fill="#fff" fillOpacity=".8" />
+    </>
+  ),
+  // foto: dua kartu bertumpuk hijau + gunung & matahari putih
+  photo: (
+    <>
+      <rect x="6.5" y="3" width="22" height="19" rx="4.5" fill="var(--flat-green-deep)" />
+      <rect x="3" y="6.5" width="23.5" height="20" rx="4.5" fill="var(--flat-green)" />
+      <circle cx="9.8" cy="12.2" r="2.4" fill="#fff" />
+      <path fill="#fff" d="M5.7 23.3l5.4-6.4a1.5 1.5 0 0 1 2.3 0l2.5 3.1 1.3-1.6a1.5 1.5 0 0 1 2.3 0l3.7 4.5a1.05 1.05 0 0 1-.8 1.7H6.5a1.05 1.05 0 0 1-.8-1.3Z" />
+    </>
+  ),
+  // video: layar merah bertumpuk + segitiga putar putih
+  video: (
+    <>
+      <rect x="3.5" y="7" width="25" height="18" rx="5.5" fill="var(--flat-red-deep)" />
+      <rect x="3.5" y="5" width="25" height="18" rx="5.5" fill="var(--flat-red)" />
+      <path fill="#fff" d="M13 9.7a1.6 1.6 0 0 1 2.4-1.4l8.2 4.9a1.6 1.6 0 0 1 0 2.7l-8.2 4.9a1.6 1.6 0 0 1-2.4-1.4Z" />
+    </>
+  ),
+  // teks: kartu catatan kuning bertumpuk + baris tulisan putih
+  text: (
+    <>
+      <rect x="5.5" y="5.5" width="22" height="22" rx="5.5" fill="var(--flat-amber-deep)" />
+      <rect x="4" y="4" width="22.5" height="22.5" rx="5.5" fill="var(--flat-amber)" />
+      <rect x="8.5" y="9.4" width="13.5" height="2.7" rx="1.35" fill="#fff" />
+      <rect x="8.5" y="14.5" width="9.5" height="2.7" rx="1.35" fill="#fff" fillOpacity=".8" />
+      <rect x="8.5" y="19.6" width="6" height="2.7" rx="1.35" fill="#fff" fillOpacity=".65" />
+    </>
+  ),
+  // unggah: lingkaran biru + panah naik putih
+  upload: (
+    <>
+      <circle cx="16" cy="16" r="13" fill="var(--flat-blue)" />
+      <rect x="13.8" y="11" width="4.4" height="10.5" rx="2.2" fill="#fff" />
+      <path d="M9.6 16 16 9.6 22.4 16" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
 };

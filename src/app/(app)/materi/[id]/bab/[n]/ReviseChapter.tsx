@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import { Button, ErrorText, Textarea } from "@/components/ui";
+import { Button, ErrorText, popupTextarea } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
@@ -69,8 +69,8 @@ export function ReviseChapter({ id, index, onDone }: { id: string; index: number
                   aria-pressed={on}
                   onClick={() => setPicked((x) => (on ? x.filter((k) => k !== p.key) : [...x, p.key]))}
                   className={cn(
-                    "h-10 rounded-full border-2 px-4 text-sm font-semibold transition-colors pointer-coarse:h-11",
-                    on ? "border-primary bg-primary-soft text-primary" : "border-line text-ink hover:border-primary/50",
+                    "press h-10 rounded-full border-2 px-4 text-sm font-semibold transition-colors pointer-coarse:h-11",
+                    on ? "border-primary bg-primary-soft text-primary" : "border-line bg-paper text-ink hover:border-primary/50",
                   )}
                 >
                   {p.label}
@@ -78,14 +78,14 @@ export function ReviseChapter({ id, index, onDone }: { id: string; index: number
               );
             })}
           </div>
-          <Textarea
+          <textarea
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             aria-label="Perintah revisi bab"
             rows={3}
             maxLength={600}
             placeholder="Atau tulis sendiri, mis. tambahkan tabel perbandingan Orde Lama dan Orde Baru."
-            className="mt-4 rounded-2xl border-2 bg-paper/60"
+            className={cn(popupTextarea, "mt-4 min-h-24")}
           />
           <p className="mt-2 text-xs text-muted">Editan manualmu di bab ini ikut ditulis ulang, tapi isi yang benar dipertahankan.</p>
           {busy && <p className="mt-3 text-sm text-muted">AI sedang merevisi catatan bab…</p>}

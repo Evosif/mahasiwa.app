@@ -27,12 +27,16 @@ export function Button({
   disabled,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: keyof typeof sizes; loading?: boolean }) {
+  // Saat memuat tombol tetap berwarna penuh (ada spinner). Saat nonaktif biasa: abu netral yang terbaca,
+  // tanpa alas 3D (lihat aturan [data-off] di globals.css) — oranye pucat sulit dibaca.
+  const off = !!disabled && !loading;
   return (
     <button
+      data-off={off || undefined}
       className={cn(
         "inline-flex items-center justify-center gap-2 transition pointer-coarse:min-h-[44px]",
-        // Saat memuat tetap berwarna penuh (ada spinner); hanya tombol nonaktif biasa yang dipudarkan
-        loading ? "cursor-wait" : "disabled:cursor-not-allowed disabled:opacity-50",
+        loading ? "cursor-wait" : "disabled:cursor-not-allowed",
+        off && "bg-raised! text-muted!",
         sizes[size],
         variants[variant],
         className,
@@ -54,10 +58,15 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 const field =
   "w-full rounded-xl border border-line bg-card px-4 py-2.5 text-[16px] sm:text-sm text-ink placeholder:text-muted outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
 
-/** Kolom input di popup (45px, sudut besar, latar paper/60). */
+/** Kolom isi popup (redesign 2026-12-18): 48px, sudut 2xl, tepi tebal, latar `paper` di atas lembar `card`. */
 export const popupField =
-  "h-[45px] w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors focus:border-primary sm:text-sm";
+  "h-12 w-full rounded-2xl border-2 border-line bg-paper px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm";
 export const popupFieldDanger = popupField.replace("focus:border-primary", "focus:border-danger");
+/** Kolom teks beberapa baris di popup (sama seperti `popupField`, tinggi mengikuti isi; tanpa pegangan resize). */
+export const popupTextarea =
+  "w-full rounded-2xl border-2 border-line bg-paper px-4 py-3 text-[16px] leading-relaxed text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm";
+/** Label kecil kapital di dalam popup (gaya judul bagian Dashboard). */
+export const popupLabel = "mb-2 block text-[12px] font-bold uppercase tracking-[0.08em] text-muted";
 
 /** Dropdown pemilih percakapan/konteks di Chat (ada ikon di kiri). */
 export const chatPicker = "h-10 rounded-full border-2 border-line bg-card pl-9 pr-3 text-sm font-medium pointer-coarse:h-[44px]";

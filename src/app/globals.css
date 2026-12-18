@@ -1016,7 +1016,8 @@ details[open] > .faq-answer {
     --pop-from: 1;
     --pop-over: 1;
   }
-  .rise-in {
+  .rise-in,
+  .modal-in {
     animation-name: page-in;
   }
   .flicker,
@@ -1115,6 +1116,13 @@ details[open] > .faq-answer {
 /* Versi garis (pil aksi di halaman materi): alas tipis warna garis */
 .btn-3d-line {
   box-shadow: 0 3px 0 var(--line);
+}
+/* Tombol nonaktif (data-off dari Button): netral abu, tanpa alas 3D, tetap terbaca (bukan oranye pucat) */
+:is(.btn-3d, .btn-3d-danger, .btn-3d-success, .btn-3d-line)[data-off] {
+  box-shadow: none;
+}
+:is(.btn-3d, .btn-3d-danger, .btn-3d-success, .btn-3d-line)[data-off]:active {
+  transform: none;
 }
 .btn-3d-line:active {
   transform: translateY(2px);
@@ -1991,14 +1999,14 @@ body[data-note-bar] .chapter-chat-trigger {
 }
 
 /* ---------- Popup / modal (redesign 2026-12-18, moodboard flat) ----------
-   Panel solid di atas latar redup (bukan kaca), pita judul jingga solid seperti PageBand, lalu lembar isi
-   putih yang sudut atasnya membulat naik menutupi tepi bawah pita (pola kepala berwarna + kartu putih di
-   moodboard). Bayangan hanya untuk elevasi popup, bukan hiasan. */
+   Panel kartu solid di atas latar redup (bukan kaca): judul tegas, isi, lalu aksi utama jingga. Tanpa pita
+   dekoratif; branding lewat tipografi, tombol utama 3D, dan ikon flat pada pilihan yang memang bermakna.
+   Bayangan hanya untuk elevasi popup. */
 .modal-panel {
-  box-shadow: 0 24px 56px -24px rgb(0 0 0 / 0.45);
+  box-shadow: 0 20px 48px -20px rgb(0 0 0 / 0.4);
 }
 [data-theme="dark"] .modal-panel {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.05), 0 28px 64px -24px rgb(0 0 0 / 0.7);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 56px -20px rgb(0 0 0 / 0.65);
 }
 @keyframes modal-fade {
   from {
@@ -2008,20 +2016,20 @@ body[data-note-bar] .chapter-chat-trigger {
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translateY(10px) scale(0.97);
   }
 }
 @keyframes sheet-in {
   from {
     opacity: 0;
-    transform: translateY(32px);
+    transform: translateY(28px);
   }
 }
 .modal-backdrop {
-  animation: modal-fade 0.18s ease-out backwards;
+  animation: modal-fade 0.16s ease-out backwards;
 }
 .modal-in {
-  animation: modal-in 0.22s var(--ease-out) backwards;
+  animation: modal-in 0.2s var(--ease-out) backwards;
 }
 /* HP: popup naik dari bawah seperti bottom sheet */
 @media (max-width: 639.98px) {

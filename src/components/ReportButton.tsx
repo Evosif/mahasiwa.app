@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Flag } from "lucide-react";
-import { Button, ErrorText, Textarea } from "@/components/ui";
+import { Button, ErrorText, popupTextarea } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
@@ -107,25 +107,25 @@ export function ReportButton({
                     aria-checked={category === c.key}
                     onClick={() => setCategory(c.key)}
                     className={cn(
-                      "h-10 rounded-full border-2 px-4 text-sm font-semibold transition-colors pointer-coarse:h-11",
-                      category === c.key ? "border-primary bg-primary-soft text-primary" : "border-line text-ink hover:border-primary/50",
+                      "press h-10 rounded-full border-2 px-4 text-sm font-semibold transition-colors pointer-coarse:h-11",
+                      category === c.key ? "border-primary bg-primary-soft text-primary" : "border-line bg-paper text-ink hover:border-primary/50",
                     )}
                   >
                     {c.label}
                   </button>
                 ))}
               </div>
-              <Textarea
+              <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 aria-label="Laporan kesalahan"
                 rows={3}
                 maxLength={1000}
                 placeholder="Contoh: tahun di bagian kedua salah, atau penjelasan rumusnya sulit dipahami."
-                className="mt-4 rounded-2xl border-2 bg-paper/60"
+                className={cn(popupTextarea, "mt-4")}
               />
               {canFix && (
-                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-raised/60 p-3.5 text-sm">
+                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-line bg-paper p-3.5 text-sm">
                   <input type="checkbox" checked={fix} onChange={(e) => setFix(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
                   <span>
                     <b className="text-ink">Perbaiki bab ini dengan AI sesuai laporanku</b>

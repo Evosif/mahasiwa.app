@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CircleCheck, Flame, Layers, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import { Button, ErrorText, IconChip, Label } from "@/components/ui";
+import { Button, ErrorText, IconChip, popupField, popupLabel, popupTextarea } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
 import { Modal, ModalActions } from "@/components/Modal";
@@ -23,9 +23,7 @@ const COUNTS = ["10", "15", "20", "30"].map((n) => ({ value: n, label: `${n} kar
 
 /** Kartu besar dengan alas "3D" warna garis (seperti pelajarin.ai). */
 const box = "rounded-3xl border-2 border-line bg-card shadow-[0_4px_0_var(--line)]";
-const field =
-  "w-full rounded-2xl border-2 border-line bg-paper/60 px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-primary sm:text-sm";
-const dropdown = "h-12 rounded-2xl border-2 border-line bg-paper/60 px-4 text-sm";
+const dropdown = "h-12 rounded-2xl border-2 border-line bg-paper px-4 text-sm";
 const iconBtn = "grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors pointer-coarse:size-[44px]";
 
 const sameTopic = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -387,7 +385,7 @@ function RegenerateDialog({ id, total, onDone, onClose }: { id: string; total: n
       locked={busy}
     >
       <div className="mt-5">
-        <Label>Jumlah kartu</Label>
+        <span className={popupLabel}>Jumlah kartu</span>
         <Dropdown aria-label="Jumlah kartu" value={count} onChange={setCount} options={COUNTS} className={dropdown} />
       </div>
       {error && <div className="mt-4"><ErrorText>{error}</ErrorText></div>}
@@ -438,16 +436,16 @@ function CardEditor({
     >
       <div className="mt-5 space-y-4">
         <div>
-          <Label htmlFor="fc-front">Pertanyaan / istilah</Label>
-          <input id="fc-front" value={front} onChange={(e) => setFront(e.target.value)} maxLength={500} required autoFocus autoComplete="off" className={cn(field, "h-12")} />
+          <label htmlFor="fc-front" className={popupLabel}>Pertanyaan / istilah</label>
+          <input id="fc-front" value={front} onChange={(e) => setFront(e.target.value)} maxLength={500} required autoFocus autoComplete="off" className={popupField} />
         </div>
         <div>
-          <Label htmlFor="fc-back">Jawaban</Label>
-          <textarea id="fc-back" value={back} onChange={(e) => setBack(e.target.value)} maxLength={3000} required rows={4} autoComplete="off" className={cn(field, "min-h-28 resize-y py-3 leading-relaxed")} />
+          <label htmlFor="fc-back" className={popupLabel}>Jawaban</label>
+          <textarea id="fc-back" value={back} onChange={(e) => setBack(e.target.value)} maxLength={3000} required rows={4} autoComplete="off" className={cn(popupTextarea, "min-h-28")} />
         </div>
         {topics.length > 0 && (
           <div>
-            <Label>Bab</Label>
+            <span className={popupLabel}>Bab</span>
             <Dropdown
               aria-label="Bab"
               value={topic}

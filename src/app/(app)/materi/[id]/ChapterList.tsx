@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { BabIcon } from "@/components/NoteIcons";
-import { Button, ErrorText, Input, Label } from "@/components/ui";
+import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
 import { api } from "@/lib/fetcher";
@@ -332,8 +332,8 @@ function AddChapterDialog({ onAdd, onClose, error }: { onAdd: (title: string) =>
       }}
     >
       <div className="mt-5">
-        <Label htmlFor="new-chapter">Judul bab</Label>
-        <Input id="new-chapter" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} placeholder="Contoh: Latihan soal" autoFocus required />
+        <label htmlFor="new-chapter" className={popupLabel}>Judul bab</label>
+        <input id="new-chapter" autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} placeholder="Contoh: Latihan soal" autoFocus required className={popupField} />
       </div>
       {error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}
       <ModalActions onCancel={onClose} disabled={saving}>
