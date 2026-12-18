@@ -8,7 +8,6 @@ import { Modal, ModalActions } from "@/components/Modal";
 import { CourseChips } from "@/components/CourseChips";
 import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
 import { UtsIcon } from "@/components/ExamTypeIcon";
-import { LoadingState } from "@/components/LoadingState";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/limits";
@@ -30,8 +29,7 @@ const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon?: FlatIco
 ];
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
 
-/** Pesan berganti pelan selama AI membaca soal (tanpa angka persen — lamanya tidak bisa dipastikan). */
-const LOADING_MSGS = ["Membaca soal-soalnya…", "Mencari pola yang sering keluar…", "Menyusun prediksi & kunci jawaban…"];
+
 
 type Source = "file" | "text";
 type Stage = "source" | "content";
@@ -195,16 +193,16 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       onSubmit={onSubmit}
       locked={loading}
       className="sm:max-w-[520px]"
-      title={loading ? "Membaca soal" : "Buat Prediksi"}
+      title="Buat Prediksi"
       icon={<FlatIcon name="exam" className="size-10" />}
     >
       {loading ? (
-        <LoadingState
-          className="mt-2"
-          icon="exam"
-          messages={LOADING_MSGS}
-          sub="Halaman prediksi terbuka otomatis setelah selesai. Biasanya 30 detik – 2 menit."
-        />
+        /* Minimal: putaran biasa + satu kalimat. Halaman prediksi terbuka sendiri setelah selesai. */
+        <div role="status" className="flex flex-col items-center py-10 text-center">
+          <span className="size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
+          <p className="mt-4 text-sm font-semibold">Membaca soal ujian…</p>
+          <p className="mt-1 text-[13px] text-muted">Halaman prediksi terbuka otomatis setelah selesai.</p>
+        </div>
       ) : (
         <>
           <div key={stage} className={cn("overflow-x-clip", animCls, leaving && "pointer-events-none")}>
