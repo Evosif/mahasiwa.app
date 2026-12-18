@@ -27,7 +27,7 @@ const paint = (svg: string) => svg.replace(/var\((--[a-z0-9-]+)\)/g, (_, v: stri
 
 // Semua pita = jingga solid (--primary-solid); pita pastel per halaman ditolak pemilik
 const BAND_BG = tokens.get("--primary-solid") ?? "#c04a0e";
-const BAND: Record<MahaPose, string> = { wave: BAND_BG, folder: BAND_BG, exam: BAND_BG, podium: BAND_BG };
+const BAND: Record<MahaPose, string> = { wave: BAND_BG, folder: BAND_BG, exam: BAND_BG, podium: BAND_BG, flame: BAND_BG };
 const POSES = Object.keys(VIEW) as MahaPose[];
 
 async function png(svg: string) {

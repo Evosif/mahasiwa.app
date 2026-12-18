@@ -11,6 +11,7 @@ const POSES = [
   { pose: "folder", label: "Mata Kuliah · map" },
   { pose: "exam", label: "Ujian · lembar ujian" },
   { pose: "podium", label: "Leaderboard · podium" },
+  { pose: "flame", label: "Streak · menjaga api" },
 ] as const;
 
 /** Pratinjau maskot Maha v7 seluruh badan (tidak ada di menu; untuk meninjau desain maskot). */
@@ -33,7 +34,7 @@ export default async function MaskotPage() {
 
       <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "80ms" }}>
         <h2 className="mb-4 font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Pose per halaman</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {POSES.map((p) => (
             <figure key={p.pose} className="flex flex-col items-center gap-2">
               <MahaFlat pose={p.pose} className="w-full max-w-[200px]" />

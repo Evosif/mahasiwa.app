@@ -526,12 +526,12 @@ Setelah menyelesaikan kuis atau sesi flashcard, layar hasil menunjukkan kemajuan
 ## Pelindung streak
 - Kamu mendapat **1 pelindung** setiap streak mencapai kelipatan **7 hari** (7, 14, 21, …). Paling banyak disimpan **2**.
 - Bila kamu absen, pelindung **dipakai otomatis** (satu untuk tiap hari yang terlewat) saat kamu kembali, sehingga streak tidak putus. Streak tidak bertambah di hari yang dilindungi.
-- Hari yang dilindungi tampil dengan ikon perisai biru di kalender Streak. Jumlah pelindungmu terlihat di halaman Streak dan kartu Level di Dashboard.
+- Hari yang dilindungi tampil biru di kalender Streak (dengan ikon perisai di baris Minggu ini). Jumlah pelindungmu terlihat di halaman Streak dan kartu Level di Dashboard.
 
 > **Penting:** mengulang kuis tanpa nilai yang lebih tinggi, atau membuka flashcard yang belum jatuh tempo, tidak memberi XP sehingga tidak menjaga streak.
 
 ## Melihat riwayat
-Halaman [Streak](/streak) menampilkan kalender hari aktif per bulan, streak saat ini, rekor terpanjangmu, dan grafik **XP 7 hari terakhir** dengan garis target harian.
+Halaman [Streak](/streak) menampilkan streak saat ini, minggu ini, rekor terpanjangmu, kalender hari aktif per bulan, dan grafik **XP 7 hari terakhir** dengan garis target harian. Di kalender, hari berturut-turut tersambung jadi satu pita: jingga tua untuk streak yang sedang berjalan, jingga muda untuk streak sebelumnya.
 
 Bila streakmu belum aman hari ini, Dashboard menampilkan pengingat **Jaga streak** yang langsung mengarah ke kartu yang jatuh tempo.`,
   },

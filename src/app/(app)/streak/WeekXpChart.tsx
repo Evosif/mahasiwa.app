@@ -17,12 +17,10 @@ export function WeekXpChart({ days, goal, today }: { days: { date: string; xp: n
 
   return (
     <section className="rounded-3xl border-2 border-line bg-card p-5 sm:p-7">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-        <h2 className="text-lg font-bold">XP 7 hari terakhir</h2>
-        <p className="text-sm text-muted">
-          <b className="text-ink">{total}</b> XP · target tercapai <b className="text-ink">{hit}</b> dari 7 hari
-        </p>
-      </div>
+      {/* judul bagian ("XP 7 hari terakhir") ada di luar kartu, seperti label bagian lain di halaman */}
+      <p className="tabular text-sm text-muted">
+        <b className="text-ink">{total}</b> XP · target tercapai <b className="text-ink">{hit}</b> dari 7 hari
+      </p>
 
       <div className="relative mt-6 h-40">
         {/* Garis target harian */}

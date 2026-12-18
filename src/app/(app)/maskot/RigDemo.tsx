@@ -35,6 +35,12 @@ export function RigDemo() {
           </div>
           <figcaption className="mt-2 text-sm text-muted">Leaderboard · bersandar di podium</figcaption>
         </figure>
+        <figure>
+          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
+            <MahaBandSide key={run} pose="flame" />
+          </div>
+          <figcaption className="mt-2 text-sm text-muted">Streak · menjaga api di telapak tangan</figcaption>
+        </figure>
       </div>
       <Button variant="secondary" className="mt-3" onClick={() => setRun((n) => n + 1)}>
         <RotateCcw className="size-4" /> Putar ulang

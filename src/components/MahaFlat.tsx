@@ -15,6 +15,7 @@
  * - `folder` Mata Kuliah: memeluk map berisi kertas dengan dua tangan di depan perut.
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
  * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
+ * - `flame`  Streak: "menjaga api" — api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
  *
  * Warna dari token `--maha-*` / `--flat-*` (globals.css), sama di kedua tema. `MahaFigure` = isi gambar bersama
  * (dengan penanda `data-rig` untuk rig gerak MahaRig.tsx); `MahaFlat` = versi statis (tidak berkedip).
@@ -109,8 +110,11 @@ const ARM_HIP = limb([150, 124], [186, 140], [156, 164], 27, 22);
 // Pose podium: kedua lengan turun lalu bersandar di tepi atas balok, tapaknya menindih tepi balok
 const ARM_LEAN_L = limb([54, 128], [38, 150], [72, 151], 27, 24);
 const ARM_LEAN_R = limb([150, 128], [167, 150], [134, 152], 27, 24);
+// Pose streak: lengan depan menengadah ke samping (telapak di bawah api), lengan belakang melingkar ke perut
+const ARM_FLAME = limb([54, 128], [26, 140], [20, 114], 28, 24);
+const ARM_BELLY = limb([150, 128], [163, 154], [134, 160], 26, 22);
 
-export type MahaPose = "wave" | "folder" | "exam" | "podium";
+export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame";
 export type MahaCrop = "full" | "closeup" | "band";
 
 /** full = seluruh badan; closeup = kepala sampai dada (Dashboard); band = kepala sampai perut (pita halaman lain). */
@@ -119,6 +123,7 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   folder: { full: "0 0 200 220", band: "16 8 174 182" },
   exam: { full: "-30 0 230 220", band: "-28 2 220 188" },
   podium: { full: "16 0 174 236", band: "20 8 168 202" },
+  flame: { full: "-16 0 216 220", band: "-14 14 204 180" },
 };
 
 /** Titik putar & sudut awal "tangan" saat adegan masuk rig (`pop`), per pose selain wave. */
@@ -126,6 +131,7 @@ export const ARM_SETUP: Record<Exclude<MahaPose, "wave">, { armPivot: { x: numbe
   folder: { armPivot: { x: 104, y: 178 }, armFrom: 8 },
   exam: { armPivot: { x: 54, y: 124 }, armFrom: -72 },
   podium: { armPivot: { x: 104, y: 150 }, armFrom: 7 },
+  flame: { armPivot: { x: 54, y: 128 }, armFrom: -58 },
 };
 
 /**
@@ -157,6 +163,16 @@ function PodiumBlock() {
       <rect x="28" y="148" width="152" height="88" rx="12" fill="var(--flat-blue)" />
       <path d="M40 148h128a12 12 0 0 1 12 12H28a12 12 0 0 1 12-12Z" fill="var(--flat-blue-deep)" />
       <path d="M97 169 107 161v25" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+/** Api streak di telapak tangan: lidah api kuning dengan inti krem (beda dari badan jingga Maha & pita jingga). */
+function Flame() {
+  return (
+    <g transform="translate(20 108) rotate(-6) translate(-20 -108)">
+      <path fill="var(--flat-amber)" d="M21 44c4 13 22 20 22 40a22 22 0 0 1-44 0c0-9 5-15 9.5-19.5.6 6 2.8 9.8 6.6 11.6C14 64 17 54 21 44Z" />
+      <path fill="var(--flat-cream)" d="M20.5 77c1.7 5.6 10.2 9 10.2 18.5a10.2 10.2 0 0 1-20.4 0c0-5.6 3.3-8.7 5.6-11 .5 2.6 1.4 4.2 2.6 5.1.1-4.4.7-8.5 2-12.6Z" />
     </g>
   );
 }
@@ -213,6 +229,12 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           <Limb shape={ARM_LEAN_L} fill="var(--maha-body)" />
         </>
       )}
+      {pose === "flame" && (
+        <>
+          <Flame />
+          <Limb shape={ARM_FLAME} fill="var(--maha-body)" />
+        </>
+      )}
     </g>
   );
   const podium = pose === "podium";
@@ -243,6 +265,12 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
             <>
               {belly}
               {arm}
+            </>
+          ) : pose === "flame" ? (
+            <>
+              {arm}
+              {belly}
+              <Limb shape={ARM_BELLY} fill="var(--maha-shade)" />
             </>
           ) : (
             <>
