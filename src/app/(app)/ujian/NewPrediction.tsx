@@ -7,6 +7,7 @@ import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseChips } from "@/components/CourseChips";
 import { FlatIcon } from "@/components/FlatIcon";
+import { MahaFlat } from "@/components/MahaFlat";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/limits";
@@ -45,9 +46,9 @@ export function NewPredictionButton({ className, subject, children }: { classNam
 }
 
 /**
- * Popup "Buat Prediksi" ala kartu (sama seperti Materi Baru): pertanyaan besar "Punya soal ujian lama?" lalu satu
- * kartu unggah besar (tanpa maskot di dalam popup). Detail (judul, jenis ujian) baru muncul setelah file ada dan
- * sudah terisi otomatis dari nama file — pengguna tinggal mengubah kalau perlu. Mata kuliah dipilih lewat chip.
+ * Popup "Buat Prediksi" ala kartu (sama seperti Materi Baru): Maha bertanya "Punya soal ujian lama?" di banner
+ * lembut, lalu satu kartu unggah besar. Detail (judul, jenis ujian) baru muncul setelah file ada dan sudah
+ * terisi otomatis dari nama file — pengguna tinggal mengubah kalau perlu. Mata kuliah dipilih lewat chip.
  */
 function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: () => void }) {
   const router = useRouter();
@@ -148,26 +149,34 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       title={loading ? "Membaca soal" : "Buat Prediksi"}
     >
       {loading ? (
-        <div role="status" className="mt-3 flex flex-col items-center pb-1 text-center">
-          <FlatIcon name="exam" className="pop-in size-14" />
-          <span className="mt-4 size-6 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
+        <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
+          <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
+            <MahaFlat pose="exam" className="w-[76px] translate-y-1" />
+          </span>
+          <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
             AI sedang mencari pola soal yang sering muncul. Halaman prediksi terbuka otomatis setelah selesai.
           </p>
         </div>
       ) : (
         <>
-          {/* Pertanyaan besar lalu kartu unggah (tanpa maskot: halaman di belakang popup sudah menampilkan Maha) */}
-          <div className="fade-up mt-5">
-            <p className="font-display text-[22px] font-bold leading-[1.15] text-ink sm:text-[25px]">
-              Punya <span className="text-primary">soal ujian lama?</span>
-            </p>
-            <p className="mt-1.5 text-sm leading-snug text-muted">
-              Unggah fotonya atau filenya — AI tebak soal yang mirip buat latihan.
-            </p>
+          {/* Banner pertanyaan: Maha bertanya, jawabannya kartu unggah di bawah */}
+          <div className="fade-up relative mt-5 overflow-hidden rounded-3xl bg-primary-soft px-5 pb-6 pt-6 sm:min-h-[132px] sm:pr-40">
+            <div className="relative z-10 max-w-[62%] sm:max-w-none">
+              <p className="font-display text-[21px] font-bold leading-[1.15] text-ink sm:text-[24px]">
+                Punya soal ujian lama?
+              </p>
+              <p className="mt-1.5 text-[13px] leading-snug text-muted">
+                Unggah fotonya atau filenya — AI tebak soal yang mirip buat latihan.
+              </p>
+            </div>
+            <MahaFlat
+              pose="exam"
+              className="pointer-events-none absolute -bottom-2 -right-4 w-[118px] sm:-right-2 sm:w-[142px]"
+            />
           </div>
 
-          <div className="mt-4 space-y-4">
+          <div className="mt-3.5 space-y-4">
             {/* Kartu unggah: satu-satunya hal yang diminta sebelum file ada */}
             <div
               onDragOver={(e) => {
