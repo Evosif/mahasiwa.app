@@ -87,15 +87,16 @@ export function Modal({
     "aria-modal": true,
     "aria-labelledby": id,
     tabIndex: -1,
-    // HP: muncul dari bawah (bottom sheet); tablet/desktop: di tengah.
+    // HP: bottom sheet dengan tinggi terbatas — header tetap di atas, isi bergulir sendiri, tombol aksi menempel
+    // di bawah (tidak pernah terpotong layar pendek). Tablet/desktop: di tengah.
     className: cn(
-      "modal-in modal-panel relative w-full max-w-[480px] rounded-t-[28px] bg-card p-5 text-ink outline-none sm:rounded-[28px] sm:p-6",
+      "modal-in modal-panel relative flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[28px] bg-card text-ink outline-none sm:max-h-[min(88dvh,760px)] sm:rounded-[28px]",
       className,
     ),
   };
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-0 pt-5 sm:px-6 sm:pt-6">
         <div className="flex min-w-0 items-center gap-3">
           {icon && <span className="shrink-0">{icon}</span>}
           <h2 id={id} className="min-w-0 text-[19px] font-bold leading-tight sm:text-[20px]">
@@ -112,8 +113,8 @@ export function Modal({
           <X className="size-5" strokeWidth={1.8} />
         </button>
       </div>
-      {description && <div className="mt-1.5 text-sm leading-relaxed text-muted">{description}</div>}
-      {children}
+      {description && <div className="shrink-0 px-5 pt-1.5 text-sm leading-relaxed text-muted sm:px-6">{description}</div>}
+      <div className="modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
     </>
   );
 
@@ -133,13 +134,14 @@ export function Modal({
   );
 }
 
-/** Baris tombol di bawah popup: "Batal" polos + tombol utama, rata kanan. */
+/** Baris tombol di bawah popup: "Batal" polos + tombol utama, rata kanan. Menempel di dasar popup saat isi
+ *  bergulir (HP), jadi selalu terlihat dan tidak pernah terpotong layar pendek. */
 export function ModalActions({
   onCancel, cancelLabel = "Batal", disabled, focusCancel, children,
 }: { onCancel: () => void; cancelLabel?: React.ReactNode; disabled?: boolean; focusCancel?: boolean; children: React.ReactNode }) {
   return (
     // Di HP kedua tombol sama lebar; di layar lebar rata kanan.
-    <div className="mt-6 flex items-center gap-2 *:flex-1 sm:justify-end sm:*:flex-none">
+    <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-6 flex items-center gap-2 bg-card px-5 pb-5 pt-2 *:flex-1 sm:-mx-6 sm:-mb-6 sm:justify-end sm:px-6 sm:pb-6 sm:*:flex-none">
       <button
         type="button"
         onClick={onCancel}

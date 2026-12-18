@@ -1029,6 +1029,8 @@ details[open] > .faq-answer {
   .flicker,
   .level-progress::after,
   .animate-bounce,
+  .load-ring,
+  .load-bar,
   .mascot *,
   .mascot-face,
   .mascot-face * {
@@ -2042,6 +2044,30 @@ body[data-note-bar] .chapter-chat-trigger {
   .modal-in {
     animation-name: sheet-in;
   }
+}
+/* Keadaan menunggu di popup (gaya Duolingo, tanpa maskot): titik berwarna memantul bergantian + bilah tebal
+   berisi potongan jingga yang meluncur. Saat gerakan dikurangi, titik diam dan potongan berhenti di tengah. */
+@keyframes load-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.load-ring {
+  transform-origin: 50px 50px;
+  animation: load-ring 2.2s linear infinite;
+}
+@keyframes load-bar {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+.load-bar {
+  width: 30%;
+  transform: translateX(117%);
+  animation: load-bar 1.25s cubic-bezier(0.45, 0, 0.35, 1) infinite;
 }
 /* Perpindahan tahap di dalam popup (Buat Prediksi): keluar ke arah mundur, lalu masuk dari arah tujuan.
    Fill-mode: masuk pakai backwards (tidak menyisakan transform), keluar pakai forwards sampai elemen diganti. */

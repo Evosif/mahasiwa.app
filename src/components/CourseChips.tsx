@@ -49,13 +49,13 @@ export function CourseChips({
   const range = (a: number, b: number) => `${a + 1}–${Math.min(b, courses.length)}`;
 
   const chip =
-    "press inline-flex h-10 max-w-full items-center rounded-full border-2 px-4 text-sm font-bold transition-colors pointer-coarse:h-11";
-  const pager = cn(chip, "gap-0.5 border-line bg-transparent px-3 text-muted hover:border-primary/50 hover:text-ink");
+    "press inline-flex h-9 max-w-full items-center rounded-full border-2 px-3 text-[13px] font-bold transition-colors pointer-coarse:h-10 sm:h-10 sm:px-4 sm:text-sm";
+  const pager = cn(chip, "gap-0.5 border-line bg-transparent px-2.5 text-muted hover:border-primary/50 hover:text-ink sm:px-3");
 
   return (
     <>
       {!typing && (
-        <div role="radiogroup" aria-label={ariaLabel} className="flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label={ariaLabel} className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {safePage > 0 && (
             <button
               type="button"

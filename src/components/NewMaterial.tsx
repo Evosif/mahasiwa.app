@@ -13,7 +13,7 @@ import { Modal, ModalActions } from "./Modal";
 import { Button, ErrorText, popupField, popupLabel, popupTextarea } from "./ui";
 import { CourseChips } from "./CourseChips";
 import { FlatIcon, type FlatIconName } from "./FlatIcon";
-import { MahaFlat } from "./MahaFlat";
+import { LoadingState } from "./LoadingState";
 
 // Satu kotak unggah untuk dokumen & foto sekaligus: pengguna tidak perlu memilih "Dokumen" atau "Foto" dulu.
 const FILE_EXTS = [".pdf", ".docx", ".pptx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".webp", ".avif"];
@@ -210,33 +210,22 @@ export function NewMaterialButton({ className, children, subject }: { className?
           locked={submitting}
         >
           {submitting ? (
-            <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
-              {progress < 1 ? (
-                <>
-                  <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-                    <MahaFlat className="w-[76px] translate-y-1" />
-                  </span>
-                  <p className="mt-4 font-bold">Mengunggah… {Math.round(progress * 100)}%</p>
-                  <p className="mt-1 text-xs text-muted">Sebentar ya, file-nya sedang dikirim.</p>
-                  <div className="mt-4 h-4 w-full max-w-xs overflow-hidden rounded-full bg-raised">
-                    <div
-                      className="meter-fill relative h-full rounded-full transition-[width]"
-                      style={{ width: `${Math.max(Math.round(progress * 100), 6)}%`, background: "var(--flat-orange)" }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-                    <MahaFlat className="w-[76px] translate-y-1" />
-                  </span>
-                  <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
-                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-                    Santai saja, biasanya 1–2 menit. Halaman materi terbuka otomatis begitu selesai.
-                  </p>
-                </>
-              )}
-            </div>
+            progress < 1 ? (
+              <LoadingState
+                className="mt-2"
+                icon="upload"
+                messages={[`Mengunggah materi… ${Math.round(progress * 100)}%`]}
+                sub="Sebentar ya, file-nya sedang dikirim."
+                progress={progress}
+              />
+            ) : (
+              <LoadingState
+                className="mt-2"
+                icon="book"
+                messages={videoId ? ["Mengambil transkrip video…", "Menyusun catatan…"] : ["Menyusun catatan…", "Menulis catatan tiap bab…"]}
+                sub="Santai saja, biasanya 1–2 menit. Halaman materi terbuka otomatis begitu selesai."
+              />
+            )
           ) : !source ? (
             /* Pilih sumber: tiga baris selebar popup (bukan tiga kotak sempit) — ikon berwarna, judul + penjelasan
                satu baris, panah; ukuran & ritmenya sama di HP maupun desktop, target sentuh lega. */

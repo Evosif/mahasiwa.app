@@ -7,7 +7,7 @@ import { Button, ErrorText, popupField, popupLabel, popupTextarea } from "@/comp
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseChips } from "@/components/CourseChips";
 import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
-import { MahaFlat } from "@/components/MahaFlat";
+import { LoadingState } from "@/components/LoadingState";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/limits";
@@ -18,13 +18,17 @@ const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.avif";
 const MAX_FILES = 10;
 /** Panjang minimal teks soal yang bisa diprediksi (sama dengan batas server). */
 const MIN_TEXT = 50;
-const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon: FlatIconName; tint: string }[] = [
-  { value: "latihan", label: "Latihan", desc: "Soal bebas", icon: "target", tint: "bg-sun-soft" },
-  { value: "kuis", label: "Kuis", desc: "Cek cepat", icon: "bolt", tint: "bg-primary-soft" },
-  { value: "uts", label: "UTS", desc: "Tengah semester", icon: "book", tint: "bg-info-soft" },
-  { value: "uas", label: "UAS", desc: "Akhir semester", icon: "exam", tint: "bg-success-soft" },
+// Tanpa ikon: ikon flat (target/bolt/book/exam) sudah punya arti di halaman lain — di sini cukup nama + satu baris.
+const EXAM_TYPES: { value: ExamType; label: string; desc: string }[] = [
+  { value: "latihan", label: "Latihan", desc: "Soal bebas" },
+  { value: "kuis", label: "Kuis", desc: "Cek cepat" },
+  { value: "uts", label: "UTS", desc: "Tengah semester" },
+  { value: "uas", label: "UAS", desc: "Akhir semester" },
 ];
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
+
+/** Pesan berganti pelan selama AI membaca soal (tanpa angka persen — lamanya tidak bisa dipastikan). */
+const LOADING_MSGS = ["Membaca soal-soalnya…", "Mencari pola yang sering keluar…", "Menyusun prediksi & kunci jawaban…"];
 
 type Source = "file" | "text";
 type Stage = "source" | "content";
@@ -193,15 +197,12 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       icon={<FlatIcon name="exam" className="size-10" />}
     >
       {loading ? (
-        <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
-          <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-            <MahaFlat pose="exam" className="w-[76px] translate-y-1" />
-          </span>
-          <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-            AI sedang mencari pola soal yang sering muncul. Halaman prediksi terbuka otomatis setelah selesai.
-          </p>
-        </div>
+        <LoadingState
+          className="mt-2"
+          icon="exam"
+          messages={LOADING_MSGS}
+          sub="Halaman prediksi terbuka otomatis setelah selesai. Biasanya 30 detik – 2 menit."
+        />
       ) : (
         <>
           <div key={stage} className={cn("overflow-x-clip", animCls, leaving && "pointer-events-none")}>
@@ -401,7 +402,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
 
                       <div>
                         <span className={popupLabel}>Jenis ujian</span>
-                        {/* Kartu pilihan (bukan kontrol segmen): ikon flat + nama + satu baris, 2×2 */}
+                        {/* Kartu pilihan 2×2 tanpa ikon: nama + satu baris penjelas, terpilih = border & teks jingga */}
                         <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-2 gap-2">
                           {EXAM_TYPES.map((t) => {
                             const on = effectiveType === t.value;
@@ -416,19 +417,12 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                                   setExamType(t.value);
                                 }}
                                 className={cn(
-                                  "press flex min-w-0 items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left transition-colors",
-                                  on ? "border-primary bg-card" : "border-line bg-paper hover:border-primary/50",
+                                  "press flex min-w-0 flex-col items-start rounded-2xl border-2 px-3.5 py-2.5 text-left transition-colors",
+                                  on ? "border-primary bg-primary-soft" : "border-line bg-paper hover:border-primary/50",
                                 )}
                               >
-                                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-200", t.tint, on && "scale-105")}>
-                                  <FlatIcon name={t.icon} className="size-6" />
-                                </span>
-                                <span className="min-w-0">
-                                  <span className={cn("block truncate text-sm font-bold leading-tight", on ? "text-primary" : "text-ink")}>
-                                    {t.label}
-                                  </span>
-                                  <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-muted">{t.desc}</span>
-                                </span>
+                                <span className={cn("text-sm font-bold leading-tight", on ? "text-primary" : "text-ink")}>{t.label}</span>
+                                <span className="mt-0.5 text-[12px] leading-snug text-muted">{t.desc}</span>
                               </button>
                             );
                           })}
