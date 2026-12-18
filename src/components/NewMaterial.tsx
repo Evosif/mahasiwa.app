@@ -41,10 +41,10 @@ function fitTextarea(el: HTMLTextAreaElement, max = 220) {
 }
 
 /**
- * Tombol "Materi Baru" + popup bertanya ala kartu: Maha bertanya "Mau dibuatkan catatan dari apa?" lalu pengguna
- * mengetuk satu kartu sumber (File / YouTube / Teks). Setelah itu hanya kolom sumber itu yang muncul; mata kuliah
- * dipilih lewat chip (terisi cerdas dari halaman mata kuliah → terakhir dipakai → satu-satunya) dan bisa diganti
- * nanti. Panjang, gaya & bahasa catatan mengikuti profil belajarnya. `subject` = mata kuliah yang langsung terpilih.
+ * Tombol "Materi Baru" + popup ala kartu: pengguna mengetuk satu kartu sumber (File / YouTube / Teks). Setelah itu
+ * hanya kolom sumber itu yang muncul; mata kuliah dipilih lewat chip (terisi cerdas dari halaman mata kuliah →
+ * terakhir dipakai → satu-satunya) dan bisa diganti nanti. Panjang, gaya & bahasa catatan mengikuti profil
+ * belajarnya. `subject` = mata kuliah yang langsung terpilih.
  */
 export function NewMaterialButton({ className, children, subject }: { className?: string; children: React.ReactNode; subject?: string }) {
   const router = useRouter();
@@ -204,6 +204,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
         <Modal
           className="sm:max-w-[540px]"
           title={submitting ? (progress < 1 ? "Mengunggah materi" : videoId ? "Mengambil transkrip video" : "Menyusun catatan") : "Materi Baru"}
+          icon={<FlatIcon name="book" className="size-10" />}
           onClose={() => setOpen(false)}
           onSubmit={create}
           locked={submitting}
@@ -237,39 +238,24 @@ export function NewMaterialButton({ className, children, subject }: { className?
               )}
             </div>
           ) : !source ? (
-            /* Kartu pertanyaan: Maha bertanya dalam huruf besar, jawabannya tiga kartu warna yang bisa diketuk */
-            <>
-              <div className="fade-up relative mt-5 overflow-hidden rounded-3xl bg-primary-soft px-5 pb-6 pt-6 sm:min-h-[152px] sm:pr-40">
-                <div className="relative z-10 max-w-[60%] sm:max-w-none">
-                  <p className="font-display text-[22px] font-bold leading-[1.15] text-ink sm:text-[26px]">
-                    Mau dibuatkan catatan dari apa?
-                  </p>
-                  <p className="mt-1.5 text-[13px] leading-snug text-muted">Ketuk salah satu, sisanya kami bantu.</p>
-                </div>
-                <MahaFlat
-                  pose="wave"
-                  crop="closeup"
-                  className="pointer-events-none absolute -bottom-2 -right-2 w-[124px] sm:-right-1 sm:w-[156px]"
-                />
-              </div>
-              <div className="stagger mt-3 grid grid-cols-3 gap-2.5">
-                {SOURCES.map((s) => (
-                  <button
-                    key={s.key}
-                    type="button"
-                    onClick={() => pickSource(s.key)}
-                    className={cn(
-                      "press flex min-h-[112px] flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-transparent px-2 py-4 text-center transition-colors hover:border-primary/50 sm:min-h-[124px]",
-                      s.tint,
-                    )}
-                  >
-                    <FlatIcon name={s.icon} className="icon-hop size-12" />
-                    <span className="text-[15px] font-bold leading-tight text-ink">{s.label}</span>
-                    <span className="text-[11.5px] leading-tight text-muted">{s.desc}</span>
-                  </button>
-                ))}
-              </div>
-            </>
+            /* Tiga kartu sumber yang bisa diketuk */
+            <div className="stagger mt-5 grid grid-cols-3 gap-2.5">
+              {SOURCES.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => pickSource(s.key)}
+                  className={cn(
+                    "press flex min-h-[112px] flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-transparent px-2 py-4 text-center transition-colors hover:border-primary/50 sm:min-h-[124px]",
+                    s.tint,
+                  )}
+                >
+                  <FlatIcon name={s.icon} className="icon-hop size-12" />
+                  <span className="text-[15px] font-bold leading-tight text-ink">{s.label}</span>
+                  <span className="text-[11.5px] leading-tight text-muted">{s.desc}</span>
+                </button>
+              ))}
+            </div>
           ) : (
             <div key={source} className="fade-up">
               {/* Sumber terpilih + cara ganti */}
@@ -353,18 +339,15 @@ export function NewMaterialButton({ className, children, subject }: { className?
                         autoFocus
                         onClick={() => input.current?.click()}
                         className={cn(
-                          "flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-5 py-7 text-center transition-colors",
-                          drag ? "border-primary bg-primary-soft" : "border-transparent bg-info-soft hover:border-primary/50",
+                          "flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-5 py-6 text-center transition-colors",
+                          drag ? "border-primary" : "border-line hover:border-primary/60",
                         )}
                       >
-                        <FlatIcon name="upload" className="size-12" />
+                        <FlatIcon name="upload" className="size-10" />
                         {/* Layar sentuh tidak bisa seret-lepas: cukup "ketuk untuk pilih" */}
-                        <span className="mt-3 text-sm font-bold pointer-coarse:hidden">Taruh file kuliahmu di sini</span>
-                        <span className="mt-0.5 text-[13px] text-muted pointer-coarse:hidden">atau klik untuk memilih dari perangkat</span>
-                        <span className="mt-3 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih file</span>
-                        <span className="mt-1 text-xs text-muted">
-                          PDF, DOCX, PPTX, TXT, atau foto · maks {MAX_UPLOAD_FILES} file ({MAX_UPLOAD_MB} MB/file)
-                        </span>
+                        <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Tarik atau klik untuk memilih file</span>
+                        <span className="mt-2.5 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih file</span>
+                        <span className="mt-1 text-xs text-muted">PDF, DOCX, PPTX, TXT, foto · maks {MAX_UPLOAD_FILES} file</span>
                       </button>
                     )}
                     <input

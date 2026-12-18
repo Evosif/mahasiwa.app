@@ -46,9 +46,9 @@ export function NewPredictionButton({ className, subject, children }: { classNam
 }
 
 /**
- * Popup "Buat Prediksi" ala kartu (sama seperti Materi Baru): Maha bertanya "Punya soal ujian lama?" di banner
- * lembut, lalu satu kartu unggah besar. Detail (judul, jenis ujian) baru muncul setelah file ada dan sudah
- * terisi otomatis dari nama file — pengguna tinggal mengubah kalau perlu. Mata kuliah dipilih lewat chip.
+ * Popup "Buat Prediksi" ala kartu (sama seperti Materi Baru): satu kartu unggah besar, lalu detail (judul, jenis
+ * ujian) baru muncul setelah file ada dan sudah terisi otomatis dari nama file — pengguna tinggal mengubah kalau
+ * perlu. Mata kuliah dipilih lewat chip.
  */
 function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: () => void }) {
   const router = useRouter();
@@ -147,6 +147,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       locked={loading}
       className="sm:max-w-[520px]"
       title={loading ? "Membaca soal" : "Buat Prediksi"}
+      icon={<FlatIcon name="exam" className="size-10" />}
     >
       {loading ? (
         <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
@@ -160,23 +161,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
         </div>
       ) : (
         <>
-          {/* Banner pertanyaan: Maha bertanya, jawabannya kartu unggah di bawah */}
-          <div className="fade-up relative mt-5 overflow-hidden rounded-3xl bg-primary-soft px-5 pb-6 pt-6 sm:min-h-[132px] sm:pr-40">
-            <div className="relative z-10 max-w-[62%] sm:max-w-none">
-              <p className="font-display text-[21px] font-bold leading-[1.15] text-ink sm:text-[24px]">
-                Punya soal ujian lama?
-              </p>
-              <p className="mt-1.5 text-[13px] leading-snug text-muted">
-                Unggah fotonya atau filenya — AI tebak soal yang mirip buat latihan.
-              </p>
-            </div>
-            <MahaFlat
-              pose="exam"
-              className="pointer-events-none absolute -bottom-2 -right-4 w-[118px] sm:-right-2 sm:w-[142px]"
-            />
-          </div>
-
-          <div className="mt-3.5 space-y-4">
+          <div className="mt-5 space-y-4">
             {/* Kartu unggah: satu-satunya hal yang diminta sebelum file ada */}
             <div
               onDragOver={(e) => {
@@ -235,16 +220,15 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                   autoFocus
                   onClick={() => inputRef.current?.click()}
                   className={cn(
-                    "flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-5 py-7 text-center transition-colors",
-                    drag ? "border-primary bg-primary-soft" : "border-transparent bg-sun-soft hover:border-primary/50",
+                    "flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-5 py-6 text-center transition-colors",
+                    drag ? "border-primary" : "border-line hover:border-primary/60",
                   )}
                 >
-                  <FlatIcon name="upload" className="size-12" />
+                  <FlatIcon name="upload" className="size-10" />
                   {/* Layar sentuh tidak bisa seret-lepas: cukup "ketuk untuk pilih" */}
-                  <span className="mt-3 text-sm font-bold pointer-coarse:hidden">Taruh soal ujianmu di sini</span>
-                  <span className="mt-0.5 text-[13px] text-muted pointer-coarse:hidden">atau klik untuk memilih dari perangkat</span>
-                  <span className="mt-3 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih file atau foto soal</span>
-                  <span className="mt-1 text-xs text-muted">PDF, DOCX, PPTX, TXT, JPG, PNG · maks {MAX_FILES} berkas</span>
+                  <span className="mt-2.5 text-sm font-bold pointer-coarse:hidden">Tarik atau klik untuk memilih soal</span>
+                  <span className="mt-2.5 hidden text-sm font-bold pointer-coarse:inline">Ketuk untuk memilih soal</span>
+                  <span className="mt-1 text-xs text-muted">PDF, DOCX, TXT, JPG, PNG · maks {MAX_FILES} file</span>
                 </button>
               )}
               <input
