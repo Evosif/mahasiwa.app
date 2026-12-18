@@ -3,23 +3,16 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon, LayoutGrid, List, Loader2, Search, Type, X } from "lucide-react";
-import { EmptyState } from "@/components/ui";
+import { LayoutGrid, List, Loader2, Plus, Search, X } from "lucide-react";
+import { FlatIcon } from "@/components/FlatIcon";
+import { FormatBadge } from "@/components/landing/Art";
 import { LineInput } from "@/components/LineInput";
 import { Dropdown } from "@/components/Dropdown";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { SampleMaterialButton } from "@/components/SampleMaterialButton";
-import { FolderIcon, YouTubeIcon } from "@/components/NoteIcons";
 import { cn, timeAgo } from "@/lib/utils";
 import type { MaterialCard } from "@/lib/cards";
 
-const ICON = { Dokumen: FolderIcon, Foto: ImageIcon, Teks: Type, YouTube: YouTubeIcon };
-const TONE = {
-  Dokumen: "bg-primary-soft text-primary",
-  Foto: "bg-info-soft text-info",
-  Teks: "bg-success-soft text-success",
-  YouTube: "bg-danger-soft text-danger",
-};
 const PAGE = 9;
 
 export function MaterialGrid({ items }: { items: MaterialCard[] }) {
@@ -46,11 +39,18 @@ export function MaterialGrid({ items }: { items: MaterialCard[] }) {
 
   if (items.length === 0)
     return (
-      <EmptyState pose="read" title="Belum ada materi">
-        Upload PDF, slide, foto catatan, atau tautan video YouTube — AI menyusunnya jadi catatan bab, latihan, dan flashcard.{" "}
-        <NewMaterialButton className="font-semibold text-primary">Upload sekarang →</NewMaterialButton>
-        <span className="mt-3 block">Belum punya file? <SampleMaterialButton /></span>
-      </EmptyState>
+      // Tanpa maskot: Maha v7 sudah ada di pita atas Dashboard (satu maskot per layar)
+      <div className="fade-up flex flex-col items-center rounded-3xl border-2 border-dashed border-line px-6 py-10 text-center sm:py-12">
+        <FlatIcon name="book" className="size-14" />
+        <p className="mt-3 text-lg font-bold">Belum ada materi</p>
+        <p className="mt-1 text-sm text-muted">PDF, slide, foto catatan, atau video YouTube.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <NewMaterialButton className="btn-3d inline-flex h-11 items-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-on-primary hover:brightness-105">
+            <Plus className="size-4" strokeWidth={2.5} /> Upload materi
+          </NewMaterialButton>
+          <SampleMaterialButton className="press h-11 rounded-2xl border-2 border-line bg-card px-5 text-sm text-ink hover:bg-raised" />
+        </div>
+      </div>
     );
 
   return (
@@ -171,16 +171,19 @@ export function MaterialGrid({ items }: { items: MaterialCard[] }) {
 
 /** Kartu satu materi (dipakai Dashboard & halaman mata kuliah). */
 export function MaterialTile({ m, view = "grid" }: { m: MaterialCard; view?: "grid" | "list" }) {
-  const Icon = ICON[m.type];
   return (
     <Link
       href={`/materi/${m.id}`}
       className={cn("lift group flex min-w-0 rounded-3xl border-2 border-line bg-card p-5", view === "grid" ? "flex-col" : "items-center gap-4")}
     >
       <div className="flex items-center gap-3">
-        <span className={cn("icon-hop grid size-11 shrink-0 place-items-center rounded-full", TONE[m.type])}>
-          {m.status === "processing" ? <Loader2 className="size-5 animate-spin" /> : <Icon className="size-5" />}
-        </span>
+        {m.status === "processing" ? (
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
+            <Loader2 className="size-5 animate-spin" />
+          </span>
+        ) : (
+          <FormatBadge kind={m.format} className="icon-hop size-11" />
+        )}
         {view === "grid" && (
           <div className="min-w-0 leading-tight">
             <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{m.type}</p>

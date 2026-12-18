@@ -21,6 +21,11 @@ paths:
 - **`Logo` component** (`src/components/Logo.tsx`, 2026-10-02) = `LogoMark` (the head image) + the "mahasiswa.app" text as **HTML text** in Quicksand semibold (`font-display`), **not** `logo-*.svg`: an SVG loaded through `<img>` can't use web fonts, so the text fell back to Arial Bold (owner: "why bold like that, use its own font like pelajarin.ai"). One size for all: head 30px + text 17.5px (tuned by the owner in the landing header). `logo-light/dark.svg` stay for uses outside pages.
 - **Whenever you change the logo,** bump `?v=` in `src/app/layout.tsx` and `src/components/Logo.tsx` (currently `?v=10`).
 
+## Maha v7, flat & cute (2026-12-18, branch `redesign-jingga`, Dashboard only so far)
+- `src/components/MahaFlat.tsx` (server-safe SVG, viewBox 200×220): rounded-square orange body (`--maha-body`), back arm & back leg a shade darker (`--maha-shade`), cream muzzle + belly (`--maha-cream`), dark eyes with two white sparkle dots, blush cheeks, tiny smile with a pink tongue, short round arms/legs (left arm waves), small tilted graduation cap with an amber tassel. No outlines, no shading gradients.
+- Built from the owner's mascot moodboard (Duolingo-style bear/dog, Tao, Ago, a monkey mascot): **rounded-square body, sparkle eyes, muzzle patch, stubby limbs**. The first v7 (a tall dome without arms, huge white googly eyes with big pupils, open mouth with teeth) was rejected: **"creepy, gak imut"**. Don't go back to googly eyes or a toothy mouth.
+- Only on the Dashboard hero for now; the logo and the other poses (`Mascot.tsx`) are still v6. Roll out only after the owner approves v7.
+
 ## Mascot across the site (2026-09-28)
 `<Mascot pose size>` (`src/components/Mascot.tsx`, client; unique clipPath ids via `useId`; an unknown pose falls back to `wave`, so removed old poses are safe).
 - **Size through `size`, not a `size-*` class:** `sm` 48px (inline), `md` 80/88px (default; empty screens & Chat), `lg` 88/112px (404, material processing).

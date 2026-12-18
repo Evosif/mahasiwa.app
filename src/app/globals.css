@@ -51,6 +51,30 @@
   color-scheme: light;
 }
 
+/* ---------- Palet flat (redesign 2026-12-18) ----------
+   Isi ikon & ilustrasi gaya flat berwarna (Dashboard, maskot Maha v7). Sama di kedua tema seperti warna maskot;
+   BUKAN untuk teks (pakai token teks di atas). Tiap warna punya versi gelap untuk sisi bayangan/alas flat. */
+:root {
+  --flat-orange: #ff8a3d;
+  --flat-orange-deep: #e5641a;
+  --flat-amber: #ffc23d;
+  --flat-amber-deep: #e9a20f;
+  --flat-green: #3dbe6e;
+  --flat-green-deep: #24994f;
+  --flat-blue: #3b9eff;
+  --flat-blue-deep: #1f7ad6;
+  --flat-red: #ff5f5f;
+  --flat-red-deep: #d93f3f;
+  --flat-cream: #fff4e8;
+  --maha-body: #ff8a3d;
+  --maha-shade: #f2711c;
+  --maha-cream: #ffe3c4;
+  --maha-blush: #ff6b7d;
+  --maha-ink: #3a2418;
+  --maha-cap: #1f2336;
+  --maha-cap-band: #2b3047;
+}
+
 /* ---------- Tema gelap ---------- */
 [data-theme="dark"] {
   --paper: #101219;
@@ -1893,5 +1917,84 @@ body[data-note-bar] .chapter-chat-trigger {
   /* Layar penuh cadangan (iPhone): halaman diangkat di atas tombol menu */
   .mm-page:has(.mm-frame.is-full) {
     z-index: 60;
+  }
+}
+
+/* ---------- Dashboard redesign (2026-12-18, moodboard flat) ---------- */
+/* Tombol putih di atas pita jingga: alas "3D" jingga tua, turun saat ditekan */
+.hero-cta {
+  box-shadow: 0 4px 0 var(--primary-ink);
+  transition: transform 0.12s var(--ease-out), box-shadow 0.12s var(--ease-out), background-color 0.15s;
+}
+.hero-cta:hover {
+  background-color: var(--flat-cream);
+}
+.hero-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--primary-ink);
+}
+/* Bilah meteran: garis terang tipis di dalam isi (khas bilah progres flat) */
+.meter-fill::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 4px;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.4);
+}
+/* Maha v7: muncul naik dari tepi bawah pita sekali, lalu sesekali berkedip */
+.maha-rise {
+  animation: maha-rise 0.5s var(--ease-out) 0.1s backwards;
+}
+@keyframes maha-rise {
+  from {
+    translate: 0 30%;
+  }
+}
+/* Lambaian sekali saat muncul (tangan kiri berputar di bahu) */
+.maha-wave {
+  transform-box: view-box;
+  transform-origin: 50px 120px;
+  animation: maha-wave 1.1s ease-in-out 0.55s backwards;
+}
+@keyframes maha-wave {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -16deg;
+  }
+  50% {
+    rotate: 8deg;
+  }
+  75% {
+    rotate: -10deg;
+  }
+}
+.maha-lids {
+  opacity: 0;
+  animation: maha-blink 5.5s 2s infinite;
+}
+@keyframes maha-blink {
+  0%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  96.5%,
+  98% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maha-rise {
+    animation-name: page-in;
+  }
+  .maha-lids,
+  .maha-wave {
+    animation: none;
   }
 }

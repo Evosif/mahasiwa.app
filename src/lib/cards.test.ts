@@ -43,4 +43,15 @@ describe("toPredictionCard", () => {
     expect(p.files).toBe(2);
     expect(p.topics).toEqual(["Inflasi", "Permintaan", "Penawaran", "PDB"]);
   });
+  it("membedakan jenis berkas untuk lencana kartu", () => {
+    const f = (fileName: string | null, mimeType: string | null, videoId?: string) =>
+      toMaterialCard({ ...base, fileName, mimeType, ...(videoId ? { youtube: { videoId } } : {}) }).format;
+    expect(f("modul.PDF", "application/pdf")).toBe("pdf");
+    expect(f("tugas.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe("word");
+    expect(f("slide.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation")).toBe("ppt");
+    expect(f("catatan.jpg", "image/jpeg")).toBe("foto");
+    expect(f(null, null, "abc")).toBe("youtube");
+    expect(f(null, null)).toBe("teks");
+    expect(f("ringkas.md", "text/markdown")).toBe("teks");
+  });
 });

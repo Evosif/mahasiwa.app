@@ -10,6 +10,8 @@ export type MaterialCard = {
   title: string;
   subject: string;
   type: "Dokumen" | "Foto" | "Teks" | "YouTube";
+  /** Jenis berkas untuk lencana flat di kartu (FormatBadge): pdf/word/ppt dari ekstensi, selain itu dari `type`. */
+  format: "pdf" | "word" | "ppt" | "foto" | "youtube" | "teks";
   status: string;
   snippet: string;
   chapters: number;
@@ -30,12 +32,22 @@ type MaterialRow = {
   summary?: string | null;
 };
 
+function formatOf(type: MaterialCard["type"], fileName?: string | null): MaterialCard["format"] {
+  if (type === "YouTube") return "youtube";
+  if (type === "Foto") return "foto";
+  if (type === "Teks") return "teks";
+  const ext = fileName?.toLowerCase().split(".").pop() ?? "";
+  return ext === "pdf" ? "pdf" : ext === "doc" || ext === "docx" ? "word" : ext === "ppt" || ext === "pptx" ? "ppt" : "teks";
+}
+
 export function toMaterialCard(m: MaterialRow): MaterialCard {
+  const type: MaterialCard["type"] = m.youtube?.videoId ? "YouTube" : !m.fileName ? "Teks" : m.mimeType?.startsWith("image/") ? "Foto" : "Dokumen";
   return {
     id: String(m._id),
     title: m.title,
     subject: m.subject || "",
-    type: m.youtube?.videoId ? "YouTube" : !m.fileName ? "Teks" : m.mimeType?.startsWith("image/") ? "Foto" : "Dokumen",
+    type,
+    format: formatOf(type, m.fileName),
     status: m.status,
     snippet: summarySnippet(m.summary ?? ""),
     chapters: (m.summary?.match(/^##\s/gm) ?? []).length,

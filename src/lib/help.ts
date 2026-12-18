@@ -77,7 +77,7 @@ Jawabanmu dipakai AI seperti dosen yang mengenal muridnya: panjang catatan menye
 
 Setelah selesai, halaman materi menampilkan daftar **Bab** dan menu belajar: Mind Map, Istilah, Chat, Flashcards, Kuis, Soal Ujian, Ringkasan Kilat, dan Dokumen.
 
-> Belum punya materi? Klik **Coba dengan materi contoh** di Dashboard. Materi tentang cara belajar efektif langsung dibuat, jadi kamu bisa mencoba semua fitur dulu.`,
+> Belum punya materi? Klik **Coba materi contoh** di Dashboard. Materi tentang cara belajar efektif langsung dibuat, jadi kamu bisa mencoba semua fitur dulu.`,
   },
   {
     slug: "alur-belajar",

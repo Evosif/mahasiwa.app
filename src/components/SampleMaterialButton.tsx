@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
 import { upload } from "@/lib/fetcher";
 import { SAMPLE_SUBJECT, SAMPLE_TEXT } from "@/lib/sample-material";
 import { cn } from "@/lib/utils";
 
-/** "Coba dengan materi contoh": buat materi dari teks contoh supaya pengguna baru langsung merasakan semua fitur. */
+/** "Coba materi contoh": buat materi dari teks contoh supaya pengguna baru langsung merasakan semua fitur. */
 export function SampleMaterialButton({ className }: { className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -31,8 +30,8 @@ export function SampleMaterialButton({ className }: { className?: string }) {
 
   return (
     <>
-      <button type="button" onClick={create} disabled={busy} className={cn("inline-flex items-center gap-1.5 font-semibold text-primary hover:underline disabled:opacity-60", className)}>
-        <Sparkles className="size-4" /> {busy ? "Menyiapkan materi contoh…" : "Coba dengan materi contoh"}
+      <button type="button" onClick={create} disabled={busy} className={cn("inline-flex items-center justify-center gap-1.5 font-semibold disabled:opacity-60", className)}>
+        {busy ? "Menyiapkan materi contoh…" : "Coba materi contoh"}
       </button>
       {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
     </>

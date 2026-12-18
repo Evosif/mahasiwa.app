@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { BookOpen, CalendarClock, Flame, Layers, Plus, Shield, Trophy, Zap } from "lucide-react";
+import { CalendarClock, Flame, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { levelFromXp, liveStreak, xpRank } from "@/lib/xp";
+import { levelFromXp, liveStreak, MAX_FREEZES, xpRank } from "@/lib/xp";
 import { dailyXpGoal } from "@/lib/onboarding";
-import { CountUp, IconChip } from "@/components/ui";
-import { ScoreRing } from "@/components/ScoreRing";
+import { CountUp } from "@/components/ui";
+import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
+import { MahaFlat } from "@/components/MahaFlat";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { Material } from "@/models/Material";
 import { Flashcard } from "@/models/Flashcard";
@@ -44,30 +45,36 @@ export default async function Dashboard() {
   const streakAtRisk = streak > 0 && !activeToday;
   const lvl = levelFromXp(user.xp);
 
+  const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
+  const firstName = user.name.split(" ")[0];
+
+  // Ringkasan ala "Overview": ikon flat + angka besar + label, tanpa kotak (moodboard redesign 2026-12-18)
   const stats = [
-    { label: "Total Materi", value: materials.length, unit: "", icon: BookOpen, tone: "primary" as const, href: "/mata-kuliah" },
-    { label: "Streak", value: streak, unit: "hari", icon: Flame, tone: "sun" as const, href: "/streak", flicker: streak > 0 && activeToday },
-    { label: "Kartu Jatuh Tempo", value: dueCards, unit: "", icon: Layers, tone: "success" as const, href: "/flashcard" },
-    { label: "Peringkat", value: rank ?? null, prefix: "#", unit: rank ? `top ${topPct}%` : "", icon: Trophy, tone: "info" as const, href: "/leaderboard?p=semua" },
+    { label: "Streak", value: streak, unit: "hari", icon: "flame" as const, href: "/streak" },
+    { label: "Materi", value: materials.length, unit: "", icon: "book" as const, href: "/mata-kuliah" },
+    { label: "Kartu jatuh tempo", value: dueCards, unit: "", icon: "cards" as const, href: "/flashcard" },
+    { label: rank ? `Peringkat · top ${topPct}%` : "Peringkat", value: rank ?? null, prefix: "#", unit: "", icon: "trophy" as const, href: "/leaderboard?p=semua" },
   ];
 
   const cards = materials.map(toMaterialCard);
 
   return (
     <>
-      <div className="fade-up mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-bold leading-tight sm:text-[34px]">
-            {greeting()}, {user.name.split(" ")[0]}!
+      {/* Pita sambutan: jingga solid + Maha v7 muncul dari tepi bawah (seperti header berwarna di moodboard) */}
+      <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[250px]">
+        <div className="relative z-10 max-w-[34rem] px-5 pb-6 pt-6 pr-[8.5rem] sm:px-8 sm:pb-8 sm:pt-8 sm:pr-8">
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-white/90">{today}</p>
+          <h1 className="mt-1.5 text-[26px] font-bold leading-tight text-white sm:text-[34px]">
+            {greeting()}, {firstName}!
           </h1>
-          <p className="mt-1 text-sm text-muted">Siap belajar hari ini?</p>
+          <p className="mt-1 text-[15px] text-white">Siap belajar hari ini?</p>
           {((nextExam && nextExam.days <= 30) || streakAtRisk) && (
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {/* Streak belum aman hari ini: arahkan ke cara tercepat menjaganya (kartu jatuh tempo) */}
               {streakAtRisk && (
                 <Link
                   href={dueCards > 0 ? "/flashcard" : "/streak"}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] font-bold text-primary transition hover:brightness-95 pointer-coarse:h-11"
+                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-[13px] font-bold text-white hover:bg-white/25 pointer-coarse:min-h-11"
                 >
                   <Flame className="size-4 shrink-0" /> Jaga streak {streak} hari{dueCards > 0 ? ` · ulas ${dueCards} kartu` : " · belajar sebentar"}
                 </Link>
@@ -75,107 +82,127 @@ export default async function Dashboard() {
               {nextExam && nextExam.days <= 30 && (
                 <Link
                   href={`/mata-kuliah/${nextExam.id}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sun-soft px-3.5 text-[13px] font-bold text-sun transition hover:brightness-95 pointer-coarse:h-11"
+                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-[13px] font-bold text-white hover:bg-white/25 pointer-coarse:min-h-11"
                 >
-                  <CalendarClock className="size-4" /> {nextExam.label} {nextExam.name} · {countdown(nextExam.days)}
+                  <CalendarClock className="size-4 shrink-0" /> {nextExam.label} {nextExam.name} · {countdown(nextExam.days)}
                 </Link>
               )}
             </div>
           )}
+          <NewMaterialButton className="hero-cta mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-primary">
+            <Plus className="size-5" strokeWidth={2.5} /> Materi Baru
+          </NewMaterialButton>
         </div>
-        <NewMaterialButton
-          className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6"
-        >
-          <Plus className="size-5" /> Materi Baru
-        </NewMaterialButton>
-      </div>
+        {/* lingkaran lembut di belakang Maha supaya badan oranyenya terbaca di atas pita oranye */}
+        <span aria-hidden className="absolute -bottom-10 right-[-1.5rem] size-[190px] rounded-full bg-white/12 sm:right-4 sm:size-[260px] lg:right-10" />
+        <MahaFlat className="maha-rise pointer-events-none absolute -bottom-4 right-1 w-[138px] sm:right-10 sm:w-[200px] lg:right-16" />
+      </section>
 
-      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {stats.map((s, i) => (
-          <Link
-            key={s.label}
-            href={s.href}
-            className="lift-quiet group flex flex-col gap-3 rounded-3xl border-2 border-line bg-card p-4 sm:flex-row sm:items-center sm:gap-3.5 sm:p-5"
-          >
-            <IconChip tone={s.tone}>
-              <s.icon className={s.flicker ? "flicker size-5" : "size-5"} />
-            </IconChip>
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{s.label}</p>
-              <p className="tabular truncate text-2xl font-bold">
-                {s.value === null ? (
-                  "—"
-                ) : (
-                  <>
-                    {s.prefix}
-                    <CountUp value={s.value} delay={i * 40 + 60} />
-                  </>
-                )}
-                {s.unit && <span className="ml-1.5 text-sm font-normal text-muted">{s.unit}</span>}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-      {/* Level */}
-      <div className="fade-up rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <IconChip tone="primary">
-              <Zap className="size-5" />
-            </IconChip>
-            <div className="min-w-0">
-              <p className="text-lg font-bold">Level {lvl.level}</p>
-              <p className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                {lvl.needed - lvl.current} XP lagi ke Level {lvl.level + 1}
-              </p>
-            </div>
+      <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        {/* Hari ini: target harian, level, pelindung streak (meteran progres, bukan daftar tugas) */}
+        <section className="fade-up" style={{ animationDelay: "80ms" }} aria-labelledby="hari-ini">
+          <h2 id="hari-ini" className="mb-3 font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted">
+            Hari ini
+          </h2>
+          <div className="divide-y-2 divide-line rounded-3xl border-2 border-line bg-card">
+            <Meter
+              icon="target"
+              title="Target harian"
+              value={`${todayXp} / ${goal} XP`}
+              hint={reached ? "Tercapai, mantap!" : todayXp > 0 ? `${goal - todayXp} XP lagi` : "Belum mulai hari ini"}
+              pct={goalPct}
+              tone={reached ? "green" : "amber"}
+              action={<Link href="/onboarding?edit=1" className="text-[12.5px] font-bold text-primary hover:underline">Ubah</Link>}
+            />
+            <Meter
+              icon="bolt"
+              title={`Level ${lvl.level}`}
+              value={`${lvl.current} / ${lvl.needed} XP`}
+              hint={`${lvl.needed - lvl.current} XP lagi ke Level ${lvl.level + 1}`}
+              pct={Math.round(lvl.progress * 100)}
+              tone="orange"
+            />
+            <Link href="/streak" className="group flex items-center gap-4 rounded-b-[22px] px-4 py-4 transition-colors hover:bg-raised/60 active:bg-raised sm:px-5">
+              <FlatIcon name="shield" className="size-10" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">Pelindung streak</p>
+                <p className="text-[13px] text-muted">Menjaga streak saat kamu absen sehari</p>
+              </div>
+              <span className="flex gap-1" aria-label={`${freezes} dari ${MAX_FREEZES} pelindung`}>
+                {Array.from({ length: MAX_FREEZES }, (_, i) => (
+                  <FlatIcon key={i} name={i < freezes ? "shield" : "shield-empty"} className="size-7" />
+                ))}
+              </span>
+            </Link>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="tabular text-[13px] font-semibold text-muted">
-              <span className="text-ink">
-                <CountUp value={lvl.current} delay={180} />
-              </span>{" "}
-              / {lvl.needed} XP
-            </p>
+        </section>
+
+        <section className="fade-up" style={{ animationDelay: "120ms" }} aria-labelledby="ringkasan">
+          <h2 id="ringkasan" className="mb-3 font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted">
+            Ringkasan
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            {stats.map((s, i) => (
+              <Link key={s.href} href={s.href} className="press flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-raised/70 sm:p-4">
+                <FlatIcon name={s.icon} className="size-10 sm:size-11" />
+                <div className="min-w-0">
+                  <p className="tabular truncate text-[22px] font-bold leading-tight sm:text-2xl">
+                    {s.value === null ? (
+                      "—"
+                    ) : (
+                      <>
+                        {s.prefix}
+                        <CountUp value={s.value} delay={i * 40 + 60} />
+                      </>
+                    )}
+                    {s.unit && <span className="ml-1 text-[15px] font-semibold">{s.unit}</span>}
+                  </p>
+                  <p className="truncate text-[13px] text-muted">{s.label}</p>
+                </div>
+              </Link>
+            ))}
           </div>
-        </div>
-        <div className="mt-5 h-3 overflow-hidden rounded-full bg-raised">
-          <div className="level-progress bar-grow h-full rounded-full" style={{ width: `${Math.max(lvl.progress * 100, 2)}%` }} />
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-          <span className="flex items-center gap-1.5 text-muted">
-            <Flame className="size-4 text-primary" /> <b className="text-ink">{streak}</b> hari
-          </span>
-          <Link href="/streak" className="flex items-center gap-1.5 text-muted hover:text-ink">
-            <Shield className="size-4 text-info" /> <b className="text-ink">{freezes}</b> pelindung streak
-          </Link>
-        </div>
+        </section>
       </div>
 
-      {/* Target harian (seperti "daily goal"): XP hari ini terhadap target dari waktu belajar yang dipilih saat Kenalan */}
-      <div className="fade-up flex items-center gap-4 rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "170ms" }}>
-        <ScoreRing score={goalPct} size={76} color={reached ? "var(--success)" : "var(--sun)"} label={`${goalPct}%`} />
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold">Target Harian</p>
-          <p className="tabular text-[13px] text-muted">
-            <b className="text-ink">{todayXp}</b> / {goal} XP
-            {" · "}
-            {reached ? <span className="font-semibold text-success">tercapai!</span> : todayXp > 0 ? `${goal - todayXp} XP lagi` : "belum mulai"}
-          </p>
-          <Link href="/onboarding?edit=1" className="mt-1 inline-block text-[12.5px] font-semibold text-primary hover:underline pointer-coarse:py-2">
-            Ubah target
-          </Link>
-        </div>
-      </div>
-      </div>
-
-      <h2 className="fade-up mb-4 mt-9 text-xl font-bold" style={{ animationDelay: "180ms" }}>
+      <h2 className="fade-up mb-4 mt-10 text-xl font-bold" style={{ animationDelay: "160ms" }}>
         Materi Kamu
       </h2>
       <MaterialGrid items={cards} />
     </>
+  );
+}
+
+const BAR = { amber: "var(--flat-amber)", green: "var(--flat-green)", orange: "var(--flat-orange)" } as const;
+
+/** Satu baris meteran: ikon flat, judul + angka, bilah progres tebal ala "quest" (moodboard). */
+function Meter({ icon, title, value, hint, pct, tone, action }: { icon: FlatIconName; title: string; value: string; hint: string; pct: number; tone: keyof typeof BAR; action?: React.ReactNode }) {
+  const width = Math.min(100, Math.max(0, pct));
+  return (
+    <div className="flex items-center gap-4 px-4 py-4 sm:px-5">
+      <FlatIcon name={icon} className="size-10" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="truncate font-bold">{title}</p>
+          <p className="tabular shrink-0 text-[13px] font-semibold text-muted">{value}</p>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={title}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={width}
+          className="mt-2 h-4 overflow-hidden rounded-full bg-raised"
+        >
+          {width > 0 && (
+            <div className="meter-fill bar-grow relative h-full rounded-full" style={{ width: `${Math.max(width, 6)}%`, background: BAR[tone] }} />
+          )}
+        </div>
+        <div className="mt-1.5 flex items-center justify-between gap-3">
+          <p className="truncate text-[12.5px] text-muted">{hint}</p>
+          {action}
+        </div>
+      </div>
+    </div>
   );
 }
