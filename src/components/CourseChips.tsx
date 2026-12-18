@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { popupField } from "./ui";
@@ -8,7 +8,7 @@ import { popupField } from "./ui";
 /**
  * Pilih mata kuliah lewat chip yang bisa diketuk (pola "mood chips" moodboard redesign 2026-12-18) — bukan
  * dropdown. Chip terpilih = pil jingga penuh; "+ Mata kuliah baru" bergaris putus mengubah baris menjadi kolom
- * nama. `courses === null` = daftar belum dimuat (tidak menampilkan apa-apa dulu supaya tidak berkedip).
+ * nama. Membatalkan nama baru mengembalikan pilihan sebelumnya. `courses === null` = daftar belum dimuat.
  */
 export function CourseChips({
   courses,
@@ -22,6 +22,7 @@ export function CourseChips({
   ariaLabel?: string;
 }) {
   const [adding, setAdding] = useState(false);
+  const prev = useRef("");
   if (!courses) return null;
   const trimmed = value.trim();
   const inList = courses.some((c) => c.toLowerCase() === trimmed.toLowerCase());
@@ -60,6 +61,7 @@ export function CourseChips({
           <button
             type="button"
             onClick={() => {
+              prev.current = trimmed;
               setAdding(true);
               onChange("");
             }}
@@ -87,7 +89,8 @@ export function CourseChips({
               type="button"
               onClick={() => {
                 setAdding(false);
-                onChange("");
+                // Batal mengetik nama baru: pulihkan chip yang tadi terpilih
+                onChange(courses.some((c) => c.toLowerCase() === prev.current.toLowerCase()) ? prev.current : "");
               }}
               aria-label="Batal, pilih dari daftar"
               title="Pilih dari daftar"

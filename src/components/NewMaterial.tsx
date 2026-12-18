@@ -213,7 +213,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
               {progress < 1 ? (
                 <>
                   <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-                    <MahaFlat className="maha-wave w-[76px] translate-y-1" />
+                    <MahaFlat className="w-[76px] translate-y-1" />
                   </span>
                   <p className="mt-4 font-bold">Mengunggah… {Math.round(progress * 100)}%</p>
                   <p className="mt-1 text-xs text-muted">Sebentar ya, file-nya sedang dikirim.</p>
@@ -227,7 +227,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
               ) : (
                 <>
                   <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-                    <MahaFlat className="maha-wave w-[76px] translate-y-1" />
+                    <MahaFlat className="w-[76px] translate-y-1" />
                   </span>
                   <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
                   <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
@@ -249,7 +249,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
                 <MahaFlat
                   pose="wave"
                   crop="closeup"
-                  className="maha-wave pointer-events-none absolute -bottom-2 -right-2 w-[124px] sm:-right-1 sm:w-[156px]"
+                  className="pointer-events-none absolute -bottom-2 -right-2 w-[124px] sm:-right-1 sm:w-[156px]"
                 />
               </div>
               <div className="stagger mt-3 grid grid-cols-3 gap-2.5">
