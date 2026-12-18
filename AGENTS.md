@@ -79,7 +79,7 @@ The twelve rules that matter most:
 | `npm test` | `vitest run` — unit test fungsi murni `src/lib` (parser, SRS, level, dst.; bukan E2E/UI) |
 | `npm run build` / `npm start` | production build/run (`next build` may run alongside `next dev`; Next 16 uses `.next/dev`) |
 
-Other scripts: `scripts/seed-leaderboard-demo.mjs` (demo leaderboard accounts, local DB only, `--remove` to undo), `scripts/update-campus-data.py` (refresh `src/data/campuses.json` from PDDikti), `scripts/eval/` (AI note-quality fixtures).
+Other scripts: `scripts/maha-preview.tsx` (render Maha poses/animation frames to PNG), `scripts/build-logo.tsx` (rewrite every logo file from `src/lib/logo-mark.ts`), `scripts/seed-leaderboard-demo.mjs` (demo leaderboard accounts, local DB only, `--remove` to undo), `scripts/update-campus-data.py` (refresh `src/data/campuses.json` from PDDikti), `scripts/eval/` (AI note-quality fixtures).
 
 **Environment** (`.env.local`; full list with comments in `.env.example` and `README.md`):
 
@@ -445,7 +445,7 @@ To look at a moodboard image: download it with `curl` into the job/OS temp folde
 | --- | --- |
 | Page header with mascot | `PageBand` (`src/components/PageBand.tsx`): solid `bg-primary` band, `pose`, `title`, one-line `description`, `stats` pills (`bg-white/15`), `action` (white `hero-cta` button). White text. |
 | Dashboard hero | `bg-primary` band + `MahaBandCorner` close-up + greeting (see `dashboard/page.tsx`) — only the Dashboard has the greeting and the waving close-up. |
-| Flat icons for numbers/progress | `FlatIcon` (flame, book, cards, trophy, bolt, target, shield, shield-empty, calendar, exam) and `FlatFolder tone` + `toneFor(id)` (stable color per item). Line icons (lucide) stay for actions/navigation. |
+| Flat icons | `FlatIcon` (numbers/progress: flame, book, cards, trophy, bolt, target, shield, shield-empty, calendar, exam; sidebar: grid, user, mindmap, term, chat, quiz, doc, page, timer, help, moon, sun, panel) and `FlatFolder tone` + `toneFor(id)` (stable color per item). `className` must include a `size-*`. Line icons (lucide) stay for buttons/actions inside pages and the admin menu. |
 | Meter row (label + value + thick bar + hint) | `Meter` in `dashboard/page.tsx` (`.meter-fill .bar-grow`, colors `--flat-amber/green/orange`). Copy the pattern. |
 | Section label | `font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted` |
 | Cards | `rounded-3xl border-2 border-line bg-card`; openable = `.lift`; summary = `.lift-quiet` or a divided list `divide-y-2 divide-line` inside one card |
@@ -482,4 +482,8 @@ Done and approved by the owner:
 
 - **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`, built 2026-12-18, approved): orange band with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Every existing behavior was kept (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
 
-Next, one page per request (ask the owner which): Streak, Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing. The logo stays v6 until the owner approves using Maha v7 for it.
+- All page header bands are solid orange (pastel bands rejected), approved.
+- **Sidebar** (built 2026-12-18): white `bg-card` surface with a 2px edge (owner: the paper sidebar "terlalu menyatu sama kontennya"), flat colored icons for every menu row (Dashboard = four orange tiles; a house was rejected), Duolingo-style active row (soft orange + orange border). Still a sidebar: the owner said "tetap pake sidebar, jangan ubah jadi navbar". Details in `.claude/rules/navigasi-sidebar.md`.
+- **Logo v8** = Maha v7 head (owner asked for it), one source `src/lib/logo-mark.ts` + `scripts/build-logo.tsx`.
+
+Next, one page per request (ask the owner which): Streak, Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing.

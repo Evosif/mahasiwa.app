@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   // menimpanya dengan noindex di metadata masing-masing.
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   // Satu SVG yang warnanya ikut tema browser/OS lewat prefers-color-scheme, bukan tombol tema aplikasi.
-  icons: { icon: { url: "/favicon.svg?v=10", type: "image/svg+xml" } },
+  icons: { icon: { url: "/favicon.svg?v=11", type: "image/svg+xml" } },
   // Verifikasi domain untuk halaman Bisnis (meta-tag statis di <head>, bukan disisipkan lewat JS).
   other: { "facebook-domain-verification": "3tr5a89t6avsue25e4rgwpvibzxv4s" },
 };
@@ -74,7 +74,7 @@ try {
 try {
   var scheme = matchMedia("(prefers-color-scheme: dark)");
   function syncFavicon() {
-    var href = scheme.matches ? "/logo-mark-dark.svg?v=10" : "/logo-mark-light.svg?v=10";
+    var href = scheme.matches ? "/logo-mark-dark.svg?v=11" : "/logo-mark-light.svg?v=11";
     var links = document.head.querySelectorAll('link[rel~="icon"]');
     if (!links.length) {
       var link = document.createElement("link");

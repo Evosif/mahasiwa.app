@@ -2,10 +2,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * Ikon flat berwarna penuh (redesign Dashboard 2026-12-18, moodboard): bentuk sederhana dua nada, tanpa garis
- * tepi, warna dari token `--flat-*` (sama di kedua tema). Dipakai sebagai penanda angka & progres, bukan tombol;
- * ikon aksi/navigasi tetap ikon garis.
+ * tepi, warna dari token `--flat-*` (sama di kedua tema). Dipakai sebagai penanda angka & progres dan untuk menu utama
+ * sidebar (ala aplikasi belajar); ikon aksi, sub-menu Materi, dan menu admin tetap ikon garis.
  */
-export type FlatIconName = "flame" | "book" | "cards" | "trophy" | "bolt" | "target" | "shield" | "shield-empty" | "calendar" | "exam";
+export type FlatIconName = "flame" | "book" | "cards" | "trophy" | "bolt" | "target" | "shield" | "shield-empty" | "calendar" | "exam" | "grid" | "user"
+  // menu Materi & baris bawah sidebar
+  | "mindmap" | "term" | "chat" | "quiz" | "doc" | "page" | "timer" | "help" | "moon" | "sun" | "panel";
 
 const PATHS: Record<FlatIconName, React.ReactNode> = {
   flame: (
@@ -79,11 +81,118 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <rect x="16" y="21.6" width="5" height="2.4" rx="1.2" fill="var(--line)" />
     </>
   ),
+  // menu Dashboard: empat petak jingga (warna brand; pemilik: "mending warnanya jingga semua")
+  grid: (
+    <>
+      <rect x="3.5" y="3.5" width="11.6" height="11.6" rx="3.6" fill="var(--flat-orange)" />
+      <rect x="16.9" y="3.5" width="11.6" height="11.6" rx="3.6" fill="var(--flat-orange)" />
+      <rect x="3.5" y="16.9" width="11.6" height="11.6" rx="3.6" fill="var(--flat-orange)" />
+      <rect x="16.9" y="16.9" width="11.6" height="11.6" rx="5.8" fill="var(--flat-orange)" />
+    </>
+  ),
+  // menu Profil: kotak avatar hijau dengan siluet putih
+  user: (
+    <>
+      <rect x="3.5" y="3.5" width="25" height="25" rx="7.5" fill="var(--flat-green)" />
+      <circle cx="16" cy="13.2" r="4.6" fill="#fff" />
+      <path fill="#fff" d="M9.2 24.6c0-3.8 3-6.6 6.8-6.6s6.8 2.8 6.8 6.6c0 .9-.7 1.5-1.5 1.5H10.7c-.8 0-1.5-.6-1.5-1.5Z" />
+    </>
+  ),
+  // Mind Map: simpul tengah jingga, tiga cabang kuning
+  mindmap: (
+    <>
+      <path d="M16 16 7.5 8.5M16 16l8.5-7.5M16 16v10" stroke="var(--flat-orange-deep)" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="6.5" fill="var(--flat-orange)" />
+      <circle cx="7.5" cy="8.5" r="4.3" fill="var(--flat-amber)" />
+      <circle cx="24.5" cy="8.5" r="4.3" fill="var(--flat-amber)" />
+      <circle cx="16" cy="26" r="4.3" fill="var(--flat-amber)" />
+    </>
+  ),
+  // Istilah: ubin merah berhuruf A
+  term: (
+    <>
+      <rect x="3.5" y="3.5" width="25" height="25" rx="7.5" fill="var(--flat-red)" />
+      <path d="M10.6 23 16 9.6 21.4 23M12.6 18.3h6.8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // Chat: gelembung biru dengan tiga titik
+  chat: (
+    <>
+      <path fill="var(--flat-blue)" d="M7 4.5h18a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H15l-6 4.7c-.7.5-1.6 0-1.6-.8v-3.9H7a4 4 0 0 1-4-4v-11a4 4 0 0 1 4-4Z" />
+      <circle cx="10.5" cy="14" r="2.1" fill="#fff" />
+      <circle cx="16" cy="14" r="2.1" fill="#fff" />
+      <circle cx="21.5" cy="14" r="2.1" fill="#fff" />
+    </>
+  ),
+  // Kuis: ubin jingga bertanda tanya
+  quiz: (
+    <>
+      <rect x="3.5" y="3.5" width="25" height="25" rx="7.5" fill="var(--flat-orange)" />
+      <path d="M12.2 12.6a3.9 3.9 0 1 1 5.5 3.5c-1.1.6-1.7 1.4-1.7 2.6v.4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="16" cy="23.3" r="1.9" fill="#fff" />
+    </>
+  ),
+  // Dokumen: lembar putih dengan sudut terlipat
+  doc: (
+    <>
+      <path fill="#fff" stroke="var(--line)" strokeWidth="1.5" d="M9 3.5h10.2l6.8 6.8v15.2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-19a3 3 0 0 1 3-3Z" />
+      <path fill="var(--flat-silver)" d="M19.2 3.5v4.8a2 2 0 0 0 2 2H26Z" />
+      <rect x="10" y="15" width="11" height="2.4" rx="1.2" fill="var(--flat-blue)" />
+      <rect x="10" y="20" width="8" height="2.4" rx="1.2" fill="var(--flat-silver)" />
+    </>
+  ),
+  // bab yang sedang dibaca: lembar biru bergaris putih
+  page: (
+    <>
+      <rect x="6.5" y="3.5" width="19" height="25" rx="4" fill="var(--flat-blue)" />
+      <rect x="10.5" y="9" width="11" height="2.4" rx="1.2" fill="#fff" />
+      <rect x="10.5" y="14" width="11" height="2.4" rx="1.2" fill="#fff" fillOpacity=".8" />
+      <rect x="10.5" y="19" width="7" height="2.4" rx="1.2" fill="#fff" fillOpacity=".8" />
+    </>
+  ),
+  // Timer Fokus: stopwatch biru, jarum merah
+  timer: (
+    <>
+      <rect x="13" y="2.5" width="6" height="4.5" rx="1.8" fill="var(--flat-blue-deep)" />
+      <circle cx="16" cy="18" r="11.5" fill="var(--flat-blue)" />
+      <circle cx="16" cy="18" r="8" fill="#fff" />
+      <path d="M16 18v-5" stroke="var(--flat-red)" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="16" cy="18" r="2" fill="var(--flat-red)" />
+    </>
+  ),
+  // Bantuan: pelampung merah-putih
+  help: (
+    <>
+      <circle cx="16" cy="16" r="9.2" fill="none" stroke="#fff" strokeWidth="7" />
+      <circle cx="16" cy="16" r="9.2" fill="none" stroke="var(--flat-red)" strokeWidth="7" strokeDasharray="7.23 7.23" transform="rotate(-22.5 16 16)" />
+      <circle cx="16" cy="16" r="12.6" fill="none" stroke="var(--flat-red)" strokeWidth="1.6" />
+      <circle cx="16" cy="16" r="5.8" fill="none" stroke="var(--flat-red)" strokeWidth="1.6" />
+    </>
+  ),
+  // Mode Gelap: bulan sabit kuning
+  moon: <path fill="var(--flat-amber)" d="M18.6 4.2a12 12 0 1 0 9.2 15.6A9.6 9.6 0 0 1 18.6 4.2Z" />,
+  // Mode Terang: matahari kuning, sinar jingga
+  sun: (
+    <>
+      <path d="M16 3.5v3.2M16 25.3v3.2M3.5 16h3.2M25.3 16h3.2M7.2 7.2l2.2 2.2M22.6 22.6l2.2 2.2M7.2 24.8l2.2-2.2M22.6 9.4l2.2-2.2" stroke="var(--flat-orange)" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="6.8" fill="var(--flat-amber)" />
+    </>
+  ),
+  // Sematkan sidebar: panel abu; kolom kiri terisi saat disematkan (hilang saat diciutkan)
+  panel: (
+    <>
+      <rect x="3.5" y="5.5" width="25" height="21" rx="5" fill="var(--flat-silver)" />
+      <path fill="var(--flat-silver-deep)" className="collapsed:hidden" d="M8.5 5.5H12v21H8.5a5 5 0 0 1-5-5v-11a5 5 0 0 1 5-5Z" />
+      <rect x="15.5" y="10.5" width="9" height="2.4" rx="1.2" fill="#fff" />
+      <rect x="15.5" y="15.5" width="6" height="2.4" rx="1.2" fill="#fff" fillOpacity=".8" />
+    </>
+  ),
 };
 
+/** `className` wajib memuat ukuran (`size-*`) bila diisi; tanpa className = 32px. */
 export function FlatIcon({ name, className }: { name: FlatIconName; className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8 shrink-0", className)}>
+    <svg viewBox="0 0 32 32" aria-hidden className={cn("shrink-0", className ?? "size-8")}>
       {PATHS[name]}
     </svg>
   );
@@ -101,7 +210,7 @@ export function toneFor(id: string): FlatTone {
 /** Map flat berisi kertas (Mata Kuliah), warnanya mengikuti mata kuliahnya. */
 export function FlatFolder({ tone, className }: { tone: FlatTone; className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8 shrink-0", className)}>
+    <svg viewBox="0 0 32 32" aria-hidden className={cn("shrink-0", className ?? "size-8")}>
       <path fill={`var(--flat-${tone}-deep)`} d="M3.5 8.5a3 3 0 0 1 3-3h6.3a3 3 0 0 1 2.3 1.1L16.6 8.5h9a3 3 0 0 1 3 3V25a3 3 0 0 1-3 3h-19a3 3 0 0 1-3-3Z" />
       <rect x="7" y="9.5" width="18" height="12" rx="1.8" fill="#fff" />
       <rect x="10" y="12.4" width="8" height="2" rx="1" fill="var(--maha-paper-line)" />

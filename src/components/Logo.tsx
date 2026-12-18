@@ -6,11 +6,11 @@ export function LogoMark({ className, variant = "auto" }: { className?: string; 
     <span className={cn("relative inline-block size-8 shrink-0", className)} aria-hidden>
       {variant !== "dark" && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/logo-mark-light.svg?v=10" alt="" className={cn("size-full", variant === "auto" && "dark:hidden")} />
+        <img src="/logo-mark-light.svg?v=11" alt="" className={cn("size-full", variant === "auto" && "dark:hidden")} />
       )}
       {variant !== "light" && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/logo-mark-dark.svg?v=10" alt="" className={cn("size-full", variant === "auto" && "hidden dark:block")} />
+        <img src="/logo-mark-dark.svg?v=11" alt="" className={cn("size-full", variant === "auto" && "hidden dark:block")} />
       )}
     </span>
   );
