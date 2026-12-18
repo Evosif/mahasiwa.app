@@ -14,6 +14,7 @@
  * - `wave`   Dashboard: satu tangan melambai di samping wajah.
  * - `folder` Mata Kuliah: memeluk map berisi kertas dengan dua tangan di depan perut.
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
+ * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
  *
  * Warna dari token `--maha-*` / `--flat-*` (globals.css), sama di kedua tema. `MahaFigure` = isi gambar bersama
  * (dengan penanda `data-rig` untuk rig gerak MahaRig.tsx); `MahaFlat` = versi statis (tidak berkedip).
@@ -105,8 +106,11 @@ const ARM_HUG_R = limb([152, 128], [165, 153], [142, 174], 27, 23);
 // Pose ujian: lengan terangkat tinggi memegang lembar ujian; lengan lain bertolak pinggang (siku menonjol)
 const ARM_RAISE = limb([54, 124], [30, 108], [28, 68], 28, 24);
 const ARM_HIP = limb([150, 124], [186, 140], [156, 164], 27, 22);
+// Pose podium: kedua lengan turun lalu bersandar di tepi atas balok, tapaknya menindih tepi balok
+const ARM_LEAN_L = limb([54, 128], [38, 150], [72, 151], 27, 24);
+const ARM_LEAN_R = limb([150, 128], [167, 150], [134, 152], 27, 24);
 
-export type MahaPose = "wave" | "folder" | "exam";
+export type MahaPose = "wave" | "folder" | "exam" | "podium";
 export type MahaCrop = "full" | "closeup" | "band";
 
 /** full = seluruh badan; closeup = kepala sampai dada (Dashboard); band = kepala sampai perut (pita halaman lain). */
@@ -114,12 +118,14 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   wave: { full: "0 0 200 220", closeup: "0 12 196 158" },
   folder: { full: "0 0 200 220", band: "16 8 174 182" },
   exam: { full: "-30 0 230 220", band: "-28 2 220 188" },
+  podium: { full: "16 0 174 236", band: "20 8 168 202" },
 };
 
 /** Titik putar & sudut awal "tangan" saat adegan masuk rig (`pop`), per pose selain wave. */
 export const ARM_SETUP: Record<Exclude<MahaPose, "wave">, { armPivot: { x: number; y: number }; armFrom: number }> = {
   folder: { armPivot: { x: 104, y: 178 }, armFrom: 8 },
   exam: { armPivot: { x: 54, y: 124 }, armFrom: -72 },
+  podium: { armPivot: { x: 104, y: 150 }, armFrom: 7 },
 };
 
 /**
@@ -140,6 +146,17 @@ function Folder() {
       </g>
       <rect x="56" y="152" width="98" height="48" rx="8" fill="var(--flat-amber)" />
       <rect x="88" y="165" width="34" height="9" rx="4.5" fill="#fff" fillOpacity=".7" />
+    </g>
+  );
+}
+
+/** Balok podium juara 1 (biru flat, angka 1 putih), tegak lurus (tidak ikut miring badan). */
+function PodiumBlock() {
+  return (
+    <g>
+      <rect x="28" y="148" width="152" height="88" rx="12" fill="var(--flat-blue)" />
+      <path d="M40 148h128a12 12 0 0 1 12 12H28a12 12 0 0 1 12-12Z" fill="var(--flat-blue-deep)" />
+      <path d="M97 169 107 161v25" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
     </g>
   );
 }
@@ -190,8 +207,15 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           <Limb shape={ARM_HUG_L} fill="var(--maha-body)" />
         </>
       )}
+      {pose === "podium" && (
+        <>
+          <Limb shape={ARM_LEAN_R} fill="var(--maha-shade)" />
+          <Limb shape={ARM_LEAN_L} fill="var(--maha-body)" />
+        </>
+      )}
     </g>
   );
+  const podium = pose === "podium";
   const belly = <ellipse cx="103" cy="160" rx="30" ry="18" transform="rotate(-3 103 160)" fill="var(--maha-cream)" />;
   return (
     <g data-rig="root" transform={start?.root || undefined}>
@@ -215,7 +239,7 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           </g>
           <path d={BODY_PATH} transform="translate(102 116) skewX(-6) translate(-102 -116)" fill="var(--maha-body)" />
           {/* map menutupi perut; lengan menyapa / lembar ujian menggantung di balik perut saat adegan masuk */}
-          {pose === "folder" ? (
+          {podium ? null : pose === "folder" ? (
             <>
               {belly}
               {arm}
@@ -255,6 +279,16 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           </g>
         </g>
       </g>
+      {/* podium: balok di depan badan, lengan di depan balok. data-rig="body" dipakai lagi (rig mengisi semua
+          elemen bernama sama) supaya lengan ikut miring/squash bersama badan; balok sendiri tidak ikut. */}
+      {podium && (
+        <>
+          <PodiumBlock />
+          <g transform="rotate(-4 102 200)">
+            <g data-rig="body">{arm}</g>
+          </g>
+        </>
+      )}
     </g>
   );
 }

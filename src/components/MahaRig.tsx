@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createMahaRig, HELLO_SETUP, rigStartPose, type RigPart, type RigPose, type RigSetup } from "@/lib/maha-rig";
+import { cn } from "@/lib/utils";
 import { ARM_SETUP, MahaFigure, VIEW, type MahaPose } from "./MahaFlat";
 
 /**
@@ -97,7 +98,14 @@ export function MahaBandCorner() {
 /** Maha berpose di sisi kanan pita halaman (Mata Kuliah, Ujian), naik dari tepi bawah. Pita induknya `relative overflow-hidden`. */
 export function MahaBandSide({ pose }: { pose: Exclude<MahaPose, "wave"> }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute -bottom-3 right-1 w-[124px] sm:right-4 sm:w-[170px] lg:right-8 lg:w-[190px]">
+    <div
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute -bottom-3 right-1 sm:right-4 lg:right-8",
+        // podium lebih tinggi (balok di bawah), jadi sedikit lebih sempit supaya topinya tidak terpotong tepi atas pita
+        pose === "podium" ? "w-[112px] sm:w-[160px] lg:w-[176px]" : "w-[124px] sm:w-[170px] lg:w-[190px]",
+      )}
+    >
       <MahaRig pose={pose} className="w-full" />
     </div>
   );

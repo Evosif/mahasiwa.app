@@ -29,6 +29,7 @@ The app and all user-facing text are **Indonesian**; this file is English so eve
 12. [Feature notes](#12-feature-notes)
 13. [Open items](#13-open-items)
 14. [Definition of done](#14-definition-of-done)
+15. [Redesign playbook — how to continue the redesign](#15-redesign-playbook--how-to-continue-the-redesign)
 
 ---
 
@@ -388,3 +389,97 @@ Before you tell the owner a change is finished:
 - [ ] New public page → `PUBLIC` in `src/proxy.ts`, metadata, `sitemap.ts`.
 - [ ] Nothing from [§7](#7-removed--rejected-do-not-bring-back) re-introduced; no uncommitted secrets; no commit unless asked.
 - [ ] Reply to the owner is short and in Indonesian.
+
+---
+
+## 15. Redesign playbook — how to continue the redesign
+
+Written 2026-12-18 at the owner's request, as a **prompt for the next agent** (possibly a smaller model) so it can keep the redesign at the same quality. Read all of it before touching a page on branch `redesign-jingga`. Details per page live in `.claude/rules/halaman-akun.md`; mascot details in `.claude/rules/maskot-logo.md`.
+
+### 15.1 The owner and how to work with them
+- Indonesian owner who "vibe codes": they **only review and publish**, you do the building. Reply **short, in Indonesian**, no long explanations. They check the UI themselves in the browser; you never screenshot or run E2E (§1).
+- Feedback is blunt and often sweary ("ajg", "wtf", "sampah", "kaku banget"). Don't defend; read their exact words, find what they actually object to, fix that one thing. Example: "terlalu fluid" meant *too much bounce/overshoot*, not "no animation"; "kaya ada lubang di mata" meant the blink lid looked like a hole sliding over the eye.
+- When they say "kembalikan ke versi sebelumnya" (revert), revert exactly and only change what they asked to change. They often like the earlier, **more minimal** version ("lebih bagus yang sebelumnya lebih minimal").
+- They approve in short words ("bagus banget", "good job", "not bad"). After approval, **commit on `redesign-jingga`** (they asked for a commit after each approved step) — never on `main`, never push.
+- They work **page by page** ("sekarang redesign leaderboard"). Do one page per request, finish it fully (code + docs + checks + commit), then report in 3–6 short lines.
+
+### 15.2 Moodboards (open them; they are the reference, not a spec)
+The owner said: "ingat ini moodboard, tidak harus 1:1" — copy the **feel and patterns**, never the exact screens, characters, or brands.
+
+**UI moodboard** (Duolingo-like, minimalist, colorful *flat*, comfortable):
+1. https://i.pinimg.com/1200x/ab/54/c2/ab54c226882c140fad78ff46e2623297.jpg — mood-tracker app: big solid color blocks, a huge flat blob character with white eyes filling the header, chunky rounded type, pill chips.
+2. https://i.pinimg.com/1200x/5c/d9/d1/5cd9d1f17eba515351444b83b9991ee4.jpg — black cat on yellow: one bold flat shape, no outlines, strong silhouette, expressive white eyes.
+3. https://i.pinimg.com/1200x/43/0a/43/430a436068b0e8b5c0fb48b87290f2bc.jpg — Duolingo 2019 redesign sheet: white screens, small colorful flat icons, thick progress, achievements grid.
+4. https://i.pinimg.com/1200x/b1/c6/6a/b1c66add6b282b8f2f6340c7c16b8409.jpg — Duolingo profile: **pastel header band with the avatar**, then "Overview" stats = flat icon + big number + label (no boxes).
+5. https://i.pinimg.com/736x/78/ed/73/78ed732364be0e569e18cf1ca0f47e64.jpg — Duolingo streak: **solid orange header** with a big number and a character, white card, calendar with a continuous streak ribbon.
+6. https://i.pinimg.com/1200x/87/81/a0/8781a0c29d0aad5f86260d749aac9d90.jpg — "Poki" fox character sheet: flat orange character, many poses with the same proportions.
+7. https://i.pinimg.com/1200x/50/9c/4d/509c4d1d310681d80cf823ef3a0ba0ee.jpg — star character sheet: front/side/3-4/back views, separate face parts, a small palette. Shows how a character stays consistent.
+8. https://i.pinimg.com/1200x/5c/ed/4b/5ced4b53eb7e4615a086f816e54ff715.jpg — Duolingo quests (dark): colored header with illustration, **thick rounded progress bars** with an icon at the end, rows divided in one card.
+
+**Mascot moodboard** (cute, minimal, flat):
+- https://i.pinimg.com/1200x/79/96/05/7996056580078e6db5b0a67d8debcca4.jpg — flat bear: the **eyes** we copied (big white eyes almost touching, dark vertical pupils leaning to the middle, small white "bite" highlight) and limbs as tubes with *variation* (curved, tapered), not perfect cylinders.
+- https://i.pinimg.com/736x/48/ed/d1/48edd18b8203eaa42521c167a4229d76.jpg — monkey, https://i.pinimg.com/736x/22/e6/5f/22e65f3c878706f1e396f1ec4de46abf.jpg — croc, https://i.pinimg.com/736x/49/fe/e4/49fee42de7c685cb3c2adae947426744.jpg — green dog: simple silhouettes, two flat tones, no outlines, tiny features.
+- https://i.pinimg.com/736x/5e/0c/97/5e0c974cf289efee50b41db25bc4ff02.jpg — "Tao" sheet: how minimal a face can be and still be cute (but the owner wanted **more white** in the eyes than Tao).
+- https://i.pinimg.com/1200x/e1/e8/42/e1e842ff324c656a05a20d3fdbc67a03.jpg — character pose reference (poses vary the whole body, not only the props).
+
+To look at a moodboard image: download it with `curl` into the job/OS temp folder (never the repo) and open it with the Read tool (it shows images). To see several at once, combine them with `sharp` into one contact sheet.
+
+### 15.3 The feel, in words
+- **Minimal, flat, colorful, calm.** Big rounded shapes, solid fills, two tones max per object, no outlines, no gradients, no glow, no glassmorphism on cards, no sparkles/confetti ("slop").
+- **Brand stays orange** (`--primary`): primary buttons, Maha's body, the Dashboard hero. Other colors appear as *flat illustration fills* (`--flat-*`) and *pastel page bands* (`--band-*`), never as a new accent for buttons/text.
+- **Numbers are hero content**: flat icon + big bold number + small muted label (Duolingo "Overview"). Progress = thick (16px) rounded bars, amber → green when done, never red.
+- **Fewer words.** The owner cut long empty-state texts ("terlalu ramai"): one title, one short line, one or two buttons.
+- **One mascot per screen.** If a page band has Maha, empty states on that page use a flat icon instead.
+
+### 15.4 How to think (process for every page)
+1. Read the current page code and its notes in `.claude/rules/`. List what the page must keep (features, links, a11y, data). **Never drop a feature** in a redesign, and never bring back anything from §7.
+2. Pick the patterns from the moodboard that fit the page's job (header band? overview numbers? divided rows? thick bars?). Write the plan in 3–5 bullets before coding.
+3. Reuse the building blocks below before inventing new ones. New colors = new tokens in `globals.css` (light **and** dark), checked for contrast (ink ≥ 12:1, secondary ≥ 5.5:1 — compute it with a small node script).
+4. Build. Keep identical behavior (URLs, params, forms, API calls).
+5. **Look at it.** You can't screenshot the app, but you *must* render any new SVG/illustration/animation to PNG and look (`scripts/maha-preview.tsx`, or a temporary `.tmp-*.tsx` harness in the repo root run with `npx tsx … < /dev/null`, deleted afterwards). For layouts, a rough sharp mock of the band at phone width (≈ 328px) and desktop (≈ 900px) catches overlaps.
+6. Check: `npm run typecheck`, `npx eslint <files>`, `npm test`, `npm run build`; smoke-test with a temporary account `desain-qaN@t.id` via `curl` against the running dev server (register → `/api/onboarding` → GET the page → grep the HTML), then delete that account with a targeted mongoose script (never wildcard).
+7. Update docs (`.claude/rules/*.md`, `help.ts` if a button label/flow changed, this section's progress list), commit on `redesign-jingga`, reply short in Indonesian.
+
+### 15.5 Building blocks (use these)
+| Need | Use |
+| --- | --- |
+| Page header with mascot | `PageBand` (`src/components/PageBand.tsx`): `tone` blue/green/yellow (`bg-band-*`), `pose`, `title`, one-line `description`, `stats` pills, `action` (orange `btn-3d` button). Text `ink`, description `ink/80`. |
+| Dashboard hero | solid `bg-primary` band + `MahaBandCorner` (see `dashboard/page.tsx`) — only the Dashboard uses the solid orange hero. |
+| Flat icons for numbers/progress | `FlatIcon` (flame, book, cards, trophy, bolt, target, shield, shield-empty, calendar, exam) and `FlatFolder tone` + `toneFor(id)` (stable color per item). Line icons (lucide) stay for actions/navigation. |
+| Meter row (label + value + thick bar + hint) | `Meter` in `dashboard/page.tsx` (`.meter-fill .bar-grow`, colors `--flat-amber/green/orange`). Copy the pattern. |
+| Section label | `font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted` |
+| Cards | `rounded-3xl border-2 border-line bg-card`; openable = `.lift`; summary = `.lift-quiet` or a divided list `divide-y-2 divide-line` inside one card |
+| Empty state | dashed `rounded-3xl border-2 border-dashed border-line`, flat icon `size-14`, one title, one line, action |
+| Buttons | primary `btn-3d bg-primary text-on-primary font-bold rounded-2xl`; on the orange hero `hero-cta bg-white text-primary-ink` |
+
+### 15.6 Maha v7 — how to draw (read before touching the mascot)
+Code: `src/components/MahaFlat.tsx` (`MahaFigure` = the drawing, `MahaFlat` = static SVG). Coordinates are a 200×220 box.
+- **Never change** the body, face, cap, or colors without the owner asking. Approved: rounded-square body `softRect(38,49,128,134,[48,54,42,46])` with `skewX(-6)`, whole figure `rotate(-4 102 200)`, tilted oval bear ears (cream inside, back ear in `--maha-shade`), cream belly, short tapered bean legs, small navy graduation cap with amber tassel. Face: two big white eyes almost touching (`EYES`, rx 17 ry 18.5), dark vertical oval pupils leaning to the middle, white "bite" highlight top-left, small line smile `M96 126q6 5.1 12 0`. **No muzzle, nose, blush, teeth, open mouth, paw pads, outlines.** Every rejected version is listed in `maskot-logo.md` — don't repeat them.
+- Limbs = `limb(p0, p1, p2, w0, w2)`: a quadratic curve from shoulder `p0` through `p1` to paw `p2`, thick `w0` at the base tapering to `w2`, round caps. Curved + tapered = the "distort" the owner wanted ("lekukan shapenya terlalu kaku" was about stiff perfect tubes). Keep `w0` ≈ 27–28, `w2` ≈ 22–25, length similar to the existing arms (arms must stay short; long arms were rejected).
+- **Adding a pose** (the body stays, only arms + one held object change):
+  1. Add the pose name to `MahaPose`, its viewBoxes to `VIEW` (`full`, plus `band` = head to belly for page bands), and its entrance to `ARM_SETUP` (`armPivot` + `armFrom` angle).
+  2. Define the arms with `limb()`; put the object in a small function (`Folder`, `ExamSheet`, `PodiumBlock` are examples) using `--flat-*`, `#fff` paper with `--maha-paper-line` lines; give white paper a thin grey backing so it reads on white.
+  3. Drawing order decides what is in front: back arm (shade) → legs → ears → body → [object + arms] → belly → face → cap. An object held in front of the belly goes *after* the belly (folder). For something the body stands *behind* (podium), draw it outside the body group and draw the arms again after it inside another `data-rig="body"` group (the rig fills every element with the same `data-rig` name).
+  4. The pose must change the **body pose** (arm positions), not only the object; it must not be a celebration pose (rejected); the held object must overlap the orange body or have contrast with the band.
+  5. Render: `npx tsx scripts/maha-preview.tsx poses <tmp>/poses.png < /dev/null`, open the PNG, fix, repeat until nothing looks off at 100% (arm joins, paw overlaps, clipped edges, crop cutting the object).
+- Page → pose: Dashboard `wave` (close-up, corner of the orange hero), Mata Kuliah `folder` (blue band), Ujian `exam` (green band), Leaderboard `podium` (yellow band). Next pages need their own pose (ideas: Streak = holding a flame/calendar, Profil = holding an ID card at the chest, Flashcard = holding a card up to read). Old v6 `Mascot.tsx` poses are still used on pages not yet redesigned; replace them page by page.
+
+### 15.7 Maha animation — how the rig works and how to change it
+The owner wanted it "kaya rigging VTuber" (moving parts with springs), **not** CSS keyframes ("kaku"), and later "terlalu fluid" (too bouncy). Current values are approved.
+- Engine `src/lib/maha-rig.ts` (pure, tested in `maha-rig.test.ts`): one damped spring per part (`spring(x, k, z)`: `k` stiffness, `z` damping ratio; overshoot ≈ e^(−πz/√(1−z²)) — keep `z ≥ 0.62` for bodies, ≥ 0.7 for big moves). Stepped at 1/240 s. Parts: `root` (position + scale), `body` (tilt + squash/stretch at the feet), `face` (small parallax), `pupil` (glances), `eyeL/eyeR` (blink), `arm` (pose arm/object rotation around `armPivot`), `earL/earR`, `cap`, `tassel` (follow-through: they chase the body with a lag, small amounts).
+- **Scenes:** `hello` (Dashboard, ~4 s: cap peeks in big → rises to the eyes, glances → double blink → jumps to normal size while the arm swings up and waves twice → idle) and `pop` (page bands, ~1 s: rises from below the band edge with a slight tilt, the arm/object swings from `armFrom` into place, one blink → idle). A scene is a list of cues `[time, () => set spring targets]`. Idle (after `IDLE_AT`): very subtle breathing and head sway, random blinks every 2.8–6 s (20% double), random glances.
+- **Blink = squash, not fade:** the eyeball group scales vertically toward `BLINK_Y` (close 60 ms, hold 50 ms, open 100 ms); when fully closed it is hidden and a curved "∪" ink line (`data-shut`) is shown. Never animate opacity for a blink and never slide a lid shape over the eye (both rejected).
+- Component `src/components/MahaRig.tsx`: renders `MahaFigure` with the scene's start transforms (server-safe first paint = hidden below the edge), then a `requestAnimationFrame` loop writes SVG `transform` attributes onto `[data-rig]` elements. It pauses off-screen / in hidden tabs. `data-motion="reduce"` ("Kurangi animasi") clears all transforms = final pose (CSS rule `[data-motion="reduce"] [data-rig]`). It still plays under `prefers-reduced-motion` on purpose (the owner's laptop has that on and wants to see it).
+- Wrappers: `MahaBandCorner` (Dashboard hero), `MahaBandSide pose` (page bands; podium is a bit narrower).
+- **Changing motion:** edit cue times/targets or spring `k`/`z`, then render frames: `npx tsx scripts/maha-preview.tsx frames <tmp>/f.png <pose> 0.1,0.3,0.5,0.8,1.0,1.02,2.5 < /dev/null` and look at every frame (does the cap clip? does the object leave the band? is the blink closed at the expected time?). Add/adjust tests in `maha-rig.test.ts` (rest pose reached, no NaN after 60 s, blink closed at t). Keep amplitudes small; when unsure, damp more.
+
+### 15.8 Progress (staged redesign on `redesign-jingga`)
+Done and approved by the owner:
+- Stage 1: press feel, native-feel motion, loading skeletons (§9).
+- Dashboard: orange hero + Maha rig, "Hari ini" meters, "Ringkasan" overview, flat format badges, short empty state.
+- Maha v7 (shape, face, rig, calm damping, squash blink) and `/maskot` (review page: all poses, all band entrances with "Putar ulang", sizes).
+- Mata Kuliah (blue band, folder pose, colored flat folders, exam pills, compact detail sections) and Ujian (green band, exam pose, flat exam icon, topic chips).
+
+In progress — **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`): yellow band (`--band-yellow`) with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Keep every existing behavior (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
+
+Next, one page per request (ask the owner which): Streak, Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing. The logo stays v6 until the owner approves using Maha v7 for it.

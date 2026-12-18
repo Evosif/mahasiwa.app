@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 import { MahaBandSide } from "./MahaRig";
 
-const TONE = { blue: "bg-band-blue", green: "bg-band-green" } as const;
+const TONE = { blue: "bg-band-blue", green: "bg-band-green", yellow: "bg-band-yellow" } as const;
 
 /**
  * Kepala halaman berupa pita pastel + Maha berpose di kanan (redesign 2026-12-18, moodboard: kepala berwarna ala
  * aplikasi belajar). Dashboard memakai pita jingga sendiri; halaman lain memakai ini dengan warna & pose masing-masing:
- * Mata Kuliah = biru + `folder`, Ujian = hijau + `exam`. Satu maskot per layar: jangan taruh maskot lain di halaman ini.
+ * Mata Kuliah = biru + `folder`, Ujian = hijau + `exam`, Leaderboard = kuning + `podium`. Satu maskot per layar: jangan taruh maskot lain di halaman ini.
  */
 export function PageBand({
   title,
@@ -19,7 +19,7 @@ export function PageBand({
   title: string;
   description: string;
   tone: keyof typeof TONE;
-  pose: "folder" | "exam";
+  pose: "folder" | "exam" | "podium";
   /** ringkasan singkat (mis. "3 mata kuliah"), tampil sebagai pil kecil */
   stats?: string[];
   action?: React.ReactNode;
