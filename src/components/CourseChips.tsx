@@ -1,18 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { popupField } from "./ui";
 
-/** Chip yang ditampilkan saat daftar belum dibuka (di atas ini, sisanya lewat chip "+ N lainnya"). */
-const VISIBLE = 6;
+/** Jumlah chip per halaman. Lebih dari ini → chip pager ("9–16 ›" / "‹ 1–8"), tanpa gulir. */
+const PAGE = 8;
 
 /**
  * Pilih mata kuliah lewat chip yang bisa diketuk (pola "mood chips" moodboard redesign 2026-12-18) — bukan
  * dropdown. Chip terpilih = pil jingga penuh; "+ Mata kuliah baru" bergaris putus mengubah baris menjadi kolom
- * nama. Bila mata kuliah banyak, hanya beberapa chip yang tampil (+ chip "N lainnya" untuk membuka sisanya di
- * tempat — daftar yang terbuka dibatasi tingginya dan bisa digulir sendiri, jadi modal tidak memanjang).
+ * nama. Bila mata kuliah banyak, chip dibagi per halaman (8 sekaligus; mis. 1–8, lalu chip "9–16 ›" untuk
+ * pindah, dan "‹ 1–8" untuk kembali) — tidak ada gulir di dalam modal. Halaman awal mengikuti chip terpilih.
  * Selama mengetik nama baru, kolom tetap terbuka (tidak berubah jadi chip walau namanya kebetulan sama
  * dengan yang sudah ada — beri tanda halus). Membatalkan nama baru mengembalikan pilihan sebelumnya.
  * `courses === null` = daftar belum dimuat.
@@ -29,35 +29,44 @@ export function CourseChips({
   ariaLabel?: string;
 }) {
   const [adding, setAdding] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  // null = ikuti halaman chip terpilih (awal); angka = pengguna sudah memakai pager
+  const [page, setPage] = useState<number | null>(null);
   const prev = useRef("");
   if (!courses) return null;
   const trimmed = value.trim();
   const existing = courses.find((c) => c.toLowerCase() === trimmed.toLowerCase());
-  // Daftar kosong atau sedang menambah nama baru → kolom teks; selain itu chip.
+  // Daftar kosong atau sedang menambah nama baru → kolom teks; selain itu chip / pager.
   const typing = courses.length === 0 || adding;
-  const many = courses.length > VISIBLE;
-  // Saat diringkas: chip terpilih selalu ikut tampil (menggantikan slot terakhir bila di luar VISIBLE pertama).
-  const selected = courses.find((c) => c.toLowerCase() === trimmed.toLowerCase());
-  let shown = courses;
-  if (many && !expanded) {
-    shown = courses.slice(0, VISIBLE);
-    if (selected && !shown.includes(selected)) shown = [...shown.slice(0, VISIBLE - 1), selected];
-  }
-  // Saat dibuka semua, daftar dibatasi tingginya (gulir sendiri) supaya modal tetap ringkas walau MK puluhan.
-  const scrolls = expanded && courses.length > 12;
+
+  const pages = Math.max(1, Math.ceil(courses.length / PAGE));
+  const selectedIdx = courses.findIndex((c) => c.toLowerCase() === trimmed.toLowerCase());
+  const current = page ?? (selectedIdx >= 0 ? Math.floor(selectedIdx / PAGE) : 0);
+  const safePage = Math.min(current, pages - 1);
+  const start = safePage * PAGE;
+  const shown = courses.slice(start, start + PAGE);
+  const prevStart = Math.max(0, start - PAGE);
+  const nextStart = start + PAGE;
+  const range = (a: number, b: number) => `${a + 1}–${Math.min(b, courses.length)}`;
 
   const chip =
     "press inline-flex h-10 max-w-full items-center rounded-full border-2 px-4 text-sm font-bold transition-colors pointer-coarse:h-11";
+  const pager = cn(chip, "gap-0.5 border-line bg-transparent px-3 text-muted hover:border-primary/50 hover:text-ink");
 
   return (
     <>
       {!typing && (
-        <div
-          role="radiogroup"
-          aria-label={ariaLabel}
-          className={cn("flex flex-wrap gap-2", scrolls && "max-h-[120px] overflow-y-auto overscroll-contain pr-1")}
-        >
+        <div role="radiogroup" aria-label={ariaLabel} className="flex flex-wrap items-center gap-2">
+          {safePage > 0 && (
+            <button
+              type="button"
+              aria-label={`Halaman sebelumnya, mata kuliah ${range(prevStart, prevStart + PAGE)}`}
+              title="Halaman sebelumnya"
+              onClick={() => setPage(safePage - 1)}
+              className={pager}
+            >
+              <ChevronLeft className="size-4" strokeWidth={2.4} /> {range(prevStart, prevStart + PAGE)}
+            </button>
+          )}
           {shown.map((c) => {
             const on = c.toLowerCase() === trimmed.toLowerCase();
             return (
@@ -80,14 +89,15 @@ export function CourseChips({
               </button>
             );
           })}
-          {many && (
+          {nextStart < courses.length && (
             <button
               type="button"
-              onClick={() => setExpanded((v) => !v)}
-              aria-expanded={expanded}
-              className={cn(chip, "border-line bg-transparent text-muted hover:text-ink")}
+              aria-label={`Halaman berikutnya, mata kuliah ${range(nextStart, nextStart + PAGE)}`}
+              title="Halaman berikutnya"
+              onClick={() => setPage(safePage + 1)}
+              className={pager}
             >
-              {expanded ? "Lebih sedikit" : `+ ${courses.length - shown.length} lainnya`}
+              {range(nextStart, nextStart + PAGE)} <ChevronRight className="size-4" strokeWidth={2.4} />
             </button>
           )}
           <button

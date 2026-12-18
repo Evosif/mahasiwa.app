@@ -1017,8 +1017,14 @@ details[open] > .faq-answer {
     --pop-over: 1;
   }
   .rise-in,
-  .modal-in {
+  .modal-in,
+  .step-in-right,
+  .step-in-left {
     animation-name: page-in;
+  }
+  .step-out-left,
+  .step-out-right {
+    animation-name: fade-out;
   }
   .flicker,
   .level-progress::after,
@@ -2036,4 +2042,47 @@ body[data-note-bar] .chapter-chat-trigger {
   .modal-in {
     animation-name: sheet-in;
   }
+}
+/* Perpindahan tahap di dalam popup (Buat Prediksi): keluar ke arah mundur, lalu masuk dari arah tujuan.
+   Fill-mode: masuk pakai backwards (tidak menyisakan transform), keluar pakai forwards sampai elemen diganti. */
+@keyframes step-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+@keyframes step-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+@keyframes step-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+@keyframes step-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.step-in-right {
+  animation: step-in-right 0.26s var(--ease-out) backwards;
+}
+.step-in-left {
+  animation: step-in-left 0.26s var(--ease-out) backwards;
+}
+.step-out-left {
+  animation: step-out-left 0.15s ease-in forwards;
+}
+.step-out-right {
+  animation: step-out-right 0.15s ease-in forwards;
 }
