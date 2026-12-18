@@ -6,13 +6,18 @@ import { RigDemo } from "./RigDemo";
 export const metadata = { title: "Maskot", robots: { index: false } };
 
 const SIZES = [160, 96, 64, 40];
+const POSES = [
+  { pose: "wave", label: "Dashboard · menyapa" },
+  { pose: "folder", label: "Mata Kuliah · map" },
+  { pose: "exam", label: "Ujian · lembar ujian" },
+] as const;
 
 /** Pratinjau maskot Maha v7 seluruh badan (tidak ada di menu; untuk meninjau desain maskot). */
 export default async function MaskotPage() {
   await requireUser();
   return (
     <>
-      <PageHeader title="Maskot Maha" description="Maha seluruh badan di berbagai latar dan ukuran." />
+      <PageHeader title="Maskot Maha" description="Maha seluruh badan: pose tiap halaman, animasi masuk, dan ukuran." />
 
       <div className="stagger grid gap-5 sm:grid-cols-2">
         <section className="flex flex-col items-center rounded-3xl border-2 border-line bg-card px-6 pb-6 pt-8">
@@ -26,7 +31,19 @@ export default async function MaskotPage() {
       </div>
 
       <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "80ms" }}>
-        <h2 className="mb-4 font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Animasi masuk Dashboard</h2>
+        <h2 className="mb-4 font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Pose per halaman</h2>
+        <div className="grid grid-cols-3 gap-4">
+          {POSES.map((p) => (
+            <figure key={p.pose} className="flex flex-col items-center gap-2">
+              <MahaFlat pose={p.pose} className="w-full max-w-[200px]" />
+              <figcaption className="text-center text-sm text-muted">{p.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "100ms" }}>
+        <h2 className="mb-4 font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Animasi masuk</h2>
         <RigDemo />
       </section>
 

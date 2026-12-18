@@ -43,7 +43,19 @@ const ARM_HANG = -147.4;
 const EYE_CX = { eyeL: 84, eyeR: 120 } as const;
 export const BLINK_Y = 109;
 
-const IDLE_AT = 4.2;
+const IDLE_AT = { hello: 4.2, pop: 1.25 } as const;
+
+/**
+ * Adegan & tangan yang digerakkan, per pose:
+ * - `hello` (Dashboard, pose `wave`): adegan panjang di atas; tangan = lengan menyapa yang berputar di bahu.
+ * - `pop` (pita halaman lain, pose `folder` / `exam`): naik dari tepi bawah pita dengan sedikit squash, "tangan"
+ *   (lengan + benda yang dipegang) bergerak ke tempatnya dari sudut `armFrom`, kedip sekali, lalu diam-hidup.
+ */
+export type RigScene = keyof typeof IDLE_AT;
+export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; armFrom: number };
+export const HELLO_SETUP: RigSetup = { scene: "hello", armPivot: SHOULDER, armFrom: ARM_HANG };
+/** Jarak turun awal adegan `pop` (di bawah tepi pita). */
+const POP_HIDDEN = 150;
 
 /** Posisi vertikal tiap tahap untuk skala awal S (mengikuti tinggi topi & mata di koordinat maskot). */
 function stages(S: number) {
@@ -54,16 +66,17 @@ function stages(S: number) {
 
 const rootT = (y: number, s: number) => `translate(0 ${r2(y)}) translate(${ANCHOR_X} ${ANCHOR_Y}) scale(${r2(s)}) translate(${-ANCHOR_X} ${-ANCHOR_Y})`;
 
-/** Pose awal (dirender server): tersembunyi di bawah tepi, skala besar, tangan menggantung, mata terbuka. */
-export function rigStartPose(startScale: number): RigPose {
+/** Pose awal (dirender server): tersembunyi di bawah tepi pita, tangan di posisi awal, mata terbuka. */
+export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP): RigPose {
+  const pop = setup.scene === "pop";
   return {
-    root: rootT(stages(startScale).hidden, startScale),
+    root: pop ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
     body: "",
     face: "",
     pupil: "",
     eyeL: "",
     eyeR: "",
-    arm: `rotate(${ARM_HANG} ${SHOULDER.x} ${SHOULDER.y})`,
+    arm: `rotate(${setup.armFrom} ${setup.armPivot.x} ${setup.armPivot.y})`,
     earL: "",
     earR: "",
     cap: "",
@@ -85,16 +98,26 @@ function blinkAt(dt: number) {
  * Gerak sengaja tidak terlalu "cair" (pemilik: "terlalu fluid"): pegas cukup teredam (sedikit pantulan),
  * follow-through telinga/topi/rumbai kecil, squash & stretch tipis, gerak diam sangat halus.
  */
-export function createMahaRig({ startScale, random = Math.random }: { startScale: number; random?: () => number }) {
-  const st = stages(startScale);
+export function createMahaRig({
+  startScale,
+  random = Math.random,
+  setup = HELLO_SETUP,
+}: {
+  startScale: number;
+  random?: () => number;
+  setup?: RigSetup;
+}) {
+  const pop = setup.scene === "pop";
+  const idleAt = IDLE_AT[setup.scene];
+  const st = pop ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
   const s = {
     rootY: spring(st.hidden, 140, 0.7),
-    scale: spring(startScale, 200, 0.82),
+    scale: spring(pop ? 1 : startScale, 200, 0.82),
     body: spring(0, 160, 0.78),
     sq: spring(0, 360, 0.75),
     lookX: spring(0, 260, 0.9),
     lookY: spring(0, 260, 0.9),
-    arm: spring(ARM_HANG, 130, 0.75),
+    arm: spring(setup.armFrom, 130, 0.75),
     ear: spring(0, 170, 0.62),
     cap: spring(0, 140, 0.62),
     capY: spring(st.hidden, 200, 0.7),
@@ -102,12 +125,20 @@ export function createMahaRig({ startScale, random = Math.random }: { startScale
   };
   const blinks: number[] = [];
   let t = 0;
-  let nextBlink = IDLE_AT + 1.3;
-  let nextGlance = IDLE_AT + 2.8;
+  let nextBlink = idleAt + 1.3;
+  let nextGlance = idleAt + 2.8;
   let glanceBack = Infinity;
 
-  // [waktu, aksi] — urutan adegan masuk
-  const cues: [number, () => void][] = [
+  // [waktu, aksi] — adegan `pop`: naik (badan sedikit miring lalu tegak), tangan ke tempatnya, kedip sekali
+  const popCues: [number, () => void][] = [
+    [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
+    [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
+    [0.5, () => { s.body.to = 0; }],
+    [0.95, () => { blinks.push(0.95); }],
+  ];
+
+  // [waktu, aksi] — urutan adegan masuk Dashboard
+  const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
     [0.5, () => { s.body.to = -4; }],
     [0.8, () => { s.body.to = 3; }],
@@ -125,10 +156,11 @@ export function createMahaRig({ startScale, random = Math.random }: { startScale
     [3.9, () => { s.arm.to = 8; }],
     [4.1, () => { s.arm.to = 0; }],
   ];
+  const cues = pop ? popCues : helloCues;
   let ci = 0;
 
   function idle() {
-    const it = t - IDLE_AT;
+    const it = t - idleAt;
     s.body.to = 0.6 * Math.sin((2 * Math.PI * it) / 6.5);
     if (t >= nextBlink) {
       blinks.push(t);
@@ -167,7 +199,7 @@ export function createMahaRig({ startScale, random = Math.random }: { startScale
       for (let i = 0; i < n; i++) {
         t += h;
         while (ci < cues.length && cues[ci][0] <= t) cues[ci++][1]();
-        if (t >= IDLE_AT) idle();
+        if (t >= idleAt) idle();
         stepOnce(h);
       }
     },
@@ -179,7 +211,7 @@ export function createMahaRig({ startScale, random = Math.random }: { startScale
       const shut = b > 0.9;
       // bola mata memipih ke bawah & sedikit melebar; saat tertutup penuh disembunyikan (diganti garis "∪")
       const eye = (cx: number) => (b === 0 ? "" : `translate(${cx} ${BLINK_Y}) scale(${r2(1 + 0.06 * b)} ${shut ? 0 : r2(1 - 0.85 * b)}) translate(${-cx} ${-BLINK_Y})`);
-      const breathe = t > IDLE_AT ? 0.008 * Math.min(1, (t - IDLE_AT) / 1.5) * Math.sin((2 * Math.PI * (t - IDLE_AT)) / 3.6) : 0;
+      const breathe = t > idleAt ? 0.008 * Math.min(1, (t - idleAt) / 1.5) * Math.sin((2 * Math.PI * (t - idleAt)) / 3.6) : 0;
       const stretch = s.sq.x;
       const sy = 1 + stretch + breathe;
       const sx = 1 - stretch * 0.5 - breathe * 0.4;
@@ -193,7 +225,7 @@ export function createMahaRig({ startScale, random = Math.random }: { startScale
         pupil: `translate(${r2(s.lookX.x)} ${r2(s.lookY.x)})`,
         eyeL: eye(EYE_CX.eyeL),
         eyeR: eye(EYE_CX.eyeR),
-        arm: `rotate(${r2(s.arm.x)} ${SHOULDER.x} ${SHOULDER.y})`,
+        arm: `rotate(${r2(s.arm.x)} ${setup.armPivot.x} ${setup.armPivot.y})`,
         earL: `rotate(${r2(earRel - stretch * 25)} 62 76)`,
         earR: `rotate(${r2(earRel + stretch * 25)} 142 73)`,
         cap: `translate(0 ${r2(capDy)}) rotate(${r2(capRel)} 104 50)`,

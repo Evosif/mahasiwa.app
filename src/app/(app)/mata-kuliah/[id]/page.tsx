@@ -7,7 +7,8 @@ import { SAME_NAME, countdown, daysUntil } from "@/lib/courses";
 import { MATERIAL_CARD_FIELDS, PREDICTION_CARD_FIELDS, toMaterialCard, toPredictionCard } from "@/lib/cards";
 import { ExamDate } from "./ExamDate";
 import { NewMaterialButton } from "@/components/NewMaterial";
-import { FolderIcon } from "@/components/NoteIcons";
+import { FlatFolder, FlatIcon, toneFor } from "@/components/FlatIcon";
+import { NewPredictionButton } from "../../ujian/NewPrediction";
 import { Course } from "@/models/Course";
 import { Material } from "@/models/Material";
 import { ExamPrediction } from "@/models/ExamPrediction";
@@ -16,20 +17,25 @@ import { PredictionTile } from "../../ujian/PredictionList";
 
 export const metadata = { title: "Mata Kuliah" };
 
-function Section({ title, count, empty, children }: { title: string; count: number; empty: string; children: React.ReactNode }) {
+/** Bagian Materi / Ujian: label kecil berhuruf kapital (gaya Dashboard), kartu, atau kotak kosong ringkas + aksi. */
+function Section({ title, count, empty, delay, children }: { title: string; count: number; empty: React.ReactNode; delay: number; children: React.ReactNode }) {
   return (
-    <section className="fade-up mt-9" style={{ animationDelay: "80ms" }}>
-      <h2 className="mb-4 text-lg font-bold">
-        {title} <span className="ml-1 text-sm font-semibold text-muted">{count}</span>
+    <section className="fade-up mt-9" style={{ animationDelay: `${delay}ms` }}>
+      <h2 className="mb-3 font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted">
+        {title} <span className="tabular ml-1">{count}</span>
       </h2>
       {count ? (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
       ) : (
-        <p className="rounded-3xl border-2 border-dashed border-line px-6 py-10 text-center text-sm text-muted">{empty}</p>
+        <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line px-6 py-8 text-center text-sm text-muted sm:flex-row sm:text-left">
+          {empty}
+        </div>
       )}
     </section>
   );
 }
+
+const emptyAction = "press shrink-0 rounded-full bg-primary-soft px-4 py-2 text-[13px] font-bold text-primary transition-colors hover:brightness-95 pointer-coarse:min-h-11 sm:ml-auto";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -68,13 +74,11 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
 
       <div className="fade-up flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="pop-in grid size-16 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
-            <FolderIcon className="size-7" />
-          </span>
+          <FlatFolder tone={toneFor(id)} className="pop-in size-16" />
           <div className="min-w-0">
             <h1 className="truncate text-[26px] font-bold leading-tight sm:text-[30px]">{course.name}</h1>
             <p className="mt-0.5 text-muted">
-              {notes.length} materi · {exams.length} ujian
+              {notes.length} materi · {exams.length} prediksi ujian
             </p>
             <div className="mt-2">
               {/* Ujian yang sudah lewat tidak dihitung mundur lagi ("hari ini"); pil kembali mengajak mengatur tanggal berikutnya */}
@@ -84,18 +88,44 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         </div>
         <NewMaterialButton
           subject={course.name}
-          className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6"
+          className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:brightness-105 sm:px-6"
         >
-          <Plus className="size-5" /> Materi Baru
+          <Plus className="size-5" strokeWidth={2.5} /> Materi Baru
         </NewMaterialButton>
       </div>
 
-      <Section title="Materi" count={notes.length} empty="Belum ada materi di mata kuliah ini.">
+      <Section
+        title="Materi"
+        count={notes.length}
+        delay={80}
+        empty={
+          <>
+            <FlatIcon name="book" className="size-10" />
+            <span>Belum ada materi di mata kuliah ini.</span>
+            <NewMaterialButton subject={course.name} className={emptyAction}>
+              Upload materi
+            </NewMaterialButton>
+          </>
+        }
+      >
         {notes.map((m) => (
           <MaterialTile key={m.id} m={m} />
         ))}
       </Section>
-      <Section title="Ujian" count={exams.length} empty="Belum ada ujian di mata kuliah ini.">
+      <Section
+        title="Prediksi ujian"
+        count={exams.length}
+        delay={120}
+        empty={
+          <>
+            <FlatIcon name="exam" className="size-10" />
+            <span>Punya soal ujian tahun lalu? Jadikan prediksi soal untuk mata kuliah ini.</span>
+            <NewPredictionButton subject={course.name} className={emptyAction}>
+              Buat prediksi
+            </NewPredictionButton>
+          </>
+        }
+      >
         {exams.map((p) => (
           <PredictionTile key={p.id} p={p} />
         ))}

@@ -2,6 +2,10 @@
 paths:
   - "src/components/Mascot.tsx"
   - "src/components/Logo.tsx"
+  - "src/components/MahaFlat.tsx"
+  - "src/components/MahaRig.tsx"
+  - "src/components/PageBand.tsx"
+  - "src/lib/maha-rig.ts"
   - "src/lib/app-icon.tsx"
   - "src/app/apple-icon.tsx"
   - "public/logo*"
@@ -21,14 +25,16 @@ paths:
 - **`Logo` component** (`src/components/Logo.tsx`, 2026-10-02) = `LogoMark` (the head image) + the "mahasiswa.app" text as **HTML text** in Quicksand semibold (`font-display`), **not** `logo-*.svg`: an SVG loaded through `<img>` can't use web fonts, so the text fell back to Arial Bold (owner: "why bold like that, use its own font like pelajarin.ai"). One size for all: head 30px + text 17.5px (tuned by the owner in the landing header). `logo-light/dark.svg` stay for uses outside pages.
 - **Whenever you change the logo,** bump `?v=` in `src/app/layout.tsx` and `src/components/Logo.tsx` (currently `?v=10`).
 
-## Maha v7, flat & cute (2026-12-18, branch `redesign-jingga`, Dashboard only so far)
+## Maha v7, flat & cute (2026-12-18, branch `redesign-jingga`: Dashboard, Mata Kuliah, Ujian)
 - `src/components/MahaFlat.tsx` (server-safe SVG, viewBox 200×220): rounded-square orange body (`--maha-body`) with round bear ears (cream inside), back arm/leg/ear a shade darker (`--maha-shade`), cream belly (`--maha-cream`), short round arms/legs (left arm waves once), small tilted graduation cap with an amber tassel. No outlines, no gradients. Blinks via opacity lids.
 - **Shape has a hand-made "distort"** (2026-12-18, owner: the shapes felt stiff, "lekukan shapenya terlalu kaku"; the reference bear also uses tubes for limbs, but with variation): body = `softRect` with **unequal corner radii, skewX(−6)**; arms/legs = `limb()` = **curved (banana) tubes that taper** from a thick base to a round end; legs are **short beans, slightly splayed**; ears are ovals tilted outward; the whole figure is rotated −4°. The face is **not** skewed. Keep the distortion subtle: a boxier body ("toaster") and long walking legs were tried and dropped. A pose system with a squircle body + open mouth + paw pads was tried and reverted by the owner ("lebih bagus yang sebelumnya, lebih minimal"): poses must keep this minimal face.
 - **Face = minimalist**: eyes copied in spirit from the owner's flat-bear moodboard: **big white eyes that almost touch** (white is dominant), dark vertical oval pupils leaning toward the middle, a white "bite" highlight at the pupil's top-left (removed once, then restored by the owner: keep it); plus a small line smile. **No muzzle, no nose, no blush.**
 - Rejected along the way, don't repeat: a dome without arms, googly eyes, toothy mouth ("creepy, gak imut"); solid black eyes without white ("sampah"); big white eyes with round pupils + muzzle + blush ("matanya jelek", "hilangin blush"); tiny dot eyes with a cut lid à la "Tao" (owner wanted the white more dominant).
 - **Dashboard pose = close-up** (`<MahaFlat crop="closeup">`, viewBox head-to-chest; owner: "lebih zoom"): tilted −6° (plus the figure's own −4°), rising from the band's bottom-right corner (slides in once, `.maha-peek`), the waving arm is raised higher in the close-up (`ARM_WAVE_CLOSE`) so the paw waves beside the face. A literal zoom cut the mouth on phones and turned the arm into a stub. The "Haloo!" bubble was removed (owner request).
 - **Dashboard entrance = a JS rig, VTuber-style** (2026-12-18; owner rejected the CSS version: "kaku banget, gak ada animasi masuknya", "kedipnya pake motion, jangan fade", "kaya rigging vtuber"). Engine `src/lib/maha-rig.ts` (pure, unit-tested in `maha-rig.test.ts`): one spring per part (`root`, `body`, `face`, `pupil`, `eyeL`/`eyeR`, `arm`, `earL`, `earR`, `cap`, `tassel`) → follow-through (ears & cap lag behind the head, the tassel swings like a pendulum), squash & stretch from the jump speed, face parallax when the head tilts. Springs are well damped on purpose (owner: "terlalu fluid" → little overshoot, small follow-through, very subtle idle); don't loosen them. Component `src/components/MahaRig.tsx` (`MahaBandCorner` = the band-corner wrapper) writes SVG `transform` attributes on `data-rig` groups each frame; the loop pauses when off-screen or the tab is hidden. Scene: big scale (1.85; 1.55 when the SVG is < 230 px wide) → only the graduation cap peeks up while the head tilts left/right → rises until the eyes show, glances left/right → **double blink: each eyeball (white + pupil) squashes flat toward its lower edge, swaps to a closed "∪" ink line while shut (`data-shut`), then reopens** (~210 ms). Rejected: opacity fade, and a body-colored lid sliding over the eye ("kaya ada lubang di mata"). The static `MahaFlat` no longer blinks → jumps to normal size while the arm swings up from hanging behind the belly and waves twice → idle: breathing, gentle head sway, random blinks (sometimes double) and glances. **Rest (no transform) = final pose**, so "Kurangi animasi" just clears the transforms (`[data-motion="reduce"] [data-rig] { transform: none }`). It plays fully under `prefers-reduced-motion` (the owner's laptop) on purpose. `/maskot` has a preview band with a "Putar ulang" button. To check frames without a browser, render `rigStartPose`/`createMahaRig().pose()` into the SVG with sharp (as done when building it).
-- **`/maskot`** (`src/app/(app)/maskot/page.tsx`, login required, not in any menu, `noindex`): owner's review page showing Maha full-body on a card, on the orange band, and at 160/96/64/40 px. It is the one page allowed to show several mascots.
+- **Poses** (2026-12-18, owner: "mascotnya udah ganti ke versi paling terbaru" when redesigning Mata Kuliah & Ujian). Body, face and cap never change; only arms + the held object do. All drawing lives in `MahaFigure` (`MahaFlat.tsx`), shared by the static `MahaFlat` and the rig: `wave` (Dashboard), `folder` (Mata Kuliah: hugs an amber folder with a sheet of paper in front of the belly, both arms curled over it), `exam` (Ujian: one arm raised high holding a graded exam sheet — red score dot, green check rows — the other arm on the hip; the sheet has a thin grey backing so white paper still reads on white). Crops: `full`, `closeup` (wave), `band` (head to belly, for page bands). Held objects use `--flat-*` + `--maha-paper-line`.
+- **Page bands** use `MahaBandSide pose` (rig scene `pop`: rises from below the band edge with a slight tilt, the arm/object swings into place from `ARM_SETUP[pose].armFrom`, one squash blink, then the same calm idle). Same damping and blink as the Dashboard; "Kurangi animasi" = final pose.
+- **`/maskot`** (`src/app/(app)/maskot/page.tsx`, login required, not in any menu, `noindex`): owner's review page showing Maha full-body on a card and on the orange band, the three poses, the three band entrances with one "Putar ulang" button, and 160/96/64/40 px. It is the one page allowed to show several mascots.
 - The owner thinks v7 could become the logo: only after they approve. The logo and `Mascot.tsx` poses are still v6.
 
 ## Mascot across the site (2026-09-28)
@@ -44,12 +50,13 @@ paths:
 | Page / state | Pose |
 | --- | --- |
 | Chat | `wave` |
-| Dashboard / Materi empty | `read` |
-| Ujian empty | `present` (an A+ sheet) |
+| Dashboard | Maha v7 `wave` close-up in the hero band (empty state: flat icon) |
+| Materi empty | `read` |
+| Ujian | Maha v7 `exam` in the page band (empty state: flat icon, no mascot) |
 | Kuis empty | `raise` (hand up) |
 | Soal Ujian of a material, empty | `fight` |
 | Preparing predictions | `write` (see below) |
-| Mata Kuliah empty | `peek` (from behind a folder) |
+| Mata Kuliah | Maha v7 `folder` in the page band (empty state: flat icon, no mascot) |
 | Flashcards | `cards` / `cards-cheer` |
 | Leaderboard empty | `podium` |
 | Quiz results | **no mascot** (see below) |

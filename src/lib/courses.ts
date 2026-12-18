@@ -22,12 +22,12 @@ const oid = (id: UserId) => new Types.ObjectId(String(id));
 
 export type UpcomingExam = { id: string; name: string; label: string; date: string; days: number };
 
-/** Ujian mata kuliah yang belum lewat, terdekat dulu. */
-export async function upcomingExams(userId: UserId): Promise<UpcomingExam[]> {
+/** Ujian mata kuliah yang belum lewat, terdekat dulu (paling banyak `limit`). */
+export async function upcomingExams(userId: UserId, limit = 10): Promise<UpcomingExam[]> {
   const rows = await Course.collection
     .find({ userId: oid(userId), examDate: { $gte: startOfDayWIB() } }, { projection: { name: 1, examDate: 1, examLabel: 1 } })
     .sort({ examDate: 1 })
-    .limit(10)
+    .limit(limit)
     .toArray();
   return rows.map((c) => ({
     id: String(c._id),

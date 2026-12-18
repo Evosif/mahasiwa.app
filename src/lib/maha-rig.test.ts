@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMahaRig, rigStartPose } from "./maha-rig";
+import { createMahaRig, rigStartPose, type RigSetup } from "./maha-rig";
 
 const nums = (s: string) => (s.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
 /** root = translate(0 Y) translate(ax ay) scale(S) translate(-ax -ay) → [Y, S] */
@@ -64,5 +64,21 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(y)).toBeLessThan(1);
     expect(s).toBeCloseTo(1, 2);
     expect(Math.abs(nums(pose.body)[2])).toBeLessThan(3); // goyang kepala halus
+  });
+
+  it("adegan pop (pita halaman lain): naik dari bawah, tangan ke tempatnya, lalu diam di pose akhir", () => {
+    const setup: RigSetup = { scene: "pop", armPivot: { x: 54, y: 124 }, armFrom: -72 };
+    const start = rigStartPose(1.85, setup);
+    expect(rootYS(start.root)[0]).toBeGreaterThan(100);
+    expect(rootYS(start.root)[1]).toBe(1);
+    expect(start.arm).toContain("rotate(-72 54 124)");
+    const rig = createMahaRig({ startScale: 1.85, random: () => 0.5, setup });
+    run(rig, 1.03);
+    expect(rig.pose().shut).toBe(true); // kedip sekali setelah muncul
+    run(rig, 2);
+    const [y, s] = rootYS(rig.pose().root);
+    expect(Math.abs(y)).toBeLessThan(1);
+    expect(s).toBe(1);
+    expect(Math.abs(nums(rig.pose().arm)[0])).toBeLessThan(1);
   });
 });

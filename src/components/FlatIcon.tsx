@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * tepi, warna dari token `--flat-*` (sama di kedua tema). Dipakai sebagai penanda angka & progres, bukan tombol;
  * ikon aksi/navigasi tetap ikon garis.
  */
-export type FlatIconName = "flame" | "book" | "cards" | "trophy" | "bolt" | "target" | "shield" | "shield-empty" | "calendar";
+export type FlatIconName = "flame" | "book" | "cards" | "trophy" | "bolt" | "target" | "shield" | "shield-empty" | "calendar" | "exam";
 
 const PATHS: Record<FlatIconName, React.ReactNode> = {
   flame: (
@@ -69,12 +69,43 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <rect x="9" y="17" width="5" height="5" rx="1.5" fill="var(--flat-red)" />
     </>
   ),
+  // lembar ujian bernilai: kertas putih, nilai bulat merah, baris jawaban bercentang hijau
+  exam: (
+    <>
+      <rect x="5.5" y="3.5" width="21" height="25" rx="3.5" fill="#fff" stroke="var(--line)" strokeWidth="1.5" />
+      <circle cx="20.5" cy="9.5" r="3.8" fill="var(--flat-red)" />
+      <path d="m9.3 15.4 1.7 1.7 3-3.4M9.3 22.4l1.7 1.7 3-3.4" fill="none" stroke="var(--flat-green)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="16" y="14.6" width="6.5" height="2.4" rx="1.2" fill="var(--line)" />
+      <rect x="16" y="21.6" width="5" height="2.4" rx="1.2" fill="var(--line)" />
+    </>
+  ),
 };
 
 export function FlatIcon({ name, className }: { name: FlatIconName; className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8 shrink-0", className)}>
       {PATHS[name]}
+    </svg>
+  );
+}
+
+/** Warna flat untuk benda milik pengguna (mis. map mata kuliah): ditetapkan dari id, jadi warnanya tetap sama. */
+export type FlatTone = "blue" | "green" | "amber" | "red" | "orange";
+const TONES: FlatTone[] = ["blue", "green", "amber", "red", "orange"];
+export function toneFor(id: string): FlatTone {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return TONES[h % TONES.length];
+}
+
+/** Map flat berisi kertas (Mata Kuliah), warnanya mengikuti mata kuliahnya. */
+export function FlatFolder({ tone, className }: { tone: FlatTone; className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8 shrink-0", className)}>
+      <path fill={`var(--flat-${tone}-deep)`} d="M3.5 8.5a3 3 0 0 1 3-3h6.3a3 3 0 0 1 2.3 1.1L16.6 8.5h9a3 3 0 0 1 3 3V25a3 3 0 0 1-3 3h-19a3 3 0 0 1-3-3Z" />
+      <rect x="7" y="9.5" width="18" height="12" rx="1.8" fill="#fff" />
+      <rect x="10" y="12.4" width="8" height="2" rx="1" fill="var(--maha-paper-line)" />
+      <path fill={`var(--flat-${tone})`} d="M3.5 15a3 3 0 0 1 3-3h19.2a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6.5a3 3 0 0 1-3-3Z" />
     </svg>
   );
 }

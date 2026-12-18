@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, FileText, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { Button, ErrorText, Label } from "@/components/ui";
 import { LineInput } from "@/components/LineInput";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal, ModalActions } from "@/components/Modal";
-import { Mascot } from "@/components/Mascot";
-import { FolderIcon } from "@/components/NoteIcons";
+import { FlatFolder, toneFor } from "@/components/FlatIcon";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 
-export type CourseItem = { id: string; name: string; notes: number };
+/** `exam` = hitung mundur ujian terdekat yang belum lewat, mis. "UTS 5 hari lagi". */
+export type CourseItem = { id: string; name: string; notes: number; predictions: number; exam: string | null };
 
 const PAGE = 12;
 const iconBtn = "grid size-9 place-items-center rounded-full text-muted transition-colors pointer-coarse:size-[44px]";
@@ -62,7 +62,7 @@ function CourseDialog({ title, initial = "", onSave, onClose }: { title: string;
   );
 }
 
-/** Tombol "Tambah" di kepala halaman Mata Kuliah. */
+/** Tombol "Tambah Mata Kuliah" di pita kepala halaman. */
 export function NewCourseButton() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,9 +71,9 @@ export function NewCourseButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6"
+        className="btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:brightness-105"
       >
-        <Plus className="size-5" /> Tambah
+        <Plus className="size-5" strokeWidth={2.5} /> Tambah Mata Kuliah
       </button>
       {open && (
         <CourseDialog
@@ -137,10 +137,11 @@ export function CourseList({ items }: { items: CourseItem[] }) {
       </div>
 
       {items.length === 0 ? (
-        <div className="fade-up flex flex-col items-center rounded-3xl border-2 border-dashed border-line px-6 py-14 text-center" style={{ animationDelay: "80ms" }}>
-          <Mascot pose="peek" />
+        // tanpa maskot: Maha sudah ada di pita kepala (satu maskot per layar)
+        <div className="fade-up flex flex-col items-center rounded-3xl border-2 border-dashed border-line px-6 py-12 text-center" style={{ animationDelay: "80ms" }}>
+          <FlatFolder tone="blue" className="size-14" />
           <h2 className="mt-3 text-lg font-bold">Belum ada mata kuliah</h2>
-          <p className="mt-1.5 max-w-md text-sm text-muted">Tambah mata kuliah, lalu pilih saat membuat materi baru supaya materimu tersusun rapi.</p>
+          <p className="mt-1 max-w-sm text-sm text-muted">Pilih mata kuliahnya saat membuat materi supaya tersusun rapi.</p>
         </div>
       ) : shown.length === 0 ? (
         <p className="py-10 text-center text-muted">Tidak ada mata kuliah yang cocok.</p>
@@ -149,9 +150,7 @@ export function CourseList({ items }: { items: CourseItem[] }) {
           {shown.map((c) => (
             <div key={c.id} className="lift group relative flex min-w-0 flex-col rounded-3xl border-2 border-line bg-card p-5">
               <div className="flex items-start justify-between gap-3">
-                <span className="icon-hop grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
-                  <FolderIcon className="size-[22px]" />
-                </span>
+                <FlatFolder tone={toneFor(c.id)} className="icon-hop size-12" />
                 <div className="relative z-10 -mr-1.5 -mt-1.5 flex gap-0.5">
                   <button type="button" onClick={() => setEditing(c)} aria-label={`Ganti nama ${c.name}`} title="Ganti nama" className={cn(iconBtn, "hover:text-ink")}>
                     <Pencil className="size-5" strokeWidth={1.6} />
@@ -169,13 +168,20 @@ export function CourseList({ items }: { items: CourseItem[] }) {
               </div>
               <Link
                 href={`/mata-kuliah/${c.id}`}
-                className="mt-4 truncate text-lg font-bold transition-colors after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary"
+                className="mt-3 line-clamp-2 text-lg font-bold leading-snug transition-colors [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary"
               >
                 {c.name}
               </Link>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
-                <FileText className="size-4" strokeWidth={1.6} /> {c.notes} materi
-              </p>
+              <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-3 text-[13px]">
+                <span className="tabular text-muted">
+                  {c.notes} materi{c.predictions > 0 && ` · ${c.predictions} prediksi`}
+                </span>
+                {c.exam && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-0.5 font-bold text-sun">
+                    <CalendarClock className="size-3.5" /> {c.exam}
+                  </span>
+                )}
+              </div>
             </div>
           ))}
         </div>

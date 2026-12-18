@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isValidObjectId } from "mongoose";
-import { AlertCircle, ArrowLeft, FileText, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowLeft, FileText } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import { parseAnalysis } from "@/lib/exam-analysis";
 import { IconChip, PageHeader } from "@/components/ui";
+import { FlatIcon } from "@/components/FlatIcon";
 import { Markdown } from "@/components/Markdown";
 import { MathText } from "@/components/MathText";
 import { StatusPoller } from "@/components/StatusPoller";
@@ -66,9 +67,7 @@ export default async function PredictionPage({ params }: { params: Promise<{ id:
         <div className="space-y-5">
           <section className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
             <div className="flex items-center gap-3">
-              <IconChip tone="sun" className="size-10">
-                <Sparkles className="size-[18px]" />
-              </IconChip>
+              <FlatIcon name="target" className="size-10" />
               <div className="min-w-0">
                 <h2 className="text-lg font-bold">Pola Soal Ujian</h2>
                 <p className="text-xs text-muted">Hasil analisis AI dari soal lama yang kamu unggah</p>

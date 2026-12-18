@@ -253,12 +253,12 @@ Di halaman materi, klik **Ubah** di kepala daftar Bab. Seret pegangan **⋯** un
     body: `Setiap materi masuk ke satu mata kuliah, sehingga materi dan prediksi soal ujianmu tertata rapi.
 
 ## Mengelola mata kuliah
-- Buka menu [Mata Kuliah](/mata-kuliah) untuk melihat semua mata kuliah beserta jumlah materinya.
-- Klik **Tambah** untuk membuat mata kuliah baru, ikon pensil untuk mengganti nama, dan ikon hapus untuk menghapusnya.
+- Buka menu [Mata Kuliah](/mata-kuliah) untuk melihat semua mata kuliah beserta jumlah materi, prediksi ujian, dan hitung mundur ujiannya.
+- Klik **Tambah Mata Kuliah** untuk membuat mata kuliah baru, ikon pensil untuk mengganti nama, dan ikon hapus untuk menghapusnya.
 - Menghapus mata kuliah **tidak** menghapus materinya, hanya melepas pengelompokannya.
 
 ## Tanggal ujian
-Buka salah satu mata kuliah, lalu pasang tanggal ujiannya (misalnya UTS atau UAS). Hitung mundurnya tampil di halaman mata kuliah, dan muncul di Dashboard saat ujian tinggal 30 hari lagi atau kurang.
+Buka salah satu mata kuliah, lalu pasang tanggal ujiannya (misalnya UTS atau UAS). Hitung mundurnya tampil di kartu dan halaman mata kuliah, dan muncul di Dashboard saat ujian tinggal 30 hari lagi atau kurang.
 
 > Pakai hitung mundur ini untuk membagi materi: satu atau dua bab per hari lebih ringan daripada semua bab di malam terakhir.`,
   },

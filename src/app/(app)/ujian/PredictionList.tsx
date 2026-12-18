@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertCircle, Loader2, Plus, Search, Target, X } from "lucide-react";
-import { Mascot } from "@/components/Mascot";
+import { AlertCircle, Loader2, Plus, Search, X } from "lucide-react";
+import { FlatIcon } from "@/components/FlatIcon";
 import { LineInput } from "@/components/LineInput";
 import { cn, timeAgo } from "@/lib/utils";
 import type { PredictionCard } from "@/lib/cards";
 import { NewPredictionButton } from "./NewPrediction";
 
 const newPredictionClass =
-  "btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6";
+  "btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:brightness-105 sm:px-6";
 
 /** Kolom cari + daftar koleksi prediksi (atau kotak kosong berisi ajakan membuat prediksi pertama). */
 export function PredictionList({ items }: { items: PredictionCard[] }) {
@@ -45,14 +45,13 @@ export function PredictionList({ items }: { items: PredictionCard[] }) {
       </div>
 
       {items.length === 0 ? (
-        <div className="fade-up flex flex-col items-center rounded-3xl border-2 border-dashed border-line px-6 py-14 text-center" style={{ animationDelay: "80ms" }}>
-          <Mascot pose="present" />
+        // tanpa maskot: Maha sudah ada di pita kepala (satu maskot per layar)
+        <div className="fade-up flex flex-col items-center rounded-3xl border-2 border-dashed border-line px-6 py-12 text-center" style={{ animationDelay: "80ms" }}>
+          <FlatIcon name="exam" className="size-14" />
           <h2 className="mt-3 text-lg font-bold">Belum ada prediksi ujian</h2>
-          <p className="mt-1.5 max-w-md text-sm text-muted">
-            Unggah soal ujian lama, lalu AI akan memprediksi soal yang mungkin keluar lengkap dengan kunci jawabannya.
-          </p>
-          <NewPredictionButton className={cn(newPredictionClass, "mt-6")}>
-            <Plus className="size-5" /> Buat Prediksi Pertama
+          <p className="mt-1 max-w-sm text-sm text-muted">Foto atau file soal ujian tahun lalu sudah cukup untuk mulai.</p>
+          <NewPredictionButton className={cn(newPredictionClass, "mt-5")}>
+            <Plus className="size-5" strokeWidth={2.5} /> Buat Prediksi Pertama
           </NewPredictionButton>
         </div>
       ) : shown.length === 0 ? (
@@ -70,37 +69,49 @@ export function PredictionList({ items }: { items: PredictionCard[] }) {
 
 /** Kartu satu koleksi prediksi (dipakai halaman Ujian & mata kuliah). */
 export function PredictionTile({ p }: { p: PredictionCard }) {
+  const ready = p.status === "ready";
   return (
     <Link href={`/ujian/${p.id}`} className="lift group flex min-w-0 flex-col rounded-3xl border-2 border-line bg-card p-5">
       <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            "icon-hop grid size-11 shrink-0 place-items-center rounded-full",
-            p.status === "error" ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary",
-          )}
-        >
-          {p.status === "processing" ? <Loader2 className="size-5 animate-spin" /> : p.status === "error" ? <AlertCircle className="size-5" /> : <Target className="size-5" />}
-        </span>
+        {p.status === "processing" ? (
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
+            <Loader2 className="size-5 animate-spin" />
+          </span>
+        ) : p.status === "error" ? (
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-danger-soft text-danger">
+            <AlertCircle className="size-5" />
+          </span>
+        ) : (
+          <FlatIcon name="exam" className="icon-hop size-11" />
+        )}
         <div className="min-w-0 leading-tight">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Prediksi</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Prediksi</p>
           <p className="truncate text-xs font-medium text-muted">{p.subject || "Tanpa mata kuliah"}</p>
         </div>
       </div>
       <h3 className="mt-4 line-clamp-2 text-lg font-bold leading-snug [overflow-wrap:anywhere] group-hover:text-primary">{p.title}</h3>
-      <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-muted">
-        {p.status === "processing"
-          ? "AI sedang menganalisis pola soal…"
-          : p.status === "error"
-            ? "Gagal diproses. Buka untuk mencoba lagi."
-            : p.topics.length
-              ? "Topik: " + p.topics.join(", ")
+      {ready && p.topics.length > 0 ? (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {p.topics.slice(0, 3).map((t) => (
+            <span key={t} className="max-w-full truncate rounded-full bg-raised px-2.5 py-0.5 text-[11.5px] font-semibold text-muted">
+              {t}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">
+          {p.status === "processing"
+            ? "AI sedang menganalisis pola soal…"
+            : p.status === "error"
+              ? "Gagal diproses. Buka untuk mencoba lagi."
               : "Prediksi soal dan kunci jawaban siap dipelajari."}
-      </p>
-      <div className="mt-4 flex items-center justify-between text-xs text-muted">
+        </p>
+      )}
+      <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-xs text-muted">
         <span>{timeAgo(p.createdAt)}</span>
-        <span>
-          {p.status === "ready" ? `${p.questions} soal` : ""}
-          {p.status === "ready" && p.files > 0 ? " · " : ""}
+        <span className="tabular">
+          {ready ? `${p.questions} soal` : ""}
+          {ready && p.files > 0 ? " · " : ""}
           {p.files > 0 ? `${p.files} file` : ""}
         </span>
       </div>

@@ -26,8 +26,9 @@ const fieldLabel = "mb-2 block text-[11px] font-semibold uppercase tracking-[0.0
 const field = "h-12 rounded-2xl border-2 border-line bg-paper/60 px-4 text-sm";
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
 
-/** Tombol yang membuka popup "Buat Prediksi": unggah soal ujian lama lalu AI memprediksi soal berikutnya. */
-export function NewPredictionButton({ className, children }: { className?: string; children: React.ReactNode }) {
+/** Tombol yang membuka popup "Buat Prediksi": unggah soal ujian lama lalu AI memprediksi soal berikutnya.
+ * `subject` = mata kuliah yang langsung terpilih (dari halaman mata kuliah). */
+export function NewPredictionButton({ className, subject, children }: { className?: string; subject?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -35,16 +36,16 @@ export function NewPredictionButton({ className, children }: { className?: strin
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {children}
       </button>
-      {open && <PredictionForm onClose={() => setOpen(false)} />}
+      {open && <PredictionForm subject={subject} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function PredictionForm({ onClose }: { onClose: () => void }) {
+function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: () => void }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
-  const [course, setCourse] = useState("");
+  const [course, setCourse] = useState(subject);
   const [courses, setCourses] = useState<string[]>([]);
   const [examType, setExamType] = useState("latihan");
   const [files, setFiles] = useState<File[]>([]);

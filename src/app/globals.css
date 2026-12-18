@@ -33,6 +33,9 @@
   --success-soft: #e8f7ee;
   --info: #2563eb;
   --info-soft: #e8f1fe;
+  /* pita kepala halaman (pastel, sedikit lebih pekat dari *-soft; teks ink 13:1, ink/80 ≥ 6:1) */
+  --band-blue: #d9eaff;
+  --band-green: #d5f2e0;
   --danger: #c9272e;
   --danger-soft: #fdecec;
   --danger-solid: #dc2626; /* tombol Hapus (teks putih 4,8:1), sama di kedua tema */
@@ -72,6 +75,7 @@
   --maha-ink: #3a2418;
   --maha-cap: #1f2336;
   --maha-cap-band: #2b3047;
+  --maha-paper-line: #d5dae3; /* garis tulisan di kertas yang dipegang Maha (kertas selalu putih) */
 }
 
 /* ---------- Tema gelap ---------- */
@@ -96,6 +100,8 @@
   --success-soft: #192d27;
   --info: #89b6ed;
   --info-soft: #1a293d;
+  --band-blue: #1c2b42;
+  --band-green: #17302a;
   --danger: #f28f95;
   --danger-soft: #341f25;
   --code-bg: #13161e;
@@ -130,6 +136,8 @@
   --color-success-soft: var(--success-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-band-blue: var(--band-blue);
+  --color-band-green: var(--band-green);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-solid: var(--danger-solid);
