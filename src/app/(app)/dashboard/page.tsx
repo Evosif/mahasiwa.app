@@ -96,7 +96,7 @@ export default async function Dashboard() {
         {/* Maha close-up: kepala sampai dada, miring, muncul dari pojok kanan bawah pita sambil melambai */}
         <div aria-hidden className="pointer-events-none absolute -bottom-2.5 -right-4 w-[185px] sm:-bottom-3 sm:-right-1 sm:w-[250px] lg:right-1 lg:w-[320px]">
           <div className="maha-peek origin-bottom-right -rotate-6">
-            <MahaFlat crop="closeup" className="w-full" />
+            <MahaFlat crop="closeup" className="w-full overflow-visible" />
           </div>
         </div>
       </section>

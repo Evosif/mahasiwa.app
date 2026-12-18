@@ -4,7 +4,7 @@
  * belakang lebih gelap. Tanpa garis tepi, tanpa gradasi.
  *
  * Wajah minimalis: mata ala moodboard beruang flat (bola putih dominan, pupil lonjong condong ke tengah,
- * tanpa kilau putih) + mulut senyum garis kecil. TIDAK ada moncong, hidung, atau pipi merona.
+ * kilau "gigitan" putih di pupil) + mulut senyum garis kecil. TIDAK ada moncong, hidung, atau pipi merona.
  *
  * Riwayat penolakan (jangan diulang): kubah tanpa tangan + mata melotot + mulut bergigi ("creepy, gak imut");
  * mata hitam penuh tanpa putih ("sampah"); mata putih besar + pupil bulat + moncong + pipi merona ("matanya jelek", "hilangin blush"); mata titik dengan
@@ -15,7 +15,7 @@
  */
 
 /** Mata (moodboard beruang flat): bola putih besar yang hampir bersentuhan, pupil lonjong tegak condong ke tengah
- * (ke arah hidung), tanpa kilau putih (dihapus atas permintaan pemilik). */
+ * (ke arah hidung), dan kilau berupa "gigitan" putih di sudut kiri atas pupil. */
 const EYES = [
   { cx: 84, px: 89 },
   { cx: 120, px: 115 },
@@ -41,8 +41,14 @@ function limb(p0: Pt, p1: Pt, p2: Pt, w0: number, w2: number) {
     right.push([x + (dy / len) * w, y - (dx / len) * w]);
   }
   const d = `M${[...left, ...right.reverse()].map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+  // kotak pembatas (outline + kedua ujung bulat) untuk menaruh titik putar animasi tepat di pangkal (bahu)
+  const xs = [...left, ...right].map((q) => q[0]).concat(p0[0] - w0 / 2, p0[0] + w0 / 2, p2[0] - w2 / 2, p2[0] + w2 / 2);
+  const ys = [...left, ...right].map((q) => q[1]).concat(p0[1] - w0 / 2, p0[1] + w0 / 2, p2[1] - w2 / 2, p2[1] + w2 / 2);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pivot = `${(((p0[0] - minX) / (maxX - minX)) * 100).toFixed(1)}% ${(((p0[1] - minY) / (maxY - minY)) * 100).toFixed(1)}%`;
   return {
     d,
+    pivot,
     start: { cx: p0[0], cy: p0[1], r: w0 / 2 },
     end: { cx: p2[0], cy: p2[1], r: w2 / 2 },
   };
@@ -100,6 +106,7 @@ export function MahaFlat({
   style?: React.CSSProperties;
   title?: string;
 }) {
+  const waveArm = crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE;
   return (
     <svg
       viewBox={VIEW[crop]}
@@ -141,8 +148,9 @@ export function MahaFlat({
           transform="rotate(-3 103 160)"
           fill="var(--maha-cream)"
         />
-        <g className="maha-wave">
-          <Limb shape={crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE} fill="var(--maha-body)" />
+        {/* lambaian: berputar di bahu (transform-box fill-box + titik putar dari kotak pembatas lengan) */}
+        <g className="maha-wave" style={{ transformOrigin: waveArm.pivot }}>
+          <Limb shape={waveArm} fill="var(--maha-body)" />
         </g>
         {/* wajah minimalis */}
         {EYES.map((e) => (
@@ -155,6 +163,7 @@ export function MahaFlat({
               ry="10.5"
               fill="var(--maha-ink)"
             />
+            <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
           </g>
         ))}
         {/* kelopak: menutup mata sekejap (kedip) */}
