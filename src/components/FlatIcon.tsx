@@ -84,14 +84,17 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <rect x="9" y="17" width="5" height="5" rx="1.5" fill="var(--flat-red)" />
     </>
   ),
-  // lembar ujian bernilai: kertas putih, nilai bulat merah, baris jawaban bercentang hijau
+  // lembar ujian bernilai: kertas putih berjudul pita merah, lencana centang bulat di pojok, baris bercentang hijau
   exam: (
     <>
-      <rect x="5.5" y="3.5" width="21" height="25" rx="3.5" fill="#fff" stroke="var(--line)" strokeWidth="1.5" />
-      <circle cx="20.5" cy="9.5" r="3.8" fill="var(--flat-red)" />
-      <path d="m9.3 15.4 1.7 1.7 3-3.4M9.3 22.4l1.7 1.7 3-3.4" fill="none" stroke="var(--flat-green)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="16" y="14.6" width="6.5" height="2.4" rx="1.2" fill="var(--line)" />
-      <rect x="16" y="21.6" width="5" height="2.4" rx="1.2" fill="var(--line)" />
+      <rect x="5.5" y="4" width="21" height="24.5" rx="4.5" fill="#fff" stroke="var(--line)" strokeWidth="1.8" />
+      <path fill="var(--flat-red)" d="M5.5 8.5A4.5 4.5 0 0 1 10 4h12a4.5 4.5 0 0 1 4.5 4.5V11h-21Z" />
+      <circle cx="21" cy="10.5" r="4.6" fill="#fff" />
+      <circle cx="21" cy="10.5" r="3.6" fill="var(--flat-red-deep)" />
+      <path d="m19.5 10.6 1.1 1.1 2-2.2" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m8.8 16.6 1.6 1.6 2.8-3.1M8.8 22.9l1.6 1.6 2.8-3.1" fill="none" stroke="var(--flat-green)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="15.6" y="15.4" width="6.8" height="2.5" rx="1.25" fill="var(--line)" />
+      <rect x="15.6" y="21.7" width="5.2" height="2.5" rx="1.25" fill="var(--line)" />
     </>
   ),
   // dokumen: halaman biru bersudut terlipat + baris teks putih (kotak optik ±20×24, sama dengan ikon kartu lain)

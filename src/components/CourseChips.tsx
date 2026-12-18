@@ -5,10 +5,15 @@ import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { popupField } from "./ui";
 
+/** Chip yang ditampilkan saat daftar belum dibuka (di atas ini, sisanya lewat chip "+ N lainnya"). */
+const VISIBLE = 6;
+
 /**
  * Pilih mata kuliah lewat chip yang bisa diketuk (pola "mood chips" moodboard redesign 2026-12-18) — bukan
  * dropdown. Chip terpilih = pil jingga penuh; "+ Mata kuliah baru" bergaris putus mengubah baris menjadi kolom
- * nama. Selama mengetik nama baru, kolom tetap terbuka (tidak berubah jadi chip walau namanya kebetulan sama
+ * nama. Bila mata kuliah banyak, hanya beberapa chip yang tampil (+ chip "N lainnya" untuk membuka sisanya di
+ * tempat — daftar yang terbuka dibatasi tingginya dan bisa digulir sendiri, jadi modal tidak memanjang).
+ * Selama mengetik nama baru, kolom tetap terbuka (tidak berubah jadi chip walau namanya kebetulan sama
  * dengan yang sudah ada — beri tanda halus). Membatalkan nama baru mengembalikan pilihan sebelumnya.
  * `courses === null` = daftar belum dimuat.
  */
@@ -24,12 +29,23 @@ export function CourseChips({
   ariaLabel?: string;
 }) {
   const [adding, setAdding] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const prev = useRef("");
   if (!courses) return null;
   const trimmed = value.trim();
   const existing = courses.find((c) => c.toLowerCase() === trimmed.toLowerCase());
   // Daftar kosong atau sedang menambah nama baru → kolom teks; selain itu chip.
   const typing = courses.length === 0 || adding;
+  const many = courses.length > VISIBLE;
+  // Saat diringkas: chip terpilih selalu ikut tampil (menggantikan slot terakhir bila di luar VISIBLE pertama).
+  const selected = courses.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+  let shown = courses;
+  if (many && !expanded) {
+    shown = courses.slice(0, VISIBLE);
+    if (selected && !shown.includes(selected)) shown = [...shown.slice(0, VISIBLE - 1), selected];
+  }
+  // Saat dibuka semua, daftar dibatasi tingginya (gulir sendiri) supaya modal tetap ringkas walau MK puluhan.
+  const scrolls = expanded && courses.length > 12;
 
   const chip =
     "press inline-flex h-10 max-w-full items-center rounded-full border-2 px-4 text-sm font-bold transition-colors pointer-coarse:h-11";
@@ -37,8 +53,12 @@ export function CourseChips({
   return (
     <>
       {!typing && (
-        <div role="radiogroup" aria-label={ariaLabel} className="flex flex-wrap gap-2">
-          {courses.map((c) => {
+        <div
+          role="radiogroup"
+          aria-label={ariaLabel}
+          className={cn("flex flex-wrap gap-2", scrolls && "max-h-[120px] overflow-y-auto overscroll-contain pr-1")}
+        >
+          {shown.map((c) => {
             const on = c.toLowerCase() === trimmed.toLowerCase();
             return (
               <button
@@ -60,6 +80,16 @@ export function CourseChips({
               </button>
             );
           })}
+          {many && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              className={cn(chip, "border-line bg-transparent text-muted hover:text-ink")}
+            >
+              {expanded ? "Lebih sedikit" : `+ ${courses.length - shown.length} lainnya`}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
