@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, CircleHelp, Flame, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowLeft, CircleHelp, Flame, Menu, Moon, Sun, Timer, X } from "lucide-react";
 import { ADMIN_NAV, MATERIAL_NAV, NAV, activeHref, adminActiveHref, isAdminPath, materialRoute } from "@/lib/nav";
 import { useCurrentChapter } from "@/lib/current-chapter";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ import { Logo } from "./Logo";
 import { FlatIcon } from "./FlatIcon";
 import { toggleTheme } from "./ThemeToggle";
 import { ChapterFileIcon } from "./NoteIcons";
-import { TimerIcon, openFocusTimer, useFocusTimer } from "./FocusTimer";
+import { TimerIcon, openFocusTimer, toggleFocusTimer, useFocusTimer } from "./FocusTimer";
 import { HOT_STREAK } from "./TopBar";
 
 type Props = { streak: number; streakActive: boolean; admin?: boolean; adminCounts?: Record<string, number> };
@@ -24,8 +24,9 @@ const STUDY_PAGES = ["/materi", "/kuis", "/flashcard"];
  * overwhelming"). Warna hanya untuk keadaan khusus: ikon Streak jadi api berwarna saat streak ≥ HOT_STREAK hari.
  *
  * Desktop (redesign 2026-12-18, referensi pemilik: Quizlet): sidebar berada DI BAWAH bar atas (TopBar.tsx), menyatu
- * dengan latar halaman tanpa garis, hanya berisi menu. Timer, Bantuan, Mode Gelap, dan tombol lebarkan/ciutkan pindah
- * ke bar atas. Diciutkan (☰ di bar atas) = rail ikon 72px. HP/tablet: tombol ☰ mengambang + laci (tidak berubah).
+ * dengan latar halaman tanpa garis. Menu di atas; Timer Fokus, Bantuan, Mode Gelap tetap di bagian bawah seperti dulu
+ * (pemilik: "tetap ada timer dan lain lain seperti sebelumnya dibawahnya"). Lebarkan/ciutkan = ☰ di bar atas;
+ * diciutkan = rail ikon 72px. HP/tablet: tombol ☰ mengambang + laci (tidak berubah).
  */
 function HotFlame({ className }: { className?: string }) {
   return <FlatIcon name="flame" className={className} />;
@@ -34,11 +35,12 @@ function HotFlame({ className }: { className?: string }) {
 // Fokus keyboard ditandai latar, bukan garis oranye (garis terpotong tepi sidebar)
 // Laci HP/tablet
 const item = "flex h-[40px] w-full items-center gap-3 whitespace-nowrap rounded-[16px] px-[12px] text-[14px] transition-colors focus-visible:outline-none pointer-coarse:min-h-[44px]";
-// Sidebar desktop: baris 44px, pusat ikon di x = 36px (sejajar tombol ☰ di bar atas, juga di rail 72px)
-const deskItem = "flex h-[44px] w-full items-center gap-[14px] whitespace-nowrap rounded-2xl px-[14px] text-[15px] transition-colors focus-visible:outline-none";
-// Baris menu: saat ditekan latarnya menyala (baris daftar tidak mengecil seperti tombol)
-const idle = "text-muted hover:bg-raised hover:text-ink focus-visible:bg-raised focus-visible:text-ink active:bg-raised active:text-ink";
-const on = "bg-primary-soft font-medium text-primary";
+// Sidebar desktop: baris 44px, ikon 22px bergaris tebal, pusat ikon di x = 36px (sejajar ☰ di bar atas & di rail 72px)
+const deskItem = "flex h-[44px] w-full items-center gap-[14px] whitespace-nowrap rounded-2xl px-[13px] text-[15px] font-medium transition-colors focus-visible:outline-none";
+// Baris menu: saat ditekan latarnya menyala (baris daftar tidak mengecil seperti tombol). Ikon & teks diam = ink/80
+// (abu "muted" membuat ikon tebal pun terlihat kurus/pudar).
+const idle = "text-ink/80 hover:bg-raised hover:text-ink focus-visible:bg-raised focus-visible:text-ink active:bg-raised active:text-ink";
+const on = "bg-primary-soft font-semibold text-primary";
 // Teks yang disembunyikan saat sidebar diciutkan jadi rail ikon
 const label = "collapsed:hidden";
 
@@ -52,8 +54,8 @@ function NavList({ items, active, onPick, rail, eager }: { items: readonly NavIt
         const hit = active === n.href;
         return (
           <Link key={n.href} href={n.href} prefetch={eager ? true : undefined} onClick={onPick} title={n.label} aria-current={hit ? "page" : undefined} className={cn(rail ? deskItem : item, hit ? on : idle)}>
-            {/* rail (desktop): semua ikon 20px supaya sejajar; laci HP: menu utama 20px, sisanya 18px */}
-            <n.icon className={cn("shrink-0", eager || rail ? "size-5" : "size-[18px]")} strokeWidth={eager ? 1.7 : 1.6} />
+            {/* desktop: semua ikon 22px bergaris tebal; laci HP: menu utama 20px, sisanya 18px */}
+            <n.icon className={cn("shrink-0", rail ? "size-[22px]" : eager ? "size-5" : "size-[18px]")} strokeWidth={rail || eager ? 2.2 : 2} />
             <span className={cn("min-w-0 flex-1 truncate", rail && label)}>{n.label}</span>
             {!!n.badge && (
               <span className={cn("rounded-full bg-danger-soft px-2 py-px text-[11px] font-semibold tabular-nums text-danger", rail && label)} aria-label={`${n.badge} belum ditangani`}>
@@ -156,6 +158,40 @@ export function Sidebar({ streak, streakActive, admin, adminCounts }: Props) {
               )}
             </>
           )}
+        </div>
+        <div className="mx-[26px] h-px shrink-0 bg-line" />
+        <div className="shrink-0 space-y-1 px-3 pb-4 pt-3">
+          {adminArea && (
+            <Link href="/dashboard" title="Kembali ke aplikasi" className={cn(deskItem, idle)}>
+              <ArrowLeft className="size-[22px] shrink-0" strokeWidth={2.2} />
+              <span className={label}>Kembali ke aplikasi</span>
+            </Link>
+          )}
+          {/* Timer fokus selalu di sini (semua halaman), bukan mengambang di atas isi; panelnya muncul di samping */}
+          <button
+            hidden={adminArea}
+            onClick={toggleFocusTimer}
+            title={`Timer fokus · ${timer.time}`}
+            aria-expanded={timer.open}
+            className={cn(deskItem, timer.open ? "bg-raised text-ink" : timer.active ? "text-primary hover:bg-raised" : idle)}
+          >
+            {timer.active ? <TimerIcon t={timer} className="size-[22px] shrink-0" /> : <Timer className="size-[22px] shrink-0" strokeWidth={2.2} />}
+            <span className={cn("min-w-0 flex-1 truncate text-left", label)}>{timer.label}</span>
+            <span className={cn("text-[13px] tabular-nums", timer.active ? "font-semibold" : "text-muted", label)}>{timer.time}</span>
+          </button>
+          {/* Pusat Bantuan = halaman publik /bantuan (bisa juga dibuka tanpa akun) */}
+          <Link href="/bantuan" hidden={adminArea} title="Bantuan" className={cn(deskItem, idle)}>
+            <CircleHelp className="size-[22px] shrink-0" strokeWidth={2.2} />
+            <span className={label}>Bantuan</span>
+          </Link>
+          <button onClick={toggleTheme} title="Ganti tema" className={cn(deskItem, idle)}>
+            <Sun className="hidden size-[22px] shrink-0 dark:block" strokeWidth={2.2} />
+            <Moon className="size-[22px] shrink-0 dark:hidden" strokeWidth={2.2} />
+            <span className={label}>
+              <span className="hidden dark:inline">Mode Terang</span>
+              <span className="dark:hidden">Mode Gelap</span>
+            </span>
+          </button>
         </div>
       </aside>
 

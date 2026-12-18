@@ -14,7 +14,7 @@ import { LOGO_VIEWBOX, logoMarkInner, logoMarkSvg } from "../src/lib/logo-mark";
 const root = new URL("../", import.meta.url);
 const out = (p: string) => new URL(p, root);
 const NOTE =
-  "<!-- Logo v8 = kepala Maha v7 (2026-12-18). Dibuat oleh scripts/build-logo.tsx dari src/lib/logo-mark.ts; jangan disunting langsung. Logo sebelumnya: backup/logo-v6/ … backup/logo-lama/ -->";
+  "<!-- Logo v9 = topi toga Maha (2026-12-18). Dibuat oleh scripts/build-logo.tsx dari src/lib/logo-mark.ts; jangan disunting langsung. Logo sebelumnya: backup/logo-v6/ … backup/logo-lama/ -->";
 
 const mark = (mode: "light" | "dark" | "auto") =>
   logoMarkSvg(mode).replace(">", `>${NOTE}`);

@@ -1,13 +1,14 @@
 /**
- * Ikon menu utama sidebar (2026-12-18): garis satu warna, sudut bulat, bentuknya senada dengan ikon flat di halaman
- * (map bertab, lembar ujian bercentang, piala, api). Bagian bertanda `.nav-tint` diberi isi tipis warna teks saat menu
- * aktif (`[aria-current="page"]`, CSS di globals.css), jadi menu aktif terasa "terisi" tanpa warna baru.
+ * Ikon menu utama sidebar (2026-12-18): garis TEBAL satu warna (2.2; versi garis tipis ditolak: "terlalu kurus, gak
+ * sesuai design kita"), sudut bulat, bentuknya senada dengan ikon flat di halaman (map bertab, lembar ujian bercentang,
+ * piala, api). Menu aktif (`[aria-current="page"]`, CSS di globals.css) = ikon SOLID: bagian `.nav-tint` terisi penuh,
+ * detail `.nav-cut` berganti warna latar baris sehingga tampak "terpotong".
  * Pemilik menolak ikon berwarna di sidebar ("over banget, overwhelming"); warna hanya untuk keadaan khusus
  * (api berwarna saat streak tinggi, lihat Sidebar.tsx).
  */
 type IconProps = { className?: string; strokeWidth?: number };
 
-function Svg({ className, strokeWidth = 1.8, children }: IconProps & { children: React.ReactNode }) {
+function Svg({ className, strokeWidth = 2.2, children }: IconProps & { children: React.ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       {children}
@@ -32,7 +33,7 @@ export function NavCourse(props: IconProps) {
   return (
     <Svg {...props}>
       <path className="nav-tint" d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.3a2 2 0 0 1 1.5.7L12.2 7.3H18a2.5 2.5 0 0 1 2.5 2.5v7.7A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5Z" />
-      <path d="M3.5 10.8h17" />
+      <path className="nav-cut" d="M3.5 10.8h17" />
     </Svg>
   );
 }
@@ -42,7 +43,7 @@ export function NavExam(props: IconProps) {
   return (
     <Svg {...props}>
       <rect className="nav-tint" x="5" y="3" width="14" height="18" rx="3" />
-      <path d="m8.6 10 1.6 1.6 3.2-3.4M8.8 16h6.4" />
+      <path className="nav-cut" d="m8.6 10 1.6 1.6 3.2-3.4M8.8 16h6.4" />
     </Svg>
   );
 }

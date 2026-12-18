@@ -365,10 +365,10 @@ Dari sana kamu bisa melompat ke istilah terkait atau langsung ke bab yang membah
     body: `Timer Fokus membagi waktu belajar jadi sesi **fokus** dan **istirahat** bergantian (teknik Pomodoro).
 
 ## Cara memakai
-- **Laptop**: klik ikon **timer** di bar atas (kanan, di samping streak).
+- **Laptop**: klik **Timer Fokus** di bagian bawah sidebar.
 - **HP/tablet**: buka menu **☰**, lalu pilih **Timer Fokus**.
 
-Pilih durasi: **25/5**, **50/10**, atau **90/15** menit, atau atur sendiri. Durasi awalnya mengikuti jawabanmu di Kenalan tentang waktu belajar per hari — bebas diubah kapan pun di pengaturan timer. Klik **Mulai**, lalu belajar seperti biasa. Hitung mundurnya terus tampil di bar atas (di HP, sebagai lingkaran kecil di tombol menu). Saat sesi selesai, panel timer terbuka lagi dan mengajakmu istirahat.
+Pilih durasi: **25/5**, **50/10**, atau **90/15** menit, atau atur sendiri. Durasi awalnya mengikuti jawabanmu di Kenalan tentang waktu belajar per hari — bebas diubah kapan pun di pengaturan timer. Klik **Mulai**, lalu belajar seperti biasa. Hitung mundurnya terus tampil di sidebar (di HP, sebagai lingkaran kecil di tombol menu). Saat sesi selesai, panel timer terbuka lagi dan mengajakmu istirahat.
 
 > Pengaturan timer disimpan di perangkat yang kamu pakai.`,
   },
@@ -608,7 +608,7 @@ Perubahan preferensi berlaku untuk hasil AI berikutnya. Catatan yang sudah ada t
     keywords: "tema gelap terang dark mode ukuran huruf font teks animasi tampilan suara bunyi getar",
     body: `Buka bagian **Tampilan** di [Profil](/profil). Pengaturan ini disimpan **per perangkat**, jadi HP dan laptopmu bisa berbeda.
 
-- **Tema**: Otomatis (mengikuti HP/laptop), Terang, atau Gelap. Bisa juga lewat **Mode Gelap/Terang** di menu foto profil (bar atas, laptop) atau menu **☰** (HP/tablet). Halaman depan selalu tampil terang.
+- **Tema**: Otomatis (mengikuti HP/laptop), Terang, atau Gelap. Bisa juga lewat tombol **Mode Gelap/Terang** di bagian bawah sidebar (di HP: menu **☰**). Halaman depan selalu tampil terang.
 - **Ukuran teks bacaan**: perbesar bila mata cepat lelah saat membaca catatan.
 - **Lebar baris**: **Nyaman** (sekitar 70 huruf per baris, paling mudah diikuti mata) atau **Lebar**.
 - **Kurangi animasi**: mematikan semua gerakan dan transisi.

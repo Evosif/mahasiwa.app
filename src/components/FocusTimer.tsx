@@ -279,13 +279,13 @@ export function FocusTimer({ dailyMinutes }: { dailyMinutes?: number | null }) {
   const c = 2 * Math.PI * 45;
 
   return (
-    // HP/tablet: bottom sheet kaca dengan latar gelap. Desktop: kartu solid di bawah tombol timer di bar atas (gaya
-    // kartu aplikasi, lihat .focus-panel di globals.css) tanpa latar, halaman tetap bisa dipakai.
+    // HP/tablet: bottom sheet kaca dengan latar gelap. Desktop: kartu solid di samping sidebar, dekat baris Timer
+    // Fokus (gaya kartu aplikasi, lihat .focus-panel di globals.css) tanpa latar, halaman tetap bisa dipakai.
     <div
       className="no-print fixed inset-0 z-50 grid items-end justify-items-center bg-black/50 backdrop-blur-sm lg:pointer-events-none lg:z-40 lg:block lg:bg-transparent lg:backdrop-blur-none"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
-      <div role="dialog" aria-labelledby="focus-title" className="focus-panel glass-panel animate-in pointer-events-auto w-full max-w-[480px] rounded-t-3xl p-5 lg:absolute lg:right-4 lg:top-[72px] lg:w-[320px] lg:rounded-3xl">
+      <div role="dialog" aria-labelledby="focus-title" className="focus-panel glass-panel animate-in pointer-events-auto w-full max-w-[480px] rounded-t-3xl p-5 lg:absolute lg:bottom-4 lg:left-[252px] lg:w-[320px] lg:rounded-3xl">
         <div className="flex items-center gap-3">
           <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", t.mode === "fokus" ? "bg-primary-soft text-primary" : "bg-success-soft text-success")}>
             {t.view === "timer" ? <Timer className="size-5" strokeWidth={1.8} /> : <Settings2 className="size-5" strokeWidth={1.8} />}
