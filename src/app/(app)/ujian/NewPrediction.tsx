@@ -18,12 +18,13 @@ const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.avif";
 const MAX_FILES = 10;
 /** Panjang minimal teks soal yang bisa diprediksi (sama dengan batas server). */
 const MIN_TEXT = 50;
-// Tanpa ikon: ikon flat (target/bolt/book/exam) sudah punya arti di halaman lain — di sini cukup nama + satu baris.
-const EXAM_TYPES: { value: ExamType; label: string; desc: string }[] = [
-  { value: "latihan", label: "Latihan", desc: "Soal bebas" },
-  { value: "kuis", label: "Kuis", desc: "Cek cepat" },
-  { value: "uts", label: "UTS", desc: "Tengah semester" },
-  { value: "uas", label: "UAS", desc: "Akhir semester" },
+// Ikon khusus jenis ujian (FlatIcon latihan/kuis/uts/uas) — bukan ikon halaman lain, supaya maknanya tidak kabur.
+// Tiap kartu selalu berwarna lembut (tint), terpilih = alas 3D warna tua + centang — tanpa garis tepi solid.
+const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon: FlatIconName; tint: string; lip: string }[] = [
+  { value: "latihan", label: "Latihan", desc: "Soal bebas", icon: "latihan", tint: "bg-primary-soft", lip: "var(--flat-orange-deep)" },
+  { value: "kuis", label: "Kuis", desc: "Cek cepat", icon: "kuis", tint: "bg-sun-soft", lip: "var(--flat-amber-deep)" },
+  { value: "uts", label: "UTS", desc: "Tengah semester", icon: "uts", tint: "bg-info-soft", lip: "var(--flat-blue-deep)" },
+  { value: "uas", label: "UAS", desc: "Akhir semester", icon: "uas", tint: "bg-success-soft", lip: "var(--flat-green-deep)" },
 ];
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
 
@@ -402,8 +403,9 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
 
                       <div>
                         <span className={popupLabel}>Jenis ujian</span>
-                        {/* Kartu pilihan 2×2 tanpa ikon: nama + satu baris penjelas, terpilih = border & teks jingga */}
-                        <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-2 gap-2">
+                        {/* Kartu pilihan 2×2: selalu berwarna lembut + ikon khusus jenis ujian; terpilih = alas 3D
+                            warna tua (tanpa garis tepi) + lencana centang di pojok */}
+                        <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-2 gap-2.5 pb-1">
                           {EXAM_TYPES.map((t) => {
                             const on = effectiveType === t.value;
                             return (
@@ -412,17 +414,31 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                                 type="button"
                                 role="radio"
                                 aria-checked={on}
+                                data-on={on || undefined}
+                                style={{ "--tile-lip": t.lip } as React.CSSProperties}
                                 onClick={() => {
                                   setTypeTouched(true);
                                   setExamType(t.value);
                                 }}
                                 className={cn(
-                                  "press flex min-w-0 flex-col items-start rounded-2xl border-2 px-3.5 py-2.5 text-left transition-colors",
-                                  on ? "border-primary bg-primary-soft" : "border-line bg-paper hover:border-primary/50",
+                                  "choice-tile relative flex min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left",
+                                  t.tint,
                                 )}
                               >
-                                <span className={cn("text-sm font-bold leading-tight", on ? "text-primary" : "text-ink")}>{t.label}</span>
-                                <span className="mt-0.5 text-[12px] leading-snug text-muted">{t.desc}</span>
+                                <FlatIcon name={t.icon} className="size-9 shrink-0" />
+                                <span className="min-w-0">
+                                  <span className="block truncate text-sm font-bold leading-tight text-ink">{t.label}</span>
+                                  <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-muted">{t.desc}</span>
+                                </span>
+                                {on && (
+                                  <span className="pop-in absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-card shadow-[0_2px_0_var(--line)]" aria-hidden>
+                                    <span className="grid size-4 place-items-center rounded-full text-white" style={{ background: t.lip }}>
+                                      <svg viewBox="0 0 12 12" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="m2.2 6.3 2.4 2.4 5-5.4" />
+                                      </svg>
+                                    </span>
+                                  </span>
+                                )}
                               </button>
                             );
                           })}

@@ -20,7 +20,11 @@ export type FlatIconName =
   | "photo"
   | "video"
   | "text"
-  | "upload";
+  | "upload"
+  | "latihan"
+  | "kuis"
+  | "uts"
+  | "uas";
 
 const PATHS: Record<FlatIconName, React.ReactNode> = {
   flame: (
@@ -139,6 +143,43 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <circle cx="16" cy="16" r="13" fill="var(--flat-blue)" />
       <rect x="13.8" y="11" width="4.4" height="10.5" rx="2.2" fill="#fff" />
       <path d="M9.6 16 16 9.6 22.4 16" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // jenis ujian (khusus pilihan Jenis ujian — tidak dipakai di tempat lain):
+  // latihan: barbel oranye (latihan soal = mengangkat beban)
+  latihan: (
+    <>
+      <rect x="9.5" y="14.2" width="13" height="3.6" rx="1.8" fill="var(--flat-orange-deep)" />
+      <rect x="6" y="8.4" width="5.6" height="15.2" rx="2.8" fill="var(--flat-orange)" />
+      <rect x="20.4" y="8.4" width="5.6" height="15.2" rx="2.8" fill="var(--flat-orange)" />
+      <rect x="2.4" y="11" width="3.6" height="10" rx="1.8" fill="var(--flat-orange-deep)" />
+      <rect x="26" y="11" width="3.6" height="10" rx="1.8" fill="var(--flat-orange-deep)" />
+    </>
+  ),
+  // kuis: gelembung kuning berisi tanda tanya putih
+  kuis: (
+    <>
+      <path fill="var(--flat-amber-deep)" d="M9.5 21h6l-4.8 5.2a.8.8 0 0 1-1.2-.8Z" />
+      <rect x="4" y="4.5" width="24" height="17.5" rx="6" fill="var(--flat-amber)" />
+      <path d="M13.1 11a2.95 2.95 0 0 1 5.8.5c0 1.2-.8 1.9-1.7 2.5-.7.5-1.05.9-1.05 1.7" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="16.15" cy="18.1" r="1.65" fill="#fff" />
+    </>
+  ),
+  // uts: lingkaran dua nada — separuh biru tua, separuh biru muda (separuh jalan, tengah semester)
+  uts: (
+    <>
+      <circle cx="16" cy="16" r="12.5" fill="var(--flat-blue)" />
+      <path fill="var(--flat-blue-deep)" d="M16 3.5a12.5 12.5 0 0 0 0 25Z" />
+      <rect x="14.6" y="6.5" width="2.8" height="19" rx="1.4" fill="#fff" />
+    </>
+  ),
+  // uas: bendera garis akhir hijau bertanda centang putih (ujian akhir = selesai)
+  uas: (
+    <>
+      <rect x="9" y="5" width="3" height="22" rx="1.5" fill="var(--flat-green-deep)" />
+      <rect x="6.5" y="25" width="8" height="3" rx="1.5" fill="var(--flat-green-deep)" />
+      <path fill="var(--flat-green)" d="M12 6.5h14.2a1.7 1.7 0 0 1 1.3 2.8L25.6 12l1.9 2.7a1.7 1.7 0 0 1-1.3 2.8H12Z" />
+      <path d="m15.6 12.2 2.1 2.1 3.6-4" fill="none" stroke="#fff" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
 };

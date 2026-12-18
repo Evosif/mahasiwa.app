@@ -90,7 +90,7 @@ export function Modal({
     // HP: bottom sheet dengan tinggi terbatas — header tetap di atas, isi bergulir sendiri, tombol aksi menempel
     // di bawah (tidak pernah terpotong layar pendek). Tablet/desktop: di tengah.
     className: cn(
-      "modal-in modal-panel relative flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[28px] bg-card text-ink outline-none sm:max-h-[min(88dvh,760px)] sm:rounded-[28px]",
+      "modal-in modal-panel relative flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[28px] bg-card text-ink outline-none sm:max-h-[min(90dvh,840px)] sm:rounded-[28px]",
       className,
     ),
   };

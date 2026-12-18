@@ -2045,6 +2045,25 @@ body[data-note-bar] .chapter-chat-trigger {
     animation-name: sheet-in;
   }
 }
+/* Kartu pilihan (Jenis ujian di Buat Prediksi): selalu berwarna lembut, terpilih = alas "3D" warna tua (--tile-lip)
+   tanpa garis tepi; saat ditekan turun ke alasnya. Bukan pasangan background redup + stroke solid. */
+.choice-tile {
+  transition:
+    box-shadow 0.15s var(--ease-out),
+    transform 0.12s var(--ease-out),
+    filter 0.15s var(--ease-out);
+}
+.choice-tile:not([data-on]):hover {
+  filter: brightness(0.96);
+}
+.choice-tile[data-on] {
+  box-shadow: 0 4px 0 var(--tile-lip);
+}
+.choice-tile[data-on]:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--tile-lip);
+}
+
 /* Keadaan menunggu di popup (gaya Duolingo, tanpa maskot): titik berwarna memantul bergantian + bilah tebal
    berisi potongan jingga yang meluncur. Saat gerakan dikurangi, titik diam dan potongan berhenti di tengah. */
 @keyframes load-ring {
