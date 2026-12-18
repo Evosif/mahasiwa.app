@@ -263,7 +263,8 @@ The owner compares every screen with **pelajarin.ai** (an Indonesian AI study ap
 - **Help Center** is deliberately plain, like documentation (`.claude/rules/pusat-bantuan.md`).
 
 ### Phones & tablets
-- **Navigation:** round hamburger button (card background + border) pinned top-left that opens a drawer from the left; it hides while scrolling down and reappears when scrolling up. No full-width header strip, no bottom nav.
+- **Desktop navigation:** top bar + menu-only sidebar (see `.claude/rules/navigasi-sidebar.md`).
+- **Navigation (phone/tablet):** round hamburger button (card background + border) pinned top-left that opens a drawer from the left; it hides while scrolling down and reappears when scrolling up. No full-width header strip, no bottom nav.
 - Inputs ≥ 16px on phones (`text-[16px] sm:text-sm`) so iOS doesn't zoom. Touch targets ≥ 44px via `pointer-coarse:` (use px — the root is 15px). Use `dvh`, not `vh`.
 - **Do NOT use `viewportFit: "cover"` / `env(safe-area-inset-*)`** — tried; it lifted the timer pill and the bottom of the menu drawer.
 - Specific mobile layouts (quiz setup/play fit one screen without scrolling, mind map full screen, chat full screen, note editor keyboard bar) are documented in the `.claude/rules/materi-*.md` files.
@@ -483,7 +484,7 @@ Done and approved by the owner:
 - **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`, built 2026-12-18, approved): orange band with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Every existing behavior was kept (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
 
 - All page header bands are solid orange (pastel bands rejected), approved.
-- **Sidebar** (2026-12-18): the original layout kept (owner: "tetap pake sidebar, jangan ubah jadi navbar"; a colorful flat-icon version was rejected as "over banget, overwhelming"), on a white `bg-card` surface, with improved **monochrome** line icons (`NavIcons.tsx`, active icon gets a thin tint) and a colored flame only when the streak is ≥ 7 days. Lesson: chrome (navigation) stays calm and monochrome; color belongs to page content and special moments. Details in `.claude/rules/navigasi-sidebar.md`.
+- **Desktop navigation = top bar + sidebar** (2026-12-18, owner's reference: Quizlet screenshots): `TopBar.tsx` (☰ collapse, logo, search, timer, streak pill, `+` Materi Baru, avatar menu with Profil/Bantuan/Mode Gelap) and a menu-only sidebar under it, seamless with the page. Waiting for the owner's review. Earlier in the same day — **Sidebar**: the original layout kept (owner: "tetap pake sidebar, jangan ubah jadi navbar"; a colorful flat-icon version was rejected as "over banget, overwhelming"), on a white `bg-card` surface, with improved **monochrome** line icons (`NavIcons.tsx`, active icon gets a thin tint) and a colored flame only when the streak is ≥ 7 days. Lesson: chrome (navigation) stays calm and monochrome; color belongs to page content and special moments. Details in `.claude/rules/navigasi-sidebar.md`.
 - **Logo v8** = Maha v7 head (owner asked for it), one source `src/lib/logo-mark.ts` + `scripts/build-logo.tsx`.
 
 Next, one page per request (ask the owner which): Streak, Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing.

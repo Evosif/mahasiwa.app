@@ -149,7 +149,7 @@ export function MindMapPanel({
     <div
       className={cn(
         "mm-page max-lg:fixed max-lg:inset-0 max-lg:z-20 max-lg:flex max-lg:h-dvh max-lg:flex-col max-lg:bg-paper",
-        mode !== "daftar" && "lg:flex lg:h-[calc(100dvh-72px)] lg:min-h-[520px] lg:flex-col",
+        mode !== "daftar" && "lg:flex lg:h-[calc(100dvh-136px)] lg:min-h-[520px] lg:flex-col",
       )}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-3 sm:flex-nowrap sm:pl-[68px] lg:hidden">

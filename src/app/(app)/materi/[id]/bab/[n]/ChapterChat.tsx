@@ -113,7 +113,7 @@ export function ChapterChat({ id, index, threads: initialThreads }: { id: string
         className={cn(
           "no-print fixed inset-y-0 right-0 flex-col bg-card",
           open ? "flex" : "hidden",
-          docked ? "chat-dock z-30 w-[400px] border-l border-line 2xl:w-[460px]" : "z-50 w-full shadow-2xl sm:w-[420px]",
+          docked ? "chat-dock z-30 w-[400px] border-l border-line lg:top-16 2xl:w-[460px]" : "z-50 w-full shadow-2xl sm:w-[420px]",
         )}
       >
         <div className="flex items-center gap-2 p-3">

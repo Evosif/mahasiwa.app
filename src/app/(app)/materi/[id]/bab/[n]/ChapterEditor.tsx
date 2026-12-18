@@ -250,7 +250,7 @@ function Toolbar({
   const block = blocks.find((b) => b.key === s?.block) ?? blocks[0];
 
   return (
-    <div data-note-toolbar className="no-print relative mt-8 w-fit max-w-full lg:sticky lg:top-3 lg:z-10">
+    <div data-note-toolbar className="no-print relative mt-8 w-fit max-w-full lg:sticky lg:top-[76px] lg:z-10">
       {/* Pil selebar isinya supaya tidak ada ruang kosong di ujung kanan */}
       <div className="flex min-h-[46px] items-center rounded-full border border-line bg-paper/95 px-2 py-1.5 backdrop-blur-sm">
         <div role="group" aria-label="Format catatan" className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
