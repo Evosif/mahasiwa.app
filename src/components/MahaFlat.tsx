@@ -3,38 +3,24 @@
  * tangan & kaki pendek bulat (tangan kiri melambai), topi toga kecil. Dua nada flat: anggota badan & telinga di
  * belakang lebih gelap. Tanpa garis tepi, tanpa gradasi.
  *
- * Wajah minimalis (moodboard maskot "Tao"): dua titik mata gelap yang atasnya terpotong kelopak landai
- * (menurun ke luar = ramah, bukan jutek) + kilau putih kecil, dan mulut senyum garis kecil. TIDAK ada moncong,
- * hidung, atau pipi merona.
+ * Wajah minimalis: mata ala moodboard beruang flat (bola putih dominan, pupil lonjong condong ke tengah, kilau
+ * "gigitan" di pupil) + mulut senyum garis kecil. TIDAK ada moncong, hidung, atau pipi merona.
  *
  * Riwayat penolakan (jangan diulang): kubah tanpa tangan + mata melotot + mulut bergigi ("creepy, gak imut");
- * mata hitam penuh tanpa putih ("sampah"); mata putih besar + moncong + pipi merona ("matanya jelek").
+ * mata hitam penuh tanpa putih ("sampah"); mata putih besar + pupil bulat + moncong + pipi merona ("matanya jelek", "hilangin blush"); mata titik dengan
+ * kelopak terpotong ala Tao (pemilik minta putihnya lebih dominan).
  *
  * Warna dari token `--maha-*` / `--flat-amber` (globals.css), sama di kedua tema. Kedip lewat opacity kelopak
  * (bukan scaleY, lihat AGENTS.md §11), mati saat animasi dikurangi. Pratinjau semua ukuran: /maskot.
  */
 
-const EYE_R = 9.5;
-const EYE_CUT = 3.2; // seberapa tinggi potongan kelopak di atas pusat mata
-const EYE_TILT = 1.6; // kelopak menurun ke sisi luar
-
-/** Lingkaran mata yang atasnya dipotong garis kelopak miring; side -1 = mata kiri, 1 = kanan. */
-function eyePath(cx: number, cy: number, side: -1 | 1) {
-  const m = (2 * EYE_TILT * side) / (2 * EYE_R + 8); // kemiringan garis kelopak
-  // titik potong garis y = cy - CUT + m·u dengan lingkaran (u = x - cx)
-  const a = 1 + m * m;
-  const b = -2 * m * EYE_CUT;
-  const c = EYE_CUT * EYE_CUT - EYE_R * EYE_R;
-  const d = Math.sqrt(b * b - 4 * a * c);
-  const [u1, u2] = [(-b - d) / (2 * a), (-b + d) / (2 * a)];
-  const pt = (u: number) => `${(cx + u).toFixed(2)} ${(cy - EYE_CUT + m * u).toFixed(2)}`;
-  return `M${pt(u1)}L${pt(u2)}A${EYE_R} ${EYE_R} 0 1 1 ${pt(u1)}Z`;
-}
-
+/** Mata (moodboard beruang flat): bola putih besar yang hampir bersentuhan, pupil lonjong tegak condong ke tengah
+ * (ke arah hidung), dan kilau berupa "gigitan" putih di sudut kiri atas pupil. */
 const EYES = [
-  { cx: 89, cy: 102, d: eyePath(89, 102, -1) },
-  { cx: 117, cy: 102, d: eyePath(117, 102, 1) },
+  { cx: 84, px: 89 },
+  { cx: 120, px: 115 },
 ];
+const EYE_Y = 100;
 
 export function MahaFlat({ className, style, title }: { className?: string; style?: React.CSSProperties; title?: string }) {
   return (
@@ -53,17 +39,18 @@ export function MahaFlat({ className, style, title }: { className?: string; styl
       {/* wajah minimalis */}
       {EYES.map((e) => (
         <g key={e.cx}>
-          <path d={e.d} fill="var(--maha-ink)" />
-          <circle cx={e.cx + EYE_R * 0.38} cy={e.cy + EYE_R * 0.2} r={EYE_R * 0.26} fill="#fff" />
+          <ellipse cx={e.cx} cy={EYE_Y} rx="17" ry="18.5" fill="#fff" />
+          <ellipse cx={e.px} cy={EYE_Y + 3} rx="7.2" ry="10.5" fill="var(--maha-ink)" />
+          <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
         </g>
       ))}
       {/* kelopak: menutup mata sekejap (kedip) */}
       <g className="maha-lids">
-        <circle cx="89" cy="102" r="12" fill="var(--maha-body)" />
-        <circle cx="117" cy="102" r="12" fill="var(--maha-body)" />
-        <path d="M80 102q9 6 18 0M108 102q9 6 18 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
+        <ellipse cx="84" cy={EYE_Y} rx="18.5" ry="20" fill="var(--maha-body)" />
+        <ellipse cx="120" cy={EYE_Y} rx="18.5" ry="20" fill="var(--maha-body)" />
+        <path d="M71 102q13 8 26 0M107 102q13 8 26 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
       </g>
-      <path d="M97 120q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
       <g transform="rotate(-8 104 40)">
         <path fill="var(--maha-cap-band)" d="M80 38h48v12c0 5-11 8-24 8s-24-3-24-8Z" />
         <path fill="var(--maha-cap)" d="M104 22 150 36 104 50 58 36Z" />
