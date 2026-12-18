@@ -26,11 +26,11 @@ const EXAM_TYPES: { value: ExamType; label: string }[] = [
 ];
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
 
-/** Judul usulan dari nama file: "UAS_Ekonomi_2024.pdf" → "UAS Ekonomi 2024". */
-function titleFromFile(name: string) {
-  const base = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
-  return base.slice(0, 150);
-}
+type Source = "file" | "text";
+const SOURCES: { value: Source; label: string }[] = [
+  { value: "file", label: "Unggah file" },
+  { value: "text", label: "Tempel teks" },
+];
 
 /** Textarea tumbuh mengikuti isi, tanpa scrollbar sampai benar-benar melebihi batas. */
 function fitTextarea(el: HTMLTextAreaElement, max = 220) {
@@ -40,7 +40,10 @@ function fitTextarea(el: HTMLTextAreaElement, max = 220) {
   el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
 }
 
-/** Tombol yang membuka popup "Buat Prediksi": unggah soal ujian lama (atau tempel teksnya) lalu AI memprediksi
+const segment =
+  "press h-10 rounded-xl text-[13px] font-bold transition-colors pointer-coarse:h-11 sm:text-sm";
+
+/** Tombol yang membuka popup "Buat Prediksi": unggah soal ujian lama atau tempel teksnya, lalu AI memprediksi
  * soal berikutnya. `subject` = mata kuliah yang langsung terpilih (dari halaman mata kuliah). */
 export function NewPredictionButton({ className, subject, children }: { className?: string; subject?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -56,23 +59,21 @@ export function NewPredictionButton({ className, subject, children }: { classNam
 }
 
 /**
- * Popup "Buat Prediksi": soal lama bisa diunggah sebagai file **atau** ditempel sebagai teks — tidak wajib file.
- * Detail (judul, jenis ujian) baru muncul setelah ada isinya dan sudah terisi otomatis dari nama file / teks.
- * Mata kuliah dipilih lewat chip (terisi cerdas, bisa diubah nanti).
+ * Popup "Buat Prediksi": formulir lugas — pilih sumber soal (Unggah file / Tempel teks), isi, lalu mata kuliah,
+ * judul koleksi (opsional) dan jenis ujian (4 pilihan terlihat semua). Tidak ada field yang disembunyikan atau
+ * ditukar-tukar; semua pilihan jujur sejak awal.
  */
 function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: () => void }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [source, setSource] = useState<Source>("file");
   const [title, setTitle] = useState("");
-  const [titleEdited, setTitleEdited] = useState(false);
   const [course, setCourse] = useState(subject);
   const [courses, setCourses] = useState<string[] | null>(null);
   const [examType, setExamType] = useState<ExamType>("latihan");
-  const [typePicked, setTypePicked] = useState(false);
-  const [showType, setShowType] = useState(false);
+  const [typeTouched, setTypeTouched] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState("");
-  const [showText, setShowText] = useState(false);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -99,42 +100,19 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       if (!next.some((x) => x.name === f.name && x.size === f.size)) next.push(f);
     }
     if (next.length > MAX_FILES) setError(`Maksimal ${MAX_FILES} file`);
-    const kept = next.slice(0, MAX_FILES);
-    // Judul belum disentuh: pakai nama file pertama supaya pengguna tidak perlu mengetik ulang
-    if (!titleEdited && kept[0]) setTitle((cur) => (cur.trim() ? cur : titleFromFile(kept[0].name)));
-    setFiles(kept);
-  }
-
-  function removeFile(i: number) {
-    const next = files.filter((_, j) => j !== i);
-    setFiles(next);
-    if (!next.length) {
-      // Semua file dihapus → kembali ke keadaan awal (judul & jenis ikut direset bila belum diubah manual)
-      if (!titleEdited) setTitle("");
-      if (!typePicked) {
-        setShowType(false);
-        setExamType("latihan");
-      }
-    }
+    setFiles(next.slice(0, MAX_FILES));
   }
 
   const trimmedText = text.trim();
   const textLength = trimmedText.length;
   const hasFiles = files.length > 0;
-  const textReady = showText && textLength >= MIN_TEXT;
-  const hasContent = hasFiles || textReady;
-  // Jenis ujian ditebak dari judul, nama file, atau awal teks (UTS/UAS/Kuis); pengguna tinggal mengubah bila perlu
-  const hinted = detectExamType(title, ...files.map((f) => f.name), showText ? trimmedText.slice(0, 300) : "");
-  const effectiveType = typePicked ? examType : hinted;
+  const contentReady = source === "file" ? hasFiles : textLength >= MIN_TEXT;
+  const ready = !!course.trim() && contentReady;
 
-  function pickType(t: ExamType) {
-    setTypePicked(true);
-    setExamType(t);
-    setShowType(false);
-  }
-  const typeLabel = EXAM_TYPES.find((t) => t.value === effectiveType)?.label ?? "Latihan";
-
-  const ready = !!course.trim() && hasContent;
+  // Jenis ujian: pilihan pengguna diutamakan; kalau belum disentuh, ikuti petunjuk dari judul/file/teks (terlihat
+  // di segmen, jadi tetap jujur — pengguna bisa langsung mengubahnya).
+  const hinted = detectExamType(title, ...files.map((f) => f.name), source === "text" ? trimmedText.slice(0, 300) : "");
+  const effectiveType = typeTouched ? examType : hinted;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -144,8 +122,8 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
     if (title.trim()) form.set("title", title.trim());
     form.set("subject", course.trim());
     form.set("examType", effectiveType);
-    files.forEach((f) => form.append("files", f));
-    if (textReady) form.set("text", trimmedText);
+    if (source === "file") files.forEach((f) => form.append("files", f));
+    else form.set("text", trimmedText);
     setLoading(true);
     try {
       const { id } = await api<{ id: string }>("/api/exam-predictions", { method: "POST", body: form });
@@ -179,8 +157,32 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
       ) : (
         <>
           <div className="mt-5 space-y-4">
-            {/* Soal lama: unggah file ATAU tempel teksnya */}
+            {/* Sumber soal: pilih salah satu, jujur dari awal */}
             <div>
+              <span className={popupLabel}>Soal ujian lama</span>
+              <div role="radiogroup" aria-label="Sumber soal" className="grid grid-cols-2 gap-1 rounded-2xl bg-raised p-1">
+                {SOURCES.map((s) => {
+                  const on = source === s.value;
+                  return (
+                    <button
+                      key={s.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        setSource(s.value);
+                        setError("");
+                      }}
+                      className={cn(segment, on ? "bg-primary text-on-primary" : "text-muted hover:text-ink")}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {source === "file" ? (
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -205,7 +207,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                           </div>
                           <button
                             type="button"
-                            onClick={() => removeFile(i)}
+                            onClick={() => setFiles((list) => list.filter((_, j) => j !== i))}
                             aria-label={`Hapus ${f.name}`}
                             className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:text-ink pointer-coarse:size-[44px]"
                           >
@@ -224,7 +226,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                             drag && "border-primary bg-primary-soft text-primary",
                           )}
                         >
-                          <Plus className="size-4" strokeWidth={2.2} /> Tambah soal
+                          <Plus className="size-4" strokeWidth={2.2} /> Tambah file
                         </button>
                       ) : (
                         <span className="text-xs text-muted">Maksimal {MAX_FILES} file</span>
@@ -232,39 +234,9 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                       <span className="shrink-0 text-xs text-muted">{files.length} file siap</span>
                     </div>
                   </>
-                ) : showText ? (
-                  <div>
-                    <textarea
-                      ref={(el) => {
-                        if (el && !el.style.height) fitTextarea(el);
-                      }}
-                      autoFocus
-                      value={text}
-                      onChange={(e) => {
-                        setText(e.target.value);
-                        fitTextarea(e.currentTarget);
-                      }}
-                      rows={1}
-                      spellCheck={false}
-                      aria-label="Teks soal ujian"
-                      placeholder="Tempel atau tulis soal ujiannya di sini…"
-                      className={cn(popupTextarea, "max-h-[220px] resize-none overflow-y-hidden")}
-                    />
-                    {textLength > 0 && textLength < MIN_TEXT && (
-                      <p className="mt-2 text-xs text-muted">
-                        Teksnya masih pendek — tambahkan sedikit lagi ({textLength}/{MIN_TEXT}).
-                      </p>
-                    )}
-                    {textReady && (
-                      <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-success">
-                        <Check className="size-3.5" strokeWidth={2.6} /> Siap dibuat ({formatNumber(textLength)} karakter)
-                      </p>
-                    )}
-                  </div>
                 ) : (
                   <button
                     type="button"
-                    autoFocus
                     onClick={() => inputRef.current?.click()}
                     className={cn(
                       "flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-5 py-6 text-center transition-colors",
@@ -290,24 +262,37 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                   }}
                 />
               </div>
-
-              {/* Tidak wajib unggah file: soal bisa ditempel sebagai teks */}
-              {!hasFiles && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowText((v) => !v);
-                    setText("");
-                    setError("");
+            ) : (
+              <div>
+                <textarea
+                  ref={(el) => {
+                    if (el && !el.style.height) fitTextarea(el);
                   }}
-                  className="press mt-2.5 block w-full rounded-xl py-1.5 text-center text-[13px] font-bold text-primary transition-colors hover:bg-primary-soft"
-                >
-                  {showText ? "Unggah file sebagai gantinya" : "Atau tempel teks soalnya"}
-                </button>
-              )}
-            </div>
+                  autoFocus
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    fitTextarea(e.currentTarget);
+                  }}
+                  rows={1}
+                  spellCheck={false}
+                  aria-label="Teks soal ujian"
+                  placeholder="Tempel atau tulis soal ujiannya di sini…"
+                  className={cn(popupTextarea, "max-h-[220px] resize-none overflow-y-hidden")}
+                />
+                {textLength > 0 && textLength < MIN_TEXT && (
+                  <p className="mt-2 text-xs text-muted">
+                    Teksnya masih pendek — tambahkan sedikit lagi ({textLength}/{MIN_TEXT}).
+                  </p>
+                )}
+                {textLength >= MIN_TEXT && (
+                  <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-success">
+                    <Check className="size-3.5" strokeWidth={2.6} /> Siap dibuat ({formatNumber(textLength)} karakter)
+                  </p>
+                )}
+              </div>
+            )}
 
-            {/* Mata kuliah: chip yang bisa diketuk */}
             <div>
               <span className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
                 Masuk ke mata kuliah
@@ -316,75 +301,45 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
               <CourseChips courses={courses} value={course} onChange={setCourse} />
             </div>
 
-            {/* Detail baru muncul setelah ada isinya — judul sudah terisi otomatis dari nama file bila ada */}
-            {hasContent && (
-              <div className="fade-up space-y-4">
-                <div>
-                  <label htmlFor="pred-title" className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
-                    Judul koleksi
-                    {hasFiles && !titleEdited ? (
-                      <span className="text-[11px] font-medium normal-case tracking-normal">dari nama file</span>
-                    ) : (
-                      <span className="text-[11px] font-medium normal-case tracking-normal">boleh dikosongkan</span>
-                    )}
-                  </label>
-                  <input
-                    id="pred-title"
-                    autoComplete="off"
-                    value={title}
-                    onChange={(e) => {
-                      setTitle(e.target.value);
-                      setTitleEdited(true);
-                    }}
-                    maxLength={150}
-                    placeholder={course.trim() ? `Otomatis: Prediksi ${course.trim()}` : "Mis. Soal UAS Kalkulus 2024"}
-                    className={popupField}
-                  />
-                </div>
+            <div>
+              <label htmlFor="pred-title" className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
+                Judul koleksi
+                <span className="text-[11px] font-medium normal-case tracking-normal">boleh dikosongkan</span>
+              </label>
+              <input
+                id="pred-title"
+                autoComplete="off"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={150}
+                placeholder={course.trim() ? `Otomatis: Prediksi ${course.trim()}` : "Mis. Soal UAS Kalkulus 2024"}
+                className={popupField}
+              />
+            </div>
 
-                <div>
-                  <span className={popupLabel}>Jenis ujian</span>
-                  {showType ? (
-                    <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-4 gap-1 rounded-2xl bg-raised p-1">
-                      {EXAM_TYPES.map((t) => {
-                        const on = effectiveType === t.value;
-                        return (
-                          <button
-                            key={t.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => pickType(t.value)}
-                            className={cn(
-                              "press h-10 rounded-xl text-[13px] font-bold transition-colors pointer-coarse:h-11 sm:text-sm",
-                              on ? "bg-primary text-on-primary" : "text-muted hover:text-ink",
-                            )}
-                          >
-                            {t.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="flex h-12 items-center justify-between gap-3 rounded-2xl border-2 border-line bg-paper px-4">
-                      <span className="text-sm font-semibold">
-                        {typeLabel}
-                        {!typePicked && hinted !== "latihan" && (
-                          <span className="ml-2 text-xs font-medium text-muted">ditebak otomatis</span>
-                        )}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowType(true)}
-                        className="press shrink-0 rounded-lg px-2 py-1 text-[13px] font-bold text-primary transition-colors hover:bg-primary-soft pointer-coarse:py-2"
-                      >
-                        Ubah
-                      </button>
-                    </div>
-                  )}
-                </div>
+            <div>
+              <span className={popupLabel}>Jenis ujian</span>
+              <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-4 gap-1 rounded-2xl bg-raised p-1">
+                {EXAM_TYPES.map((t) => {
+                  const on = effectiveType === t.value;
+                  return (
+                    <button
+                      key={t.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        setTypeTouched(true);
+                        setExamType(t.value);
+                      }}
+                      className={cn(segment, on ? "bg-primary text-on-primary" : "text-muted hover:text-ink")}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
           </div>
 
           {error && (
@@ -392,9 +347,17 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
               <ErrorText>{error}</ErrorText>
             </div>
           )}
-          {hasContent && !ready && (
+          {!ready && (
             <p className="mt-4 text-xs text-muted">
-              {(courses ?? []).length === 0 ? "Tinggal tulis nama mata kuliahnya." : "Tinggal pilih mata kuliahnya."}
+              {source === "file" && !hasFiles
+                ? "Pilih file soalnya dulu."
+                : !course.trim()
+                  ? (courses ?? []).length === 0
+                    ? "Tinggal tulis nama mata kuliahnya."
+                    : "Tinggal pilih mata kuliahnya."
+                  : textLength > 0 && textLength < MIN_TEXT
+                    ? null
+                    : null}
             </p>
           )}
           <ModalActions onCancel={onClose} disabled={loading}>

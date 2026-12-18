@@ -112,12 +112,12 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <path fill="#fff" d="M5.7 23.3l5.4-6.4a1.5 1.5 0 0 1 2.3 0l2.5 3.1 1.3-1.6a1.5 1.5 0 0 1 2.3 0l3.7 4.5a1.05 1.05 0 0 1-.8 1.7H6.5a1.05 1.05 0 0 1-.8-1.3Z" />
     </>
   ),
-  // video: layar merah bertumpuk + segitiga putar putih
+  // video: layar merah bertumpuk + segitiga putar putih (kecil & di tengah layar)
   video: (
     <>
       <rect x="3.5" y="7" width="25" height="18" rx="5.5" fill="var(--flat-red-deep)" />
       <rect x="3.5" y="5" width="25" height="18" rx="5.5" fill="var(--flat-red)" />
-      <path fill="#fff" d="M13 9.7a1.6 1.6 0 0 1 2.4-1.4l8.2 4.9a1.6 1.6 0 0 1 0 2.7l-8.2 4.9a1.6 1.6 0 0 1-2.4-1.4Z" />
+      <path fill="#fff" d="M12.9 10.15a1.35 1.35 0 0 1 2-1.15l6.4 3.85a1.35 1.35 0 0 1 0 2.3l-6.4 3.85a1.35 1.35 0 0 1-2-1.15Z" />
     </>
   ),
   // teks: kartu catatan kuning bertumpuk + baris tulisan putih
