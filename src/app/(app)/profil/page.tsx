@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { BookOpen, CalendarCheck, Flame, GraduationCap, Layers, Mail, Pencil, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { GraduationCap, Mail, Pencil } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { bestStreak, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { MASTERED_DAYS, STUDY_CARDS } from "@/lib/flashcards";
 import { resolveCampus } from "@/lib/campuses";
 import { DAILY, EXAM_TYPES, FIELDS, GOALS, HAS_SEMESTER, INTERESTS, LEVELS, SEMESTERS, STRUGGLES, STUDY_TIMES, STYLES, TONES } from "@/lib/onboarding";
-import { formatDate, formatNumber } from "@/lib/utils";
+import { cn, formatDate, formatNumber } from "@/lib/utils";
 import { todayWIB } from "@/lib/date";
-import { CountUp, IconChip, PageHeader } from "@/components/ui";
+import { CountUp } from "@/components/ui";
+import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
 import { Material } from "@/models/Material";
 import { QuizAttempt } from "@/models/Quiz";
 import { Flashcard } from "@/models/Flashcard";
@@ -20,6 +21,7 @@ export const metadata = { title: "Profil" };
 const lbl = <T extends { key: string; label: string }>(list: readonly T[], k?: string | null) => list.find((x) => x.key === k)?.label ?? "–";
 
 const panel = "rounded-3xl border-2 border-line bg-card";
+const sectionLabel = "font-sans text-[13px] font-bold uppercase tracking-[0.08em] text-muted";
 
 function Row({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
@@ -33,27 +35,56 @@ function Row({ title, desc, children }: { title: string; desc: string; children:
   );
 }
 
-type StatProps = { icon: LucideIcon; tone: "primary" | "sun" | "info" | "success" | "accent"; label: string; value: number | string; unit?: string; sub: string; href?: string };
+type StatProps = { icon: FlatIconName; label: string; value: number | null; prefix?: string; unit?: string; sub: string; href?: string };
 
-/** Satu ubin statistik; yang punya halaman sendiri (streak, peringkat) bisa diklik. */
-function Stat({ icon: Icon, tone, label, value, unit, sub, href }: StatProps) {
+/**
+ * Angka ringkasan tanpa kotak (pola "Overview" profil di moodboard): ikon flat + angka besar + label, lalu satu baris
+ * keterangan. Yang punya halaman sendiri (streak, peringkat) bisa diklik.
+ */
+function Stat({ icon, label, value, prefix, unit, sub, href, delay }: StatProps & { delay: number }) {
   const body = (
     <>
-      <span className="flex items-center gap-2">
-        <IconChip tone={tone} className="size-8!">
-          <Icon className="size-4" />
-        </IconChip>
-        <span className="truncate text-sm text-muted">{label}</span>
+      <FlatIcon name={icon} className="size-10 sm:size-11" />
+      <span className="min-w-0">
+        <span className="tabular block truncate text-[22px] font-bold leading-tight sm:text-2xl">
+          {value === null ? (
+            "—"
+          ) : (
+            <>
+              {prefix}
+              <CountUp value={value} delay={delay} />
+            </>
+          )}
+          {unit && <span className="ml-1 text-[15px] font-semibold">{unit}</span>}
+        </span>
+        <span className="block truncate text-[13px] font-semibold">{label}</span>
+        <span className="block truncate text-[12.5px] text-muted">{sub}</span>
       </span>
-      <span className="mt-3 flex items-baseline gap-1">
-        <span className="font-display text-2xl font-bold leading-none tabular-nums">{typeof value === "number" ? <CountUp value={value} /> : value}</span>
-        {unit && <span className="text-sm font-semibold text-muted">{unit}</span>}
-      </span>
-      <span className="mt-1.5 block truncate text-xs text-muted">{sub}</span>
     </>
   );
-  const cls = "lift-quiet group block rounded-3xl border-2 border-line bg-card p-4";
-  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = "flex items-center gap-3 rounded-2xl p-3 sm:p-4";
+  return href ? (
+    <Link href={href} className={cn(cls, "press transition-colors hover:bg-raised/70")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+function StatGroup({ id, title, items, cols, delay }: { id: string; title: string; items: StatProps[]; cols: string; delay: number }) {
+  return (
+    <section className="fade-up" style={{ animationDelay: `${delay}ms` }} aria-labelledby={id}>
+      <h2 id={id} className={cn(sectionLabel, "mb-2")}>
+        {title}
+      </h2>
+      <div className={cn("grid grid-cols-2 gap-1", cols)}>
+        {items.map((s, i) => (
+          <Stat key={s.label} {...s} delay={delay + i * 40} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export default async function ProfilPage() {
@@ -81,15 +112,19 @@ export default async function ProfilPage() {
   const weekXp = acts.reduce((sum, a) => sum + (a.date >= weekStart ? a.xp : 0), 0);
   const chaptersRead = materials.reduce((sum, m) => sum + (m.readChapters?.length ?? 0), 0);
   const quiz = quizAgg[0];
+  const levelPct = Math.round(lvl.progress * 100);
+  const joined = new Date(user.createdAt).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
-  const stats: StatProps[] = [
-    { icon: Flame, tone: "primary", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak([...activeDays, ...(user.frozenDays ?? [])]), streak))} hari`, href: "/streak" },
-    { icon: Zap, tone: "sun", label: "Total XP", value: user.xp, sub: `+${formatNumber(weekXp)} XP 7 hari terakhir` },
-    { icon: Trophy, tone: "info", label: "Peringkat", value: board.rank ? "#" + formatNumber(board.rank) : "—", sub: board.rank ? `dari ${formatNumber(Math.max(board.total, board.rank))} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
-    { icon: CalendarCheck, tone: "success", label: "Hari aktif", value: activeDays.size, unit: "hari", sub: `Sejak ${formatDate(user.createdAt)}` },
-    { icon: BookOpen, tone: "primary", label: "Materi", value: materials.length, sub: `${formatNumber(chaptersRead)} bab selesai dibaca` },
-    { icon: Target, tone: "info", label: "Kuis dikerjakan", value: quiz?.n ?? 0, sub: quiz?.avg != null ? `Rata-rata nilai ${Math.round(quiz.avg * 100)}` : "Belum ada kuis" },
-    { icon: Layers, tone: "success", label: "Kartu dikuasai", value: mastered, sub: `dari ${formatNumber(cards)} flashcard` },
+  const overview: StatProps[] = [
+    { icon: "flame", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak([...activeDays, ...(user.frozenDays ?? [])]), streak))} hari`, href: "/streak" },
+    { icon: "bolt", label: "Total XP", value: user.xp, sub: `+${formatNumber(weekXp)} XP 7 hari terakhir` },
+    { icon: "trophy", label: "Peringkat", value: board.rank || null, prefix: "#", sub: board.rank ? `dari ${formatNumber(Math.max(board.total, board.rank))} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
+    { icon: "calendar", label: "Hari aktif", value: activeDays.size, unit: "hari", sub: `Sejak ${formatDate(user.createdAt)}` },
+  ];
+  const study: StatProps[] = [
+    { icon: "book", label: "Materi", value: materials.length, sub: `${formatNumber(chaptersRead)} bab selesai dibaca` },
+    { icon: "target", label: "Kuis dikerjakan", value: quiz?.n ?? 0, sub: quiz?.avg != null ? `Rata-rata nilai ${Math.round(quiz.avg * 100)}` : "Belum ada kuis" },
+    { icon: "cards", label: "Kartu dikuasai", value: mastered, sub: `dari ${formatNumber(cards)} flashcard` },
   ];
 
   const prefs = [
@@ -108,99 +143,120 @@ export default async function ProfilPage() {
   ];
 
   return (
-    <div className="stagger mx-auto max-w-[880px]">
-      <PageHeader title="Profil" description="Kelola informasi dan preferensi akun kamu" />
-
-      {/* Identitas + progres level */}
-      <div className={`${panel} flex items-center gap-4 p-5 sm:gap-6 sm:p-7`}>
-        <AvatarPicker id={String(user._id)} name={user.name} v={user.avatarAt ?? 0} />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xl font-bold sm:text-2xl">{user.name}</h2>
-          <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-            <Mail className="size-4 shrink-0" />
-            <span className="truncate">{user.email}</span>
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-sun-soft px-2.5 py-1 text-sun">Level {lvl.level}</span>
+    <div className="mx-auto max-w-[880px]">
+      {/* Pita jingga: foto & nama pengguna sebagai isi utama (pola profil di moodboard), plus progres level.
+          Tanpa Maha: di halaman ini "tokohnya" adalah penggunanya sendiri. */}
+      <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary">
+        <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:gap-7 sm:px-8 sm:py-8">
+          <AvatarPicker id={String(user._id)} name={user.name} v={user.avatarAt ?? 0} />
+          <div className="min-w-0 flex-1">
+            <p className="font-sans text-[12px] font-bold uppercase tracking-[0.08em] text-white/90">Bergabung {joined}</p>
+            <h1 className="mt-1 truncate text-[26px] font-bold leading-tight text-white sm:text-[30px]">{user.name}</h1>
+            <p className="mt-1 flex items-center gap-2 text-[14px] text-white">
+              <Mail className="size-4 shrink-0" strokeWidth={2.2} />
+              <span className="truncate">{user.email}</span>
+            </p>
             {user.university && (
-              <span className="flex min-w-0 max-w-full items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-muted" title={user.university}>
-                <GraduationCap className="size-3.5 shrink-0" /> <span className="truncate">{user.university}</span>
-              </span>
-            )}
-          </div>
-          <div className="mt-4 max-w-md">
-            <div className="flex justify-between gap-3 text-xs text-muted">
-              <span className="tabular-nums">{formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP</span>
-              <span>{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</span>
-            </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-raised">
-              <div className="level-progress bar-grow h-full rounded-full" style={{ width: `${Math.max(lvl.progress * 100, 2)}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Statistik belajar */}
-      <section className="mt-6" aria-labelledby="stat-title">
-        <h2 id="stat-title" className="mb-3 text-lg font-bold">Statistik Belajar</h2>
-        <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map((s) => <Stat key={s.label} {...s} />)}
-        </div>
-      </section>
-
-      {/* Pengaturan tampilan (per perangkat) */}
-      <section className={`${panel} mt-5 p-5 sm:p-7`}>
-        <h2 className="text-xl font-bold">Pengaturan Tampilan</h2>
-        <p className="text-sm text-muted">Disimpan di perangkat ini — HP dan laptop bisa berbeda.</p>
-        <DisplaySettings />
-      </section>
-
-      {/* Preferensi AI */}
-      <section className={`${panel} mt-5 p-5 sm:p-7`}>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold">Preferensi Belajar</h2>
-            <p className="text-sm text-muted">Dipakai AI untuk menyesuaikan penjelasan dan target harian</p>
-          </div>
-          <Link href="/onboarding?edit=1" className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-sm font-semibold hover:border-primary hover:text-primary">
-            <Pencil className="size-4" /> Ubah
-          </Link>
-        </div>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {prefs.map((x) => (
-            <li key={x.k} className="rounded-2xl bg-raised px-3 py-1.5 text-sm">
-              <span className="text-muted">{x.k}: </span>
-              <span className="font-medium">{x.v}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Akun */}
-      <section className={`${panel} mt-5 p-5 sm:p-7`}>
-        <h2 className="text-xl font-bold">Akun</h2>
-        <ProfileForm name={user.name} university={user.university ?? ""} universityCode={user.universityCode ?? ""} campus={campus} />
-        <div className="mt-1 divide-y divide-line border-t-2 border-line">
-          <Row title="Kata sandi" desc={user.passwordHash ? "Ganti kata sandi yang dipakai untuk masuk" : "Akunmu masuk lewat Google"}>
-            {user.passwordHash ? (
-              <PasswordChange email={user.email} />
-            ) : (
-              <p className="text-sm leading-relaxed text-muted sm:text-right">
-                Belum ada kata sandi. Untuk bisa masuk dengan email juga, keluar lalu pakai “Lupa kata sandi?” di halaman Masuk.
+              <p className="mt-3 flex">
+                <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[13px] font-bold text-white" title={user.university}>
+                  <GraduationCap className="size-4 shrink-0" strokeWidth={2.2} /> <span className="truncate">{user.university}</span>
+                </span>
               </p>
             )}
-          </Row>
-          <Row title="Tampil di Leaderboard" desc="Nama, foto, kampus, XP, dan streak-mu terlihat pengguna lain di peringkat">
-            <BoardVisibility initial={!user.boardOptOut} />
-          </Row>
-          <Row title="Keluar" desc="Keluar dari akun di perangkat ini">
-            <AccountActions />
-          </Row>
-          <Row title="Hapus akun" desc="Hapus akun beserta semua materi & riwayat belajarmu secara permanen">
-            <DeleteAccount email={user.email} hasPassword={!!user.passwordHash} />
-          </Row>
+            {/* Level: bar putih tebal di atas pita (statis, tidak bisa diklik) */}
+            <div className="mt-4 max-w-md">
+              <div className="flex items-baseline justify-between gap-3 text-white">
+                <span className="font-display text-[17px] font-bold">Level {lvl.level}</span>
+                <span className="tabular text-[13px] font-semibold">
+                  {formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label={`Level ${lvl.level}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={levelPct}
+                className="mt-1.5 h-4 overflow-hidden rounded-full bg-white/20"
+              >
+                <div className="meter-fill bar-grow relative h-full rounded-full bg-white" style={{ width: `${Math.max(levelPct, 4)}%` }} />
+              </div>
+              <p className="mt-1.5 text-[12.5px] text-white">
+                {formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}
+              </p>
+            </div>
+          </div>
         </div>
       </section>
+
+      <div className="space-y-7">
+        <StatGroup id="ringkasan" title="Ringkasan" items={overview} cols="lg:grid-cols-4" delay={80} />
+        <StatGroup id="belajar" title="Belajar" items={study} cols="sm:grid-cols-3" delay={120} />
+
+        {/* Preferensi AI: label + isi ringkas dalam satu kartu (bukan daftar baris panjang) */}
+        <section className="fade-up" style={{ animationDelay: "160ms" }} aria-labelledby="preferensi">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="preferensi" className={sectionLabel}>
+                Preferensi Belajar
+              </h2>
+              <p className="mt-0.5 text-sm text-muted">Dipakai AI untuk menyesuaikan penjelasan dan target harian</p>
+            </div>
+            <Link href="/onboarding?edit=1" className="press flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary-soft">
+              <Pencil className="size-4" strokeWidth={2.2} /> Ubah
+            </Link>
+          </div>
+          <dl className={cn(panel, "grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3")}>
+            {prefs.map((x) => (
+              <div key={x.k} className="min-w-0">
+                <dt className="text-[12.5px] text-muted">{x.k}</dt>
+                <dd className="mt-0.5 font-semibold leading-snug">{x.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Pengaturan tampilan (per perangkat) */}
+        <section className="fade-up" style={{ animationDelay: "200ms" }} aria-labelledby="tampilan">
+          <h2 id="tampilan" className={sectionLabel}>
+            Tampilan
+          </h2>
+          <p className="mb-3 mt-0.5 text-sm text-muted">Disimpan di perangkat ini — HP dan laptop bisa berbeda.</p>
+          <div className={cn(panel, "px-5 sm:px-7")}>
+            <DisplaySettings />
+          </div>
+        </section>
+
+        {/* Akun */}
+        <section className="fade-up" style={{ animationDelay: "240ms" }} aria-labelledby="akun">
+          <h2 id="akun" className={cn(sectionLabel, "mb-3")}>
+            Akun
+          </h2>
+          <div className={cn(panel, "px-5 sm:px-7")}>
+            <ProfileForm name={user.name} university={user.university ?? ""} universityCode={user.universityCode ?? ""} campus={campus} />
+            <div className="divide-y divide-line border-t border-line">
+              <Row title="Kata sandi" desc={user.passwordHash ? "Ganti kata sandi yang dipakai untuk masuk" : "Akunmu masuk lewat Google"}>
+                {user.passwordHash ? (
+                  <PasswordChange email={user.email} />
+                ) : (
+                  <p className="text-sm leading-relaxed text-muted sm:text-right">
+                    Belum ada kata sandi. Untuk bisa masuk dengan email juga, keluar lalu pakai “Lupa kata sandi?” di halaman Masuk.
+                  </p>
+                )}
+              </Row>
+              <Row title="Tampil di Leaderboard" desc="Nama, foto, kampus, XP, dan streak-mu terlihat pengguna lain di peringkat">
+                <BoardVisibility initial={!user.boardOptOut} />
+              </Row>
+              <Row title="Keluar" desc="Keluar dari akun di perangkat ini">
+                <AccountActions />
+              </Row>
+              <Row title="Hapus akun" desc="Hapus akun beserta semua materi & riwayat belajarmu secara permanen">
+                <DeleteAccount email={user.email} hasPassword={!!user.passwordHash} />
+              </Row>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
