@@ -37,8 +37,9 @@ distinct silhouette.
    - Streak → a **small flame** kept alive on the raised palm (fragile thing being protected).
    - Ujian → a **graded exam sheet** raised high (the thing being predicted/handed in).
    - Mata Kuliah → a **folder** hugged in front.
-   - Profil → an **easel with a self-portrait canvas** (Maha is painting *itself* = "profil/identity"), brush in one
-     paw, palette in the other. The easel is the stage; the half-painted mini-Maha is the meaning.
+   - Profil → an **easel with an abstract painting** ("profil/identity" = self-expression; Maha is making art),
+     brush in one paw, palette in the other. The easel is the stage; the abstract composition (leaf, sun, arc) is the
+     meaning. Abstract art also survives the tiny 130 px phone size far better than a detailed portrait.
    - Future ideas: Flashcard → a giant study card on an easel/stand being flipped; Kuis → a buzzer/desk with answer
      plates; Beranda/landing → something environmental (not another palm-held object).
 3. **Does the stage change the body pose (not only the object)?** The owner has rejected "standing still + object"
@@ -71,7 +72,7 @@ distinct silhouette.
 | Avatar placeholder white circle | Looked like white spilled on orange | Colour belongs to the theme: warm `--maha-cream` on the band. |
 | Holding a horizontal ID card in both paws at the belly (`IdCard`) | Felt like a generic "person holds a card" clip-art; same "held object at belly" composition as folder; paws covered the card | A card in front of the belly is not a *stage*; it's a sticker. |
 | Lanyard name badge on chest (`NameBadge`) | Still a "thing on the belly" variant; the lanyard crossed the face/chest and looked like decoration | Changing object ≠ changing pose/composition. |
-| Easel + brush + palette + self-portrait (`Easel`, `Brush`, `Palette`) | Accepted ("oke good") after the canvas art was redesigned to a proper mini-Maha (same softRect body, skew, ear tilt, white eyes, cap shape) | The winning move was giving Maha a **place and an action** (painting a portrait of itself) instead of holding a symbol. |
+| Easel + brush + palette (`Easel`, `Brush`, `Palette`) + self-portrait canvas | Pose direction accepted ("oke good"); canvas art then rejected as too literal/detailed and swapped to an abstract composition (owner asked for "lukisan abstrak… gak usah detail banget", Gestalt Closure) | The winning move was giving Maha a **place and an action** (painting at an easel) instead of holding a symbol; the painting itself should be **simple flat shapes the eye completes**, not a literal picture. |
 
 ### 0.4 Checklist before you call a pose "done"
 
@@ -84,27 +85,49 @@ distinct silhouette.
 - [ ] Previewed offline (`poses` + `frames`) and checked in the real band at 1280 px and 390 px, light & dark.
 - [ ] `/maskot` updated, tests added, docs (`maskot-logo.md`, `halaman-akun.md`, this file) updated.
 
-### 0.5 How the easel portrait was redesigned (2026-12-19)
+### 0.5 The easel canvas: from literal portrait to abstract (Gestalt Closure)
 
-The first easel canvas had a simplified mini-Maha (a plain rounded rect with dots, floating hat). The owner said
-"lukisan yang dibikin maha coba di redesign" — the painting itself must be *good*. Redesign rules used:
+History (2026-12-19):
+1. **Mini-Maha portrait v1** (simple rounded rect + dots + floating hat) → "lukisan yang dibikin maha coba di
+   redesign".
+2. **Mini-Maha portrait v2** — rebuilt with the real `softRect` body + `skewX(-6)`, ears behind the body, big white
+   eyes with leaning pupils + bite highlight, cream belly, and the actual cap geometry scaled `0.35` at
+   `translate(159.6 63.4)`. Owner liked the pose ("oke good") but then asked: *"mending ganti lukisan yang dibikin
+   maha jadi seperti lukisan abstrak gitu tapi pastikan bentuknya kaya lukisan tapi gak usah detail banget, paham
+   gak? ingat prinsip Closure (prinsip Gestalt)"*.
+3. **Abstract v3 (current)** — see below. When the owner says "coba bikin variant", generate a contact sheet of
+   several compositions (drawn in SVG, rendered with sharp) and pick the strongest rather than tweaking blindly. The
+   six candidates tried: current (blob + dots), `orbit` (open blue arc around an amber disc), `daun` (green leaf +
+   sun crossed by a blue arc + red accent), `slab` (tilted blue capsule + amber circle + red hook), `arc+dot` (open
+   blue circle + small amber dot + red hook), `sunset` (amber half-sun over a blue strip). Chosen: **daun &
+   matahari** — it reads as a *painting* (a leaf, a sun, a horizon-like stroke) while staying pure geometry.
 
-- **Same construction as the real Maha**, scaled down: `softRect` body with unequal corner radii + `skewX(-6)`,
-  two ears drawn *behind* the body (left body colour, right shade) with cream inner ovals, cream belly ellipse,
-  two big white eyes nearly touching with dark vertical pupils leaning inward and a white bite highlight, line smile.
-- **Cap reused literally**: the exact cap group (band, board, cord, tassel, bobble) scaled `0.35` and translated so
-  the cap centre `(104,36)` lands at `(196,76)` — `translate(159.6 63.4) scale(0.35)`. Don't redraw a "similar"
-  hat; reuse the geometry so it reads as the same character.
-- **Soft portrait backdrop**: a `--flat-cream` rectangle inside the white canvas so the orange body separates from
-  the paper; the white sheet keeps a `--maha-paper-line` backing.
-- **A story in paint**: two red strokes at the right side of the canvas (one solid, one 55 % opacity) where the
-  brush touches; the brush tip (thick red bristles) lands on the upper stroke. The portrait is shifted `-4 px`
-  horizontally so the brush handle doesn't cover the painted face.
-- **Canvas & easel proportions**: white canvas 84×78 at `(158,64)`, wooden ledge 104×10, amber-deep A-frame legs and
-  rear leg, top clamp block. The easel group sits inside `data-rig="root"` *before* the body (so Maha and the brush
-  are in front) but outside the `rotate(-4)` body wrapper so the easel stays upright.
+**Current canvas (`Easel` in `MahaFlat.tsx`, inside the white canvas 84×78 at `158,64`):**
+
+- `--flat-cream` backdrop rect `162,68 76×70 rx 5`.
+- **Green leaf** — `M168 126C172 112 186 104 204 108C200 122 186 132 168 126Z` (`--flat-green`). One closed
+  leaf shape from two arcs meeting at pointed tips: the eye reads "leaf" without a stem or veins.
+- **Amber sun** — `circle cx=216 cy=92 r=11` (`--flat-amber`), half covered by the blue stroke: *closure*, the
+  reader completes the circle behind the stroke.
+- **Blue stroke** — `M196 88C206 98 218 100 232 94`, stroke 7, round caps (`--flat-blue`), crossing in front of
+  the sun like a horizon/cloud; the ends are open on purpose.
+- **Red accent** — `M210 110C218 104 228 106 230 116`, stroke 5.5, round caps (`--flat-red`), a short open arc
+  whose right end meets the brush tip (`Brush` runs `M176 141 224 108` with red bristles at ~`221..230,108..120`).
+- Colours are exactly the four paint dots on the `Palette` (red, blue, green, cream) so the palette "explains"
+  the painting.
+- **Gestalt principles used**: *closure* (sun half hidden by the stroke; open strokes read as complete gestures),
+  *similarity* (same palette across palette/canvas), *proximity* (four shapes grouped in the frame as one
+  composition), *simplicity* (no outlines, no detail; max 4 shapes).
+- **Why abstract wins**: at 130 px phone width the canvas is ~46 px wide — a literal face turns into noise, while
+  four flat colour shapes still read as "a painting". It also keeps the canvas from competing with Maha's own face.
+- Canvas/easel non-painting parts unchanged: white canvas with `--maha-paper-line` backing, clamp block, amber
+  ledge, amber-deep A-frame legs. Easel group is inside `data-rig="root"` before the `rotate(-4)` body wrapper.
 - `VIEW.profile`: full `-4 0 252 220`, band `-6 6 256 188`; `MahaBandSide` width for profile `132 / 208 / 236`;
   `maha-preview.tsx` frame mock width for profile 236.
+
+**Design rule for illustrations made *by* Maha**: prefer 3–5 flat, open forms the viewer completes (a circle cut by
+a stroke, an arc, a leaf-shape, a dot) over literal objects with faces/details. It must look like art (composition,
+negative space, a brush touch), not like an icon set or a diagram.
 
 ---
 
@@ -208,7 +231,7 @@ Colours come **only** from tokens: `--maha-body`, `--maha-shade`, `--maha-cream`
 5. Belly + held object + arm(s), according to pose:
    - `folder`: belly → arm group (folder + right arm + left arm) — folder covers the belly.
    - `profile`: arm group (brush + right arm `ARM_BRUSH`) → belly → `Palette` + left arm `ARM_PALETTE` (palette sits
-     over the lower-left belly); the `Easel` (with the self-portrait canvas) is drawn earlier in `root`, before the
+     over the lower-left belly); the `Easel` (with the abstract canvas) is drawn earlier in `root`, before the
      rotated body wrapper, so the easel stays upright and Maha + brush are in front of the canvas.
    - `flame`: arm group (flame + raised arm) → belly → back arm `ARM_BELLY`.
    - default (`wave`, `exam`): arm group → belly.
@@ -230,13 +253,14 @@ the podium arms (or any future overlay) works automatically.
 | `exam` | Ujian | raised arm `ARM_RAISE` holds a graded `ExamSheet` (red score dot, green check rows, grey backing); other arm `ARM_HIP` on the hip | `-28 2 220 188` | `(54,124)` / `-72` | `pop` |
 | `podium` | Leaderboard | both forearms `ARM_LEAN_L/R` rest on the blue `PodiumBlock` with a white "1"; block drawn after body and arms re-drawn in second `data-rig="body"` | `20 8 168 202` | `(104,150)` / `7` | `pop` |
 | `flame` | Streak | raised palm `ARM_FLAME` holds an amber `Flame` with cream core (amber so it reads against orange); back arm `ARM_BELLY` on the belly, drawn after belly | `-14 14 204 180` | `(54,128)` / `-58` | `pop` |
-| `profile` | Profil (2026-12-19) | stands beside a wooden **easel** (`Easel`) carrying a white canvas with a cream backdrop and a **self-portrait mini-Maha** (same softRect body, ears, white eyes, cap reused at 0.35×), plus two red paint strokes; right arm `ARM_BRUSH` `limb([150,128],[172,140],[183,136],27,23)` holds the `Brush` (amber-deep handle, red bristles) touching the canvas; left arm `ARM_PALETTE` `limb([52,128],[34,148],[54,162],27,23)` holds the `Palette` (amber wood, four paint dots, thumb hole) over the lower-left belly | `-6 6 256 188` (full `-4 0 252 220`) | `(150,128)` / `42` | `profile` |
+| `profile` | Profil (2026-12-19) | stands beside a wooden **easel** (`Easel`) carrying a white canvas with a cream backdrop and an **abstract flat painting** (green leaf, amber sun half-covered by a curved blue stroke, curved red accent touched by the brush; Gestalt closure); right arm `ARM_BRUSH` `limb([150,128],[172,140],[183,136],27,23)` holds the `Brush` (amber-deep handle, red bristles) touching the canvas; left arm `ARM_PALETTE` `limb([52,128],[34,148],[54,162],27,23)` holds the `Palette` (amber wood, four paint dots, thumb hole) over the lower-left belly | `-6 6 256 188` (full `-4 0 252 220`) | `(150,128)` / `42` | `profile` |
 
 Notes:
 - The first two `profile` versions (holding a horizontal ID card in front of the belly with both arms, `IdCard` +
   `ARM_CARD_L/R`; then a lanyard name badge on the chest, `NameBadge` + `ARM_BADGE`) were rejected by the owner
-  ("gak suka sama pose nya"). Both are gone; don't bring them back. The accepted easel + self-portrait painting was
-  redesigned once for the canvas art itself (owner: "lukisan yang dibikin maha coba di redesign") — see §0.5.
+  ("gak suka sama pose nya"). Both are gone; don't bring them back. The accepted easel pose then had its canvas art
+  redone twice — first a redesigned literal mini-Maha portrait, then (current, owner request) an **abstract painting**
+  based on Gestalt closure — see §0.5.
 - `VIEW[pose]` must contain `full` and `band` (and `closeup` for `wave`). `MahaRig` uses `closeup` for `wave`,
   `band` for everything else; `MahaFlat` defaults to `full`.
 - `ARM_SETUP` is `Record<Exclude<MahaPose, "wave">, { armPivot: {x,y}; armFrom: number }>` — every new non-wave pose
@@ -711,11 +735,10 @@ this session — if it comes back, rename it again before running `npm test`.
 4. **`pop` scene + `MahaBandSide`**: all page bands (Mata Kuliah `folder`, Ujian `exam`, Leaderboard `podium`,
    Streak `flame`) rise with their object swinging into place, one blink, then idle. `PageBand` component wraps
    the orange band + title/description/stats/action + `MahaBandSide`.
-5. **`profile` pose + scene** (2026-12-19): easel stage with a self-portrait mini-Maha canvas, brush in the right
-   paw, palette in the left; scene turns to the canvas, paints three strokes with the brush, then faces front.
-   Earlier versions (horizontal ID card in both paws; lanyard name badge on the chest) were rejected by the owner
-   and replaced. The canvas painting was then redesigned (§0.5) at the owner's request ("lukisan yang dibikin maha
-   coba di redesign") to reuse the real Maha's softRect body, ear/eye construction and cap geometry.
+5. **`profile` pose + scene** (2026-12-19): easel stage with an abstract flat painting canvas (leaf, sun cut by a
+   blue stroke, red accent at the brush tip — §0.5), brush in the right paw, palette in the left; scene turns to the
+   canvas, paints three strokes with the brush, then faces front. Earlier versions (horizontal ID card in both paws;
+   lanyard name badge on the chest; literal mini-Maha self-portrait canvas) were rejected by the owner and replaced.
 6. **Review tooling**: `/maskot` page with all poses, band entrances (`RigDemo` with "Putar ulang"), sizes; and
    `scripts/maha-preview.tsx` to render poses/frames offline with sharp.
 7. **Tests**: `maha-rig.test.ts` (7 tests at the time of writing) and the offline frame previews used to validate

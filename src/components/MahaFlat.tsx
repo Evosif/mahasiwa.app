@@ -16,10 +16,12 @@
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
  * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
  * - `flame`  Streak: "menjaga api" — api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
- * - `profile` Profil: berdiri di depan kanvas kayu (easel) dan melukis potret dirinya — satu tangan memegang kuas
- *   yang menyentuh kanvas, tangan lain memegang palet cat di depan perut. Adegan `profile` di rig: naik, menoleh ke
- *   kanvas, mengecat beberapa goresan, lalu menatap depan lagi. (Versi kartu identitas di perut & kartu nama
- *   lanyard ditolak pemilik; easel adalah "panggung" khas halaman ini seperti podium di Leaderboard.)
+ * - `profile` Profil: berdiri di samping kanvas kayu (easel) dan melukis lukisan ABSTRAK (daun hijau, matahari
+ *   amber yang separuh tertutup goresan biru, aksen merah di ujung kuas — prinsip Gestalt Closure) — satu tangan
+ *   memegang kuas, tangan lain memegang palet cat di depan perut. Adegan `profile` di rig: naik, menoleh ke kanvas,
+ *   mengecat beberapa goresan, lalu menatap depan lagi. (Versi kartu identitas di perut, kartu nama lanyard, dan
+ *   potret mini-Maha yang literal ditolak pemilik; easel adalah "panggung" khas halaman ini seperti podium di
+ *   Leaderboard.)
  *
  * Warna dari token `--maha-*` / `--flat-*` (globals.css), sama di kedua tema. `MahaFigure` = isi gambar bersama
  * (dengan penanda `data-rig` untuk rig gerak MahaRig.tsx); `MahaFlat` = versi statis (tidak berkedip).
@@ -209,11 +211,14 @@ function ExamSheet() {
 }
 
 /**
- * Easel kayu dengan kanvas potret diri (mini-Maha: badan softRect miring, telinga, mata putih besar ala aslinya,
- * perut krem, topi toga yang bentuknya sama persis dengan topi Maha) di sebelah kanan badan — "panggung" khas
- * halaman Profil, seperti balok podium di Leaderboard. Latar potret krem lembut; coretan cat merah di kanan adalah
- * tempat kuas Maha sedang bekerja. Digambar di dalam root (tidak ikut miring -4° badan) dan sebelum badan supaya
- * Maha & kuasnya berada di depan kanvas. Kertas kanvas diberi alas abu tipis.
+ * Easel kayu dengan lukisan ABSTRAK "daun & matahari" di kanvas (prinsip Gestalt Closure: bentuk yang belum utuh
+ * tetap terbaca utuh oleh mata karena otak menutup celahnya):
+ *  - daun hijau di kiri-bawah (dua lengkung bertemu runcing) → bentuk daun utuh;
+ *  - matahari amber di kanan-atas yang separuh tertutup goresan biru → lingkaran dilengkapi sendiri oleh pembaca;
+ *  - goresan biru melengkung (terbuka ujungnya) + aksen merah melengkung di kanan-bawah yang ujungnya disentuh kuas.
+ * Cukup empat bentuk datar tanpa garis detail; warnanya sama dengan cat di palet Maha (merah, biru, hijau, krem).
+ * Digambar di dalam root (tidak ikut miring -4° badan) dan sebelum badan supaya Maha & kuasnya berada di depan
+ * kanvas. Kertas kanvas diberi alas abu tipis.
  */
 function Easel() {
   return (
@@ -227,56 +232,28 @@ function Easel() {
       <rect x="158" y="64" width="84" height="78" rx="9" fill="#fff" />
       {/* penjepit atas */}
       <rect x="194" y="55" width="12" height="14" rx="3" fill="var(--flat-amber-deep)" />
-      {/* latar potret: bidang krem lembut di dalam kanvas */}
+      {/* bidang lukisan: latar krem lembut di dalam kanvas (varian C2 — "daun & matahari", abstrak 4 bentuk) */}
       <rect x="162" y="68" width="76" height="70" rx="5" fill="var(--flat-cream)" />
-      {/* coretan cat merah yang sedang dikus oleh Maha di sisi kanan latar */}
-      <path d="M221 103c4-5 8 4 13-2" fill="none" stroke="var(--flat-red)" strokeWidth="4" strokeLinecap="round" />
-      <path d="M218 114c4-2 7 3 12 0" fill="none" stroke="var(--flat-red)" strokeWidth="3" strokeLinecap="round" opacity=".55" />
-      {/* potret diri mini-Maha di kanvas (digeser 4px ke kiri supaya gagang kuas tidak menutupi wajahnya) */}
-      <g transform="translate(-4 0)">
-        {/* telinga (di belakang badan) */}
-        <circle cx="179" cy="89" r="6.5" fill="var(--maha-body)" />
-        <circle cx="179" cy="89" r="3" fill="var(--maha-cream)" />
-        <circle cx="212" cy="88" r="6" fill="var(--maha-shade)" />
-        <circle cx="212" cy="88" r="2.8" fill="var(--maha-cream)" />
-        {/* badan: softRect bersudut tak seragam + skewX(-6), sama seperti badan Maha asli */}
-        <path d={softRect(173, 86, 46, 48, [17, 19, 15, 16])} transform="translate(196 110) skewX(-6) translate(-196 -110)" fill="var(--maha-body)" />
-        {/* perut krem */}
-        <ellipse cx="196" cy="128" rx="11.5" ry="6.5" fill="var(--maha-cream)" />
-        {/* wajah: mata putih besar hampir bersentuhan + pupil lonjong condong ke tengah + kilau putih */}
-        {[{ cx: 189.8, px: 191.6 }, { cx: 202.2, px: 200.4 }].map((e) => (
-          <g key={e.cx}>
-            <ellipse cx={e.cx} cy={107.6} rx="6.3" ry="6.9" fill="#fff" />
-            <ellipse cx={e.px} cy={108.8} rx="2.6" ry="3.9" fill="var(--maha-ink)" />
-            <circle cx={e.px - 1.9} cy={106.4} r="1.6" fill="#fff" />
-          </g>
-        ))}
-        <path d="M192.6 116.4q3.4 3 6.8 0" fill="none" stroke="var(--maha-ink)" strokeWidth="1.6" strokeLinecap="round" />
-        {/* topi toga: bentuknya sama persis dengan topi Maha, diperkecil (0,35×) & dipusatkan di puncak kepala
-            (pusat topi 104,36 → 196,76: translate = 196 − 0,35·104, 76 − 0,35·36) */}
-        <g transform="translate(159.6 63.4) scale(0.35)">
-          <g transform="rotate(-8 104 36)">
-            <path fill="var(--maha-cap-band)" d="M80 38h48v12c0 5-11 8-24 8s-24-3-24-8Z" />
-            <path fill="var(--maha-cap)" d="M104 22 150 36 104 50 58 36Z" />
-            <path fill="none" stroke="var(--flat-amber)" strokeWidth="4" strokeLinecap="round" d="M104 36 138 40" />
-            <path fill="none" stroke="var(--flat-amber)" strokeWidth="4" strokeLinecap="round" d="M138 40v13" />
-            <rect x="133" y="52" width="11" height="11" rx="3" fill="var(--flat-amber)" />
-            <circle cx="104" cy="36" r="4.6" fill="var(--flat-amber)" />
-          </g>
-        </g>
-      </g>
+      {/* daun hijau di kiri-bawah: dua lengkung yang bertemu runcing di ujung (closure: bentuk daun utuh) */}
+      <path d="M168 126C172 112 186 104 204 108C200 122 186 132 168 126Z" fill="var(--flat-green)" />
+      {/* matahari amber di kanan-atas: separuh tertutup goresan biru (lingkaran tetap terbaca utuh) */}
+      <circle cx="216" cy="92" r="11" fill="var(--flat-amber)" />
+      {/* goresan biru melengkung menyilang matahari dari kiri ke kanan atas */}
+      <path d="M196 88C206 98 218 100 232 94" fill="none" stroke="var(--flat-blue)" strokeWidth="7" strokeLinecap="round" />
+      {/* aksen merah melengkung di kanan-bawah; ujung kanannya tepat di ujung kuas Maha */}
+      <path d="M210 110C218 104 228 106 230 116" fill="none" stroke="var(--flat-red)" strokeWidth="5.5" strokeLinecap="round" />
       {/* rak kanvas */}
       <rect x="150" y="140" width="104" height="10" rx="5" fill="var(--flat-amber)" />
     </g>
   );
 }
 
-/** Kuas cat di tapak tangan kanan: gagang kayu, ujung bulu merah yang menyentuh coretan di kanvas. */
+/** Kuas cat di tapak tangan kanan: gagang kayu, ujung bulu merah yang menyentuh ujung cincin merah di kanvas. */
 function Brush() {
   return (
     <g>
-      <path d="M176 141 220 109" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="4.6" strokeLinecap="round" />
-      <path d="M217 112c2-2 6-2 9 1s2 7 0 9Z" fill="var(--flat-red)" />
+      <path d="M176 141 224 108" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M221 111c2-2 6-2 9 1s2 7 0 9Z" fill="var(--flat-red)" />
     </g>
   );
 }
