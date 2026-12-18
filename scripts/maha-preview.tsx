@@ -55,7 +55,7 @@ function frame(pose: MahaPose, p: RigPose) {
   const vb = VIEW[pose][crop]!.split(" ").map(Number);
   const W = 460, H = 250;
   // Dashboard: lebar 320, miring −6° di pojok; pita lain: lebar 190, kanan 32 (lihat MahaBandCorner/MahaBandSide)
-  const w = pose === "wave" ? 320 : pose === "podium" ? 176 : 190;
+  const w = pose === "wave" ? 320 : pose === "podium" ? 176 : pose === "profile" ? 236 : 190;
   const s = w / vb[2], h = vb[3] * s;
   const x = W - (pose === "wave" ? 4 : 32) - w, y = H - h + 12;
   const place = pose === "wave"

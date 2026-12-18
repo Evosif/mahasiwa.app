@@ -66,26 +66,29 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(nums(pose.body)[2])).toBeLessThan(3); // goyang kepala halus
   });
 
-  it("adegan profil: naik memegang kartu, kedip, melirik kartu, lalu kembali menatap dan diam di pose akhir", () => {
-    const setup: RigSetup = { scene: "profile", armPivot: { x: 102, y: 146 }, armFrom: 8 };
+  it("adegan profil: naik dengan kuas, kedip, menoleh ke kanvas & mengecat, lalu kembali tenang di pose akhir", () => {
+    const setup: RigSetup = { scene: "profile", armPivot: { x: 150, y: 128 }, armFrom: 42 };
     const start = rigStartPose(1.85, setup);
     expect(rootYS(start.root)[0]).toBeGreaterThan(100);
     expect(rootYS(start.root)[1]).toBe(1);
-    expect(start.arm).toContain("rotate(8 102 146)");
+    expect(start.arm).toContain("rotate(42 150 128)");
     const rig = createMahaRig({ startScale: 1.85, random: () => 0.5, setup });
     run(rig, 1.02);
     expect(rig.pose().shut).toBe(true); // kedip sekali setelah naik
-    run(rig, 1.8);
-    // menunduk & melirik kartu: badan miring, tangan mengangkat kartu, pupil bergeser
+    run(rig, 1.25);
+    // menoleh ke kanvas & mengecat: badan miring ke kanan, kuas terangkat, pupil melirik kanan
     expect(nums(rig.pose().body)[2]).toBeGreaterThan(1);
     expect(nums(rig.pose().arm)[0]).toBeLessThan(-2);
-    expect(nums(rig.pose().pupil)[1]).toBeGreaterThan(1);
+    expect(nums(rig.pose().pupil)[0]).toBeGreaterThan(1);
+    run(rig, 2.42);
+    expect(rig.pose().shut).toBe(true); // kedip kedua setelah selesai mengecat
     run(rig, 3.4);
     const [y, s] = rootYS(rig.pose().root);
     expect(Math.abs(y)).toBeLessThan(1);
     expect(s).toBe(1);
     expect(Math.abs(nums(rig.pose().arm)[0])).toBeLessThan(1);
     expect(Math.abs(nums(rig.pose().body)[2])).toBeLessThan(1);
+    expect(Math.abs(nums(rig.pose().pupil)[0])).toBeLessThan(1);
   });
 
   it("adegan pop (pita halaman lain): naik dari bawah, tangan ke tempatnya, lalu diam di pose akhir", () => {

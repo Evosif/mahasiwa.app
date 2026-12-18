@@ -110,7 +110,7 @@ export function MahaBandSide({ pose }: { pose: Exclude<MahaPose, "wave"> }) {
         pose === "podium"
           ? "w-[112px] sm:w-[160px] lg:w-[176px]"
           : pose === "profile"
-            ? "w-[112px] sm:w-[170px] lg:w-[190px]"
+            ? "w-[132px] sm:w-[208px] lg:w-[236px]"
             : "w-[124px] sm:w-[170px] lg:w-[190px]",
       )}
     >

@@ -14,10 +14,11 @@
  *   4,20  diam-hidup: napas & goyang kepala sangat halus, sesekali kedip & melirik
  *
  * Adegan masuk Profil (pose `profile`, detik):
- *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, kartu identitas ikut terangkat dari sudut awal
- *   0,55  badan tegak, kartu dipegang mendatar di depan perut
+ *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, kuas cat (lengan kanan) ikut terangkat dari sudut awal
+ *   0,55  badan tegak, lalu menoleh ke kanvas easel di kanan (mata melirik kanan, badan sedikit miring ke kanvas)
  *   0,95  kedip sekali
- *   1,35  menunduk sedikit & melirik kartu di tangannya (kartu diangkat tipis), lalu kembali menatap di 2,05
+ *   1,15  mulai mengecat: kuas mengayun ke atas (-9°), ke bawah (6°), ke atas (-8°), lalu kembali ke posisi semula
+ *   2,15  menatap depan lagi, 2,35 kedip kedua
  *   2,70  diam-hidup seperti adegan lain
  *
  * Bentuk "diam" (semua transform kosong) = pose akhir, jadi saklar "Kurangi animasi" cukup menghapus transform.
@@ -58,8 +59,8 @@ const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.7 } as const;
  * - `pop` (pita halaman lain, pose `folder` / `exam` / `podium` / `flame`): naik dari tepi bawah pita dengan
  *   sedikit squash, "tangan" (lengan + benda yang dipegang) bergerak ke tempatnya dari sudut `armFrom`, kedip
  *   sekali, lalu diam-hidup.
- * - `profile` (halaman Profil, pose `profile`): naik seperti `pop` sambil memegang kartu identitas, lalu
- *   menunduk & melirik kartunya sebentar (kartu ikut terangkat tipis), kembali menatap, lalu diam-hidup.
+ * - `profile` (halaman Profil, pose `profile`): naik seperti `pop`, menoleh ke kanvas easel, mengecat beberapa
+ *   goresan dengan kuas (lengan kanan berayun kecil), lalu kembali menatap depan dan diam-hidup.
  */
 export type RigScene = keyof typeof IDLE_AT;
 export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; armFrom: number };
@@ -147,15 +148,19 @@ export function createMahaRig({
     [0.95, () => { blinks.push(0.95); }],
   ];
 
-  // [waktu, aksi] — adegan Profil: naik sambil memegang kartu, kedip, menengok kartu sebentar, kembali menatap
+  // [waktu, aksi] — adegan Profil: naik, menoleh ke kanvas easel & mengecat tiga goresan, lalu menatap depan
   const profileCues: [number, () => void][] = [
     [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
     [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
     [0.55, () => { s.body.to = 0; }],
+    [0.75, () => { s.lookX.to = 2.6; s.lookY.to = -0.6; s.body.to = 1.6; }],
     [0.95, () => { blinks.push(0.95); }],
-    [1.35, () => { s.body.to = 2.2; s.lookX.to = -1.6; s.lookY.to = 2.4; Object.assign(s.arm, { to: -4.5, k: 130, z: 0.75 }); }],
-    [2.05, () => { s.body.to = 0; s.lookX.to = 0; s.lookY.to = 0; s.arm.to = 0; }],
-    [2.3, () => { blinks.push(2.3); }],
+    [1.15, () => { Object.assign(s.arm, { to: -9, k: 220, z: 0.72 }); }],
+    [1.4, () => { s.arm.to = 6; }],
+    [1.65, () => { s.arm.to = -8; }],
+    [1.9, () => { s.arm.to = 0; }],
+    [2.15, () => { s.lookX.to = 0; s.lookY.to = 0; s.body.to = 0; }],
+    [2.35, () => { blinks.push(2.35); }],
   ];
 
   // [waktu, aksi] — urutan adegan masuk Dashboard

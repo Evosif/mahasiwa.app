@@ -16,7 +16,10 @@
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
  * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
  * - `flame`  Streak: "menjaga api" — api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
- * - `profile` Profil: memegang kartu identitas (KTM) mendatar dengan kedua tangan di depan perut, sedikit miring.
+ * - `profile` Profil: berdiri di depan kanvas kayu (easel) dan melukis potret dirinya — satu tangan memegang kuas
+ *   yang menyentuh kanvas, tangan lain memegang palet cat di depan perut. Adegan `profile` di rig: naik, menoleh ke
+ *   kanvas, mengecat beberapa goresan, lalu menatap depan lagi. (Versi kartu identitas di perut & kartu nama
+ *   lanyard ditolak pemilik; easel adalah "panggung" khas halaman ini seperti podium di Leaderboard.)
  *
  * Warna dari token `--maha-*` / `--flat-*` (globals.css), sama di kedua tema. `MahaFigure` = isi gambar bersama
  * (dengan penanda `data-rig` untuk rig gerak MahaRig.tsx); `MahaFlat` = versi statis (tidak berkedip).
@@ -114,9 +117,10 @@ const ARM_LEAN_R = limb([150, 128], [167, 150], [134, 152], 27, 24);
 // Pose streak: lengan depan menengadah ke samping (telapak di bawah api), lengan belakang melingkar ke perut
 const ARM_FLAME = limb([54, 128], [26, 140], [20, 114], 28, 24);
 const ARM_BELLY = limb([150, 128], [163, 154], [134, 160], 26, 22);
-// Pose profil: kedua lengan melengkung memegang sisi kiri-kanan kartu identitas di depan perut
-const ARM_CARD_L = limb([52, 128], [30, 138], [68, 147], 27, 23);
-const ARM_CARD_R = limb([152, 128], [172, 138], [136, 147], 27, 23);
+// Pose profil: lengan kanan memegang kuas ke arah kanvas (di dalam grup arm), lengan kiri melengkung memegang palet
+// cat di depan perut kiri (digambar setelah perut, statis terhadap badan)
+const ARM_BRUSH = limb([150, 128], [172, 140], [183, 136], 27, 23);
+const ARM_PALETTE = limb([52, 128], [34, 148], [54, 162], 27, 23);
 
 export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile";
 export type MahaCrop = "full" | "closeup" | "band";
@@ -128,7 +132,8 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   exam: { full: "-30 0 230 220", band: "-28 2 220 188" },
   podium: { full: "16 0 174 236", band: "20 8 168 202" },
   flame: { full: "-16 0 216 220", band: "-14 14 204 180" },
-  profile: { full: "0 0 200 220", band: "16 8 174 182" },
+  // profil lebih lebar ke kanan karena ada easel di samping badan
+  profile: { full: "-4 0 252 220", band: "-6 6 256 188" },
 };
 
 /** Titik putar & sudut awal "tangan" saat adegan masuk rig (`pop`), per pose selain wave. */
@@ -137,7 +142,8 @@ export const ARM_SETUP: Record<Exclude<MahaPose, "wave">, { armPivot: { x: numbe
   exam: { armPivot: { x: 54, y: 124 }, armFrom: -72 },
   podium: { armPivot: { x: 104, y: 150 }, armFrom: 7 },
   flame: { armPivot: { x: 54, y: 128 }, armFrom: -58 },
-  profile: { armPivot: { x: 102, y: 146 }, armFrom: 8 },
+  // kuas berputar di bahu kanan Maha; armFrom 42° = kuas tergantung ke bawah saat naik, lalu terangkat ke kanvas
+  profile: { armPivot: { x: 150, y: 128 }, armFrom: 42 },
 };
 
 /**
@@ -203,22 +209,88 @@ function ExamSheet() {
 }
 
 /**
- * Kartu identitas (KTM) mendatar: kartu putih dengan pita atas amber, foto bundar oranye berisi siluet krem,
- * dan tiga baris data. Sisi putih diberi alas abu tipis di belakang supaya tetap terbaca di badan oranye Maha.
+ * Easel kayu dengan kanvas potret diri (mini-Maha: badan softRect miring, telinga, mata putih besar ala aslinya,
+ * perut krem, topi toga yang bentuknya sama persis dengan topi Maha) di sebelah kanan badan — "panggung" khas
+ * halaman Profil, seperti balok podium di Leaderboard. Latar potret krem lembut; coretan cat merah di kanan adalah
+ * tempat kuas Maha sedang bekerja. Digambar di dalam root (tidak ikut miring -4° badan) dan sebelum badan supaya
+ * Maha & kuasnya berada di depan kanvas. Kertas kanvas diberi alas abu tipis.
  */
-function IdCard() {
+function Easel() {
   return (
-    <g transform="rotate(-5 102 146)">
-      <rect x="75" y="129" width="58" height="38" rx="8" fill="var(--maha-paper-line)" />
-      <rect x="73" y="127" width="58" height="38" rx="8" fill="#fff" />
-      <path fill="var(--flat-amber)" d="M81 127h42a8 8 0 0 1 8 8v2.5H73V135a8 8 0 0 1 8-8Z" />
-      <circle cx="88" cy="151" r="9" fill="var(--flat-orange)" />
-      {/* siluet foto (kepala + bahu) yang terpotong rapi di tepi bawah lingkaran foto */}
-      <circle cx="88" cy="147" r="3.5" fill="var(--flat-cream)" />
-      <path fill="var(--flat-cream)" d="M79.94 155c1.1-4.2 4.1-6.2 8.06-6.2s6.96 2 8.06 6.2A9 9 0 0 1 79.94 155Z" />
-      <rect x="101.5" y="143.5" width="22" height="4" rx="2" fill="var(--maha-paper-line)" />
-      <rect x="101.5" y="151" width="16" height="4" rx="2" fill="var(--maha-paper-line)" />
-      <rect x="101.5" y="158.5" width="10" height="4" rx="2" fill="var(--flat-amber)" />
+    <g>
+      {/* kaki belakang & dua kaki depan A-frame (di belakang kanvas) */}
+      <path d="M202 140 208 198" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="7" strokeLinecap="round" />
+      <path d="M170 94 158 198" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="8" strokeLinecap="round" />
+      <path d="M232 94 246 198" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="8" strokeLinecap="round" />
+      {/* kanvas: alas abu tipis + lembar putih */}
+      <rect x="161" y="67" width="84" height="78" rx="9" fill="var(--maha-paper-line)" />
+      <rect x="158" y="64" width="84" height="78" rx="9" fill="#fff" />
+      {/* penjepit atas */}
+      <rect x="194" y="55" width="12" height="14" rx="3" fill="var(--flat-amber-deep)" />
+      {/* latar potret: bidang krem lembut di dalam kanvas */}
+      <rect x="162" y="68" width="76" height="70" rx="5" fill="var(--flat-cream)" />
+      {/* coretan cat merah yang sedang dikus oleh Maha di sisi kanan latar */}
+      <path d="M221 103c4-5 8 4 13-2" fill="none" stroke="var(--flat-red)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M218 114c4-2 7 3 12 0" fill="none" stroke="var(--flat-red)" strokeWidth="3" strokeLinecap="round" opacity=".55" />
+      {/* potret diri mini-Maha di kanvas (digeser 4px ke kiri supaya gagang kuas tidak menutupi wajahnya) */}
+      <g transform="translate(-4 0)">
+        {/* telinga (di belakang badan) */}
+        <circle cx="179" cy="89" r="6.5" fill="var(--maha-body)" />
+        <circle cx="179" cy="89" r="3" fill="var(--maha-cream)" />
+        <circle cx="212" cy="88" r="6" fill="var(--maha-shade)" />
+        <circle cx="212" cy="88" r="2.8" fill="var(--maha-cream)" />
+        {/* badan: softRect bersudut tak seragam + skewX(-6), sama seperti badan Maha asli */}
+        <path d={softRect(173, 86, 46, 48, [17, 19, 15, 16])} transform="translate(196 110) skewX(-6) translate(-196 -110)" fill="var(--maha-body)" />
+        {/* perut krem */}
+        <ellipse cx="196" cy="128" rx="11.5" ry="6.5" fill="var(--maha-cream)" />
+        {/* wajah: mata putih besar hampir bersentuhan + pupil lonjong condong ke tengah + kilau putih */}
+        {[{ cx: 189.8, px: 191.6 }, { cx: 202.2, px: 200.4 }].map((e) => (
+          <g key={e.cx}>
+            <ellipse cx={e.cx} cy={107.6} rx="6.3" ry="6.9" fill="#fff" />
+            <ellipse cx={e.px} cy={108.8} rx="2.6" ry="3.9" fill="var(--maha-ink)" />
+            <circle cx={e.px - 1.9} cy={106.4} r="1.6" fill="#fff" />
+          </g>
+        ))}
+        <path d="M192.6 116.4q3.4 3 6.8 0" fill="none" stroke="var(--maha-ink)" strokeWidth="1.6" strokeLinecap="round" />
+        {/* topi toga: bentuknya sama persis dengan topi Maha, diperkecil (0,35×) & dipusatkan di puncak kepala
+            (pusat topi 104,36 → 196,76: translate = 196 − 0,35·104, 76 − 0,35·36) */}
+        <g transform="translate(159.6 63.4) scale(0.35)">
+          <g transform="rotate(-8 104 36)">
+            <path fill="var(--maha-cap-band)" d="M80 38h48v12c0 5-11 8-24 8s-24-3-24-8Z" />
+            <path fill="var(--maha-cap)" d="M104 22 150 36 104 50 58 36Z" />
+            <path fill="none" stroke="var(--flat-amber)" strokeWidth="4" strokeLinecap="round" d="M104 36 138 40" />
+            <path fill="none" stroke="var(--flat-amber)" strokeWidth="4" strokeLinecap="round" d="M138 40v13" />
+            <rect x="133" y="52" width="11" height="11" rx="3" fill="var(--flat-amber)" />
+            <circle cx="104" cy="36" r="4.6" fill="var(--flat-amber)" />
+          </g>
+        </g>
+      </g>
+      {/* rak kanvas */}
+      <rect x="150" y="140" width="104" height="10" rx="5" fill="var(--flat-amber)" />
+    </g>
+  );
+}
+
+/** Kuas cat di tapak tangan kanan: gagang kayu, ujung bulu merah yang menyentuh coretan di kanvas. */
+function Brush() {
+  return (
+    <g>
+      <path d="M176 141 220 109" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M217 112c2-2 6-2 9 1s2 7 0 9Z" fill="var(--flat-red)" />
+    </g>
+  );
+}
+
+/** Palet cat di tangan kiri: kayu amber dengan empat blok cat dan lubang jempol. */
+function Palette() {
+  return (
+    <g transform="rotate(-10 58 166)">
+      <ellipse cx="58" cy="166" rx="24" ry="15" fill="var(--flat-amber)" />
+      <ellipse cx="67" cy="169" rx="4.2" ry="3.2" fill="var(--flat-amber-deep)" />
+      <circle cx="45" cy="160" r="3.2" fill="var(--flat-red)" />
+      <circle cx="53" cy="157" r="3.2" fill="var(--flat-blue)" />
+      <circle cx="43" cy="168" r="3.2" fill="var(--flat-green)" />
+      <circle cx="50" cy="173" r="3.2" fill="var(--flat-cream)" />
     </g>
   );
 }
@@ -264,9 +336,8 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
       )}
       {pose === "profile" && (
         <>
-          <IdCard />
-          <Limb shape={ARM_CARD_R} fill="var(--maha-shade)" />
-          <Limb shape={ARM_CARD_L} fill="var(--maha-body)" />
+          <Brush />
+          <Limb shape={ARM_BRUSH} fill="var(--maha-body)" />
         </>
       )}
     </g>
@@ -275,6 +346,8 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
   const belly = <ellipse cx="103" cy="160" rx="30" ry="18" transform="rotate(-3 103 160)" fill="var(--maha-cream)" />;
   return (
     <g data-rig="root" transform={start?.root || undefined}>
+      {/* easel berdiri tegak di belakang Maha (tidak ikut miring -4° badan) */}
+      {pose === "profile" && <Easel />}
       <g transform="rotate(-4 102 200)">
         <g data-rig="body">
           {pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
@@ -294,11 +367,19 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
             </g>
           </g>
           <path d={BODY_PATH} transform="translate(102 116) skewX(-6) translate(-102 -116)" fill="var(--maha-body)" />
-          {/* map menutupi perut; lengan menyapa / lembar ujian menggantung di balik perut saat adegan masuk */}
-          {podium ? null : pose === "folder" || pose === "profile" ? (
+          {/* map menutupi perut; kartu nama profil menempel di depan perut; lengan menyapa / lembar ujian
+              menggantung di balik perut saat adegan masuk */}
+          {podium ? null : pose === "folder" ? (
             <>
               {belly}
               {arm}
+            </>
+          ) : pose === "profile" ? (
+            <>
+              {arm}
+              {belly}
+              <Palette />
+              <Limb shape={ARM_PALETTE} fill="var(--maha-body)" />
             </>
           ) : pose === "flame" ? (
             <>

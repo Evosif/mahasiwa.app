@@ -163,7 +163,7 @@ export default async function ProfilPage() {
       {/* Pita jingga: avatar & identitas di kiri, Maha berpose `profile` memegang kartu identitas (KTM) di kanan
           dengan rig gerak (MahaBandSide, adegan `profile`: naik → kedip → melirik kartu → menatap lagi). */}
       <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[214px]">
-        <div className="relative z-10 flex flex-col gap-4 px-5 pb-6 pt-6 pr-[7.5rem] sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:pb-8 sm:pt-8 sm:pr-[13.5rem] lg:pr-[16rem]">
+        <div className="relative z-10 flex flex-col gap-4 px-5 pb-6 pt-6 pr-[7.25rem] sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:pb-8 sm:pt-8 sm:pr-[14.5rem] lg:pr-[17rem]">
           <AvatarPicker id={String(user._id)} name={user.name} v={user.avatarAt ?? 0} />
           <div className="min-w-0 flex-1">
             <p className="font-sans text-[11.5px] font-bold uppercase tracking-[0.08em] text-white/85">Bergabung {joined}</p>
