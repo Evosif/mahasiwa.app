@@ -3,8 +3,8 @@
  * tangan & kaki pendek bulat (tangan kiri melambai), topi toga kecil. Dua nada flat: anggota badan & telinga di
  * belakang lebih gelap. Tanpa garis tepi, tanpa gradasi.
  *
- * Wajah minimalis: mata ala moodboard beruang flat (bola putih dominan, pupil lonjong condong ke tengah, kilau
- * "gigitan" di pupil) + mulut senyum garis kecil. TIDAK ada moncong, hidung, atau pipi merona.
+ * Wajah minimalis: mata ala moodboard beruang flat (bola putih dominan, pupil lonjong condong ke tengah,
+ * tanpa kilau putih) + mulut senyum garis kecil. TIDAK ada moncong, hidung, atau pipi merona.
  *
  * Riwayat penolakan (jangan diulang): kubah tanpa tangan + mata melotot + mulut bergigi ("creepy, gak imut");
  * mata hitam penuh tanpa putih ("sampah"); mata putih besar + pupil bulat + moncong + pipi merona ("matanya jelek", "hilangin blush"); mata titik dengan
@@ -15,7 +15,7 @@
  */
 
 /** Mata (moodboard beruang flat): bola putih besar yang hampir bersentuhan, pupil lonjong tegak condong ke tengah
- * (ke arah hidung), dan kilau berupa "gigitan" putih di sudut kiri atas pupil. */
+ * (ke arah hidung), tanpa kilau putih (dihapus atas permintaan pemilik). */
 const EYES = [
   { cx: 84, px: 89 },
   { cx: 120, px: 115 },
@@ -80,6 +80,11 @@ function softRect(
 // telinga oval miring ke luar, seluruh badan miring sedikit. Wajah TIDAK ikut condong.
 const BODY_PATH = softRect(38, 49, 128, 134, [48, 54, 42, 46]);
 const ARM_WAVE = limb([54, 126], [31, 121], [24, 89], 28, 24);
+// Close-up: tangan diangkat lebih tinggi supaya tapaknya melambai tepat di samping wajah
+const ARM_WAVE_CLOSE = limb([52, 128], [24, 120], [20, 78], 28, 25);
+
+/** full = seluruh badan; closeup = kepala sampai dada (Dashboard, muncul dari tepi bawah pita). */
+const VIEW = { full: "0 0 200 220", closeup: "0 12 196 158" } as const;
 const ARM_REST = limb([150, 128], [171, 134], [170, 158], 27, 23);
 const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
 const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
@@ -88,14 +93,16 @@ export function MahaFlat({
   className,
   style,
   title,
+  crop = "full",
 }: {
+  crop?: keyof typeof VIEW;
   className?: string;
   style?: React.CSSProperties;
   title?: string;
 }) {
   return (
     <svg
-      viewBox="0 0 200 220"
+      viewBox={VIEW[crop]}
       className={className}
       style={style}
       role={title ? "img" : undefined}
@@ -135,7 +142,7 @@ export function MahaFlat({
           fill="var(--maha-cream)"
         />
         <g className="maha-wave">
-          <Limb shape={ARM_WAVE} fill="var(--maha-body)" />
+          <Limb shape={crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE} fill="var(--maha-body)" />
         </g>
         {/* wajah minimalis */}
         {EYES.map((e) => (
@@ -148,7 +155,6 @@ export function MahaFlat({
               ry="10.5"
               fill="var(--maha-ink)"
             />
-            <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
           </g>
         ))}
         {/* kelopak: menutup mata sekejap (kedip) */}

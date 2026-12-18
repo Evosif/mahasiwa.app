@@ -60,7 +60,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      {/* Pita sambutan: jingga solid + Maha v7 muncul dari tepi bawah (seperti header berwarna di moodboard) */}
+      {/* Pita sambutan: jingga solid + Maha v7 close-up muncul dari pojok kanan bawah (seperti header berwarna di moodboard) */}
       <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[250px]">
         <div className="relative z-10 max-w-[34rem] px-5 pb-6 pt-6 pr-[8.5rem] sm:px-8 sm:pb-8 sm:pt-8 sm:pr-8">
           <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-white/90">{today}</p>
@@ -93,15 +93,10 @@ export default async function Dashboard() {
             <Plus className="size-5" strokeWidth={2.5} /> Materi Baru
           </NewMaterialButton>
         </div>
-        {/* lingkaran lembut di belakang Maha supaya badan oranyenya terbaca di atas pita oranye */}
-        {/* Maha miring mengintip dari sisi kanan pita sambil bilang "Haloo!" */}
-        <div aria-hidden className="pointer-events-none absolute -bottom-5 -right-9 w-[175px] sm:-bottom-7 sm:-right-10 sm:w-[270px]">
-          <span className="maha-hello absolute -left-2 top-[18%] -translate-x-full rounded-2xl bg-white px-3 py-1.5 text-[13px] font-bold text-primary-ink sm:-left-4 sm:top-[6%] sm:px-4 sm:py-2 sm:text-base">
-            Haloo!
-            <span className="absolute -bottom-1.5 right-4 size-3 rotate-45 rounded-[2px] bg-white" />
-          </span>
-          <div className="maha-peek origin-bottom-right -rotate-[14deg]">
-            <MahaFlat className="w-full" />
+        {/* Maha close-up: kepala sampai dada, miring, muncul dari pojok kanan bawah pita sambil melambai */}
+        <div aria-hidden className="pointer-events-none absolute -bottom-2.5 -right-4 w-[185px] sm:-bottom-3 sm:-right-1 sm:w-[250px] lg:right-1 lg:w-[320px]">
+          <div className="maha-peek origin-bottom-right -rotate-6">
+            <MahaFlat crop="closeup" className="w-full" />
           </div>
         </div>
       </section>
