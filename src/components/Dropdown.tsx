@@ -85,7 +85,7 @@ export function Dropdown<T extends string>({
         <ul
           id={id}
           role="listbox"
-          className="animate-in absolute inset-x-0 top-full z-40 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-xl shadow-black/10"
+          className="animate-in absolute inset-x-0 top-full z-40 mt-2 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-1.5 shadow-xl shadow-black/10"
         >
           {options.map((o, i) => {
             const sel = o.value === value;
@@ -97,7 +97,7 @@ export function Dropdown<T extends string>({
                 onMouseEnter={() => setHi(i)}
                 onClick={() => pick(o.value)}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm transition-colors",
+                  "flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm transition-colors active:bg-raised",
                   sel ? "font-semibold text-primary" : "text-ink",
                   i === hi && (sel ? "bg-primary-soft" : "bg-raised"),
                 )}

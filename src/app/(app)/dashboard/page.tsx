@@ -102,7 +102,7 @@ export default async function Dashboard() {
             </IconChip>
             <div className="min-w-0">
               <p className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{s.label}</p>
-              <p className="truncate text-2xl font-bold">
+              <p className="tabular truncate text-2xl font-bold">
                 {s.value === null ? (
                   "—"
                 ) : (
@@ -134,7 +134,7 @@ export default async function Dashboard() {
             </div>
           </div>
           <div className="shrink-0 text-right">
-            <p className="text-[13px] font-semibold text-muted">
+            <p className="tabular text-[13px] font-semibold text-muted">
               <span className="text-ink">
                 <CountUp value={lvl.current} delay={180} />
               </span>{" "}
@@ -160,7 +160,7 @@ export default async function Dashboard() {
         <ScoreRing score={goalPct} size={76} color={reached ? "var(--success)" : "var(--sun)"} label={`${goalPct}%`} />
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold">Target Harian</p>
-          <p className="text-[13px] text-muted">
+          <p className="tabular text-[13px] text-muted">
             <b className="text-ink">{todayXp}</b> / {goal} XP
             {" · "}
             {reached ? <span className="font-semibold text-success">tercapai!</span> : todayXp > 0 ? `${goal - todayXp} XP lagi` : "belum mulai"}

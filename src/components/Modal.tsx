@@ -110,7 +110,7 @@ export function Modal({
   return (
     <div
       ref={overlay}
-      className="fixed inset-0 z-50 grid items-end justify-items-center overflow-y-auto bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 grid items-end justify-items-center overflow-y-auto overscroll-contain bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !locked && onClose()}
     >
       {onSubmit ? <form onSubmit={onSubmit} {...panel}>{body}</form> : <div {...panel}>{body}</div>}

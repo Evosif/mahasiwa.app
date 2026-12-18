@@ -113,6 +113,9 @@
   --color-success-solid: var(--success-solid);
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-quicksand), var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  /* Transisi bawaan semua kelas `transition`: ease-out tegas & cepat (umpan balik terasa langsung, tanpa ekor lambat) */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer utilities {
@@ -165,6 +168,19 @@ body {
     outline-offset: 2px;
   }
 
+  /* Rasa aplikasi di HP: tanpa kilatan abu-abu bawaan browser saat diketuk (umpan balik tekan sudah dari .press /
+     .lift / tombol 3D), dan tanpa jeda ketuk-ganda-untuk-zoom pada kontrol. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  a,
+  button,
+  [role="button"],
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
   h1,
   h2,
   h3 {
@@ -198,6 +214,68 @@ body {
 }
 .lift-quiet:hover {
   border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+/* ---------- Umpan balik tekan (redesign 2026-12-18) ----------
+   Terasa saat jari/klik MENEKAN (bukan saat dilepas), ±120 ms. Kartu "3D" turun ke alasnya seperti tombol 3D;
+   kartu ringkasan & tombol biasa sedikit mengecil. Tanpa efek naik saat hover (ditolak pemilik). */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lift,
+.lift-quiet,
+.press {
+  transition-property: border-color, box-shadow, transform, scale;
+  transition-duration: 0.2s, 0.2s, 0.12s, 0.12s;
+  transition-timing-function: var(--ease-out);
+}
+.lift:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--primary-ink);
+}
+.press:active {
+  scale: 0.97;
+}
+.lift-quiet:active {
+  scale: 0.985; /* kartu besar: cukup sedikit */
+}
+.btn-3d,
+.btn-3d-danger,
+.btn-3d-success,
+.btn-3d-line {
+  transition-property: filter, box-shadow, transform, background-color, border-color, color;
+  transition-duration: 0.12s;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Angka yang dihitung & dibandingkan (statistik, XP, skor, waktu) tidak "goyang" lebarnya */
+.tabular,
+.count-up {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Kerangka muat (loading.tsx) ----------
+   Bentuknya sama dengan halaman aslinya supaya tidak ada lompatan tata letak saat isi datang. Denyut pelan
+   hanya untuk menandakan sedang memuat; berhenti total bila animasi dikurangi. */
+.skeleton {
+  background: var(--raised);
+  border-radius: 9999px;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton-card {
+  border: 2px solid var(--line);
+  background: var(--card);
+  border-radius: 1.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
 /* ---------- Animasi agar halaman terasa hidup ----------

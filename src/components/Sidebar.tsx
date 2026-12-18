@@ -19,7 +19,8 @@ const STUDY_PAGES = ["/materi", "/kuis", "/flashcard"];
 
 // Fokus keyboard ditandai latar, bukan garis oranye (garis terpotong tepi sidebar)
 const item = "flex h-[40px] w-full items-center gap-3 whitespace-nowrap rounded-[16px] px-[12px] text-[14px] transition-colors focus-visible:outline-none pointer-coarse:min-h-[44px]";
-const idle = "text-muted hover:bg-raised hover:text-ink focus-visible:bg-raised focus-visible:text-ink";
+// Baris menu: saat ditekan latarnya menyala (baris daftar tidak mengecil seperti tombol)
+const idle = "text-muted hover:bg-raised hover:text-ink focus-visible:bg-raised focus-visible:text-ink active:bg-raised active:text-ink";
 const on = "bg-primary-soft font-medium text-primary";
 // Teks yang disembunyikan saat sidebar diciutkan (muncul lagi saat di-hover)
 const label = "transition-opacity duration-200 collapsed:opacity-0 collapsed:group-hover/side:opacity-100";
