@@ -2045,23 +2045,31 @@ body[data-note-bar] .chapter-chat-trigger {
     animation-name: sheet-in;
   }
 }
-/* Kartu pilihan (Jenis ujian di Buat Prediksi): selalu berwarna lembut, terpilih = alas "3D" warna tua (--tile-lip)
-   tanpa garis tepi; saat ditekan turun ke alasnya. Bukan pasangan background redup + stroke solid. */
+/* Kartu pilihan (Jenis ujian di Buat Prediksi): putih, garis tepi 2px + alas "3D" tipis (bawahan) seperti kartu
+   mata kuliah. Saat aktif garis tepi + alas ikut warna jenis ujiannya (--tile-c), ditekan turun ke alasnya. */
 .choice-tile {
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
   transition:
+    border-color 0.15s var(--ease-out),
     box-shadow 0.15s var(--ease-out),
-    transform 0.12s var(--ease-out),
-    filter 0.15s var(--ease-out);
+    transform 0.12s var(--ease-out);
 }
-.choice-tile:not([data-on]):hover {
-  filter: brightness(0.96);
+
+.choice-tile:hover {
+  border-color: color-mix(in oklab, var(--tile-c) 55%, transparent);
+}
+.choice-tile:not([data-on]):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line);
 }
 .choice-tile[data-on] {
-  box-shadow: 0 4px 0 var(--tile-lip);
+  border-color: var(--tile-c);
+  box-shadow: 0 3px 0 var(--tile-c);
 }
 .choice-tile[data-on]:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--tile-lip);
+  box-shadow: 0 1px 0 var(--tile-c);
 }
 
 /* Keadaan menunggu di popup (gaya Duolingo, tanpa maskot): titik berwarna memantul bergantian + bilah tebal

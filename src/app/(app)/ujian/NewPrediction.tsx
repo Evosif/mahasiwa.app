@@ -7,6 +7,7 @@ import { Button, ErrorText, popupField, popupLabel, popupTextarea } from "@/comp
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseChips } from "@/components/CourseChips";
 import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
+import { ExamTypeIcon, type ExamTypeIconName } from "@/components/ExamTypeIcon";
 import { LoadingState } from "@/components/LoadingState";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
@@ -18,13 +19,13 @@ const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.avif";
 const MAX_FILES = 10;
 /** Panjang minimal teks soal yang bisa diprediksi (sama dengan batas server). */
 const MIN_TEXT = 50;
-// Ikon khusus jenis ujian (FlatIcon latihan/kuis/uts/uas) — bukan ikon halaman lain, supaya maknanya tidak kabur.
-// Tiap kartu selalu berwarna lembut (tint), terpilih = alas 3D warna tua + centang — tanpa garis tepi solid.
-const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon: FlatIconName; tint: string; lip: string }[] = [
-  { value: "latihan", label: "Latihan", desc: "Soal bebas", icon: "latihan", tint: "bg-primary-soft", lip: "var(--flat-orange-deep)" },
-  { value: "kuis", label: "Kuis", desc: "Cek cepat", icon: "kuis", tint: "bg-sun-soft", lip: "var(--flat-amber-deep)" },
-  { value: "uts", label: "UTS", desc: "Tengah semester", icon: "uts", tint: "bg-info-soft", lip: "var(--flat-blue-deep)" },
-  { value: "uas", label: "UAS", desc: "Akhir semester", icon: "uas", tint: "bg-success-soft", lip: "var(--flat-green-deep)" },
+// Ikon garis khusus jenis ujian (ExamTypeIcon) — bukan ikon halaman lain. Kartu putih dengan garis tepi redup dan
+// alas 3D tipis seperti kartu mata kuliah; saat aktif, garis tepi, alas, dan stroke ikon berubah ke warnanya.
+const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon: ExamTypeIconName; color: string }[] = [
+  { value: "latihan", label: "Latihan", desc: "Soal bebas", icon: "latihan", color: "var(--flat-orange-deep)" },
+  { value: "kuis", label: "Kuis", desc: "Cek cepat", icon: "kuis", color: "var(--flat-amber-deep)" },
+  { value: "uts", label: "UTS", desc: "Tengah semester", icon: "uts", color: "var(--flat-blue-deep)" },
+  { value: "uas", label: "UAS", desc: "Akhir semester", icon: "uas", color: "var(--flat-blue)" },
 ];
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
 
@@ -403,8 +404,8 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
 
                       <div>
                         <span className={popupLabel}>Jenis ujian</span>
-                        {/* Kartu pilihan 2×2: selalu berwarna lembut + ikon khusus jenis ujian; terpilih = alas 3D
-                            warna tua (tanpa garis tepi) + lencana centang di pojok */}
+                        {/* Kartu pilihan 2×2: putih dengan garis tepi + alas 3D redup (seperti kartu mata kuliah).
+                            Saat aktif: garis tepi, alas, dan stroke ikon berubah ke warna jenis ujiannya. */}
                         <div role="radiogroup" aria-label="Jenis ujian" className="grid grid-cols-2 gap-2.5 pb-1">
                           {EXAM_TYPES.map((t) => {
                             const on = effectiveType === t.value;
@@ -415,30 +416,23 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                                 role="radio"
                                 aria-checked={on}
                                 data-on={on || undefined}
-                                style={{ "--tile-lip": t.lip } as React.CSSProperties}
+                                style={{ "--tile-c": t.color } as React.CSSProperties}
                                 onClick={() => {
                                   setTypeTouched(true);
                                   setExamType(t.value);
                                 }}
-                                className={cn(
-                                  "choice-tile relative flex min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left",
-                                  t.tint,
-                                )}
+                                className="choice-tile relative flex min-w-0 items-center gap-2.5 rounded-2xl bg-card px-3 py-2.5 text-left"
                               >
-                                <FlatIcon name={t.icon} className="size-9 shrink-0" />
+                                <span
+                                  className={cn("shrink-0 transition-colors", on ? undefined : "text-muted")}
+                                  style={on ? { color: t.color } : undefined}
+                                >
+                                  <ExamTypeIcon name={t.icon} className="size-7" />
+                                </span>
                                 <span className="min-w-0">
                                   <span className="block truncate text-sm font-bold leading-tight text-ink">{t.label}</span>
                                   <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-muted">{t.desc}</span>
                                 </span>
-                                {on && (
-                                  <span className="pop-in absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-card shadow-[0_2px_0_var(--line)]" aria-hidden>
-                                    <span className="grid size-4 place-items-center rounded-full text-white" style={{ background: t.lip }}>
-                                      <svg viewBox="0 0 12 12" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="m2.2 6.3 2.4 2.4 5-5.4" />
-                                      </svg>
-                                    </span>
-                                  </span>
-                                )}
                               </button>
                             );
                           })}
