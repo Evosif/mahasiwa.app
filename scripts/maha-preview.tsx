@@ -13,9 +13,9 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp, { type OverlayOptions } from "sharp";
-import { MahaFlat, VIEW, ARM_SETUP, type MahaPose, type MahaCrop } from "../src/components/MahaFlat";
-import { MahaRig } from "../src/components/MahaRig";
-import { createMahaRig, HELLO_SETUP, type RigPose } from "../src/lib/maha-rig";
+import { MahaFlat, VIEW, type MahaPose, type MahaCrop } from "../src/components/MahaFlat";
+import { MahaRig, rigSetup } from "../src/components/MahaRig";
+import { createMahaRig, type RigPose } from "../src/lib/maha-rig";
 
 (globalThis as unknown as { React: typeof React }).React = React;
 
@@ -27,7 +27,7 @@ const paint = (svg: string) => svg.replace(/var\((--[a-z0-9-]+)\)/g, (_, v: stri
 
 // Semua pita = jingga solid (--primary-solid); pita pastel per halaman ditolak pemilik
 const BAND_BG = tokens.get("--primary-solid") ?? "#c04a0e";
-const BAND: Record<MahaPose, string> = { wave: BAND_BG, folder: BAND_BG, exam: BAND_BG, podium: BAND_BG, flame: BAND_BG };
+const BAND: Record<MahaPose, string> = { wave: BAND_BG, folder: BAND_BG, exam: BAND_BG, podium: BAND_BG, flame: BAND_BG, profile: BAND_BG };
 const POSES = Object.keys(VIEW) as MahaPose[];
 
 async function png(svg: string) {
@@ -88,8 +88,15 @@ async function main() {
     width = x;
   } else {
     const pose = (poseArg ?? "wave") as MahaPose;
-    const times = (timesArg ?? (pose === "wave" ? "0.3,0.85,1.6,2.27,2.31,2.9,3.4,4.5" : "0.1,0.3,0.5,0.8,1.0,1.02,2.5")).split(",").map(Number);
-    const setup = pose === "wave" ? HELLO_SETUP : { scene: "pop" as const, ...ARM_SETUP[pose] };
+    const times = (
+      timesArg ??
+      (pose === "wave"
+        ? "0.3,0.85,1.6,2.27,2.31,2.9,3.4,4.5"
+        : pose === "profile"
+          ? "0.1,0.3,0.5,0.8,1.0,1.45,2.1,3.0"
+          : "0.1,0.3,0.5,0.8,1.0,1.02,2.5")
+    ).split(",").map(Number);
+    const setup = rigSetup(pose);
     const rig = createMahaRig({ startScale: 1.85, random: () => 0.5, setup });
     for (const [i, t] of times.entries()) {
       while (rig.time < t - 1e-6) rig.step(Math.min(1 / 60, t - rig.time));

@@ -9,6 +9,7 @@ import { cn, formatDate, formatNumber } from "@/lib/utils";
 import { todayWIB } from "@/lib/date";
 import { CountUp } from "@/components/ui";
 import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
+import { MahaBandSide } from "@/components/MahaRig";
 import { Material } from "@/models/Material";
 import { QuizAttempt } from "@/models/Quiz";
 import { Flashcard } from "@/models/Flashcard";
@@ -72,7 +73,21 @@ function Stat({ icon, label, value, prefix, unit, sub, href, delay }: StatProps 
   );
 }
 
-function StatGroup({ id, title, items, cols, delay }: { id: string; title: string; items: StatProps[]; cols: string; delay: number }) {
+function StatGroup({
+  id,
+  title,
+  items,
+  cols,
+  delay,
+  children,
+}: {
+  id: string;
+  title: string;
+  items: StatProps[];
+  cols: string;
+  delay: number;
+  children?: React.ReactNode;
+}) {
   return (
     <section className="fade-up" style={{ animationDelay: `${delay}ms` }} aria-labelledby={id}>
       <h2 id={id} className={cn(sectionLabel, "mb-2")}>
@@ -83,6 +98,7 @@ function StatGroup({ id, title, items, cols, delay }: { id: string; title: strin
           <Stat key={s.label} {...s} delay={delay + i * 40} />
         ))}
       </div>
+      {children}
     </section>
   );
 }
@@ -144,32 +160,47 @@ export default async function ProfilPage() {
 
   return (
     <div className="mx-auto max-w-[880px]">
-      {/* Pita jingga: foto & nama pengguna sebagai isi utama (pola profil di moodboard), plus progres level.
-          Tanpa Maha: di halaman ini "tokohnya" adalah penggunanya sendiri. */}
-      <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary">
-        <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:gap-7 sm:px-8 sm:py-8">
+      {/* Pita jingga: avatar & identitas di kiri, Maha berpose `profile` memegang kartu identitas (KTM) di kanan
+          dengan rig gerak (MahaBandSide, adegan `profile`: naik → kedip → melirik kartu → menatap lagi). */}
+      <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[214px]">
+        <div className="relative z-10 flex flex-col gap-4 px-5 pb-6 pt-6 pr-[7.5rem] sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:pb-8 sm:pt-8 sm:pr-[13.5rem] lg:pr-[16rem]">
           <AvatarPicker id={String(user._id)} name={user.name} v={user.avatarAt ?? 0} />
           <div className="min-w-0 flex-1">
-            <p className="font-sans text-[12px] font-bold uppercase tracking-[0.08em] text-white/90">Bergabung {joined}</p>
-            <h1 className="mt-1 truncate text-[26px] font-bold leading-tight text-white sm:text-[30px]">{user.name}</h1>
-            <p className="mt-1 flex items-center gap-2 text-[14px] text-white">
+            <p className="font-sans text-[11.5px] font-bold uppercase tracking-[0.08em] text-white/85">Bergabung {joined}</p>
+            <h1 className="mt-1 truncate text-[23px] font-bold leading-tight text-white sm:text-[26px] lg:text-[30px]">{user.name}</h1>
+            <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-white">
               <Mail className="size-4 shrink-0" strokeWidth={2.2} />
               <span className="truncate">{user.email}</span>
             </p>
             {user.university && (
-              <p className="mt-3 flex">
-                <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[13px] font-bold text-white" title={user.university}>
+              <p className="mt-2.5 flex">
+                <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-bold text-white" title={user.university}>
                   <GraduationCap className="size-4 shrink-0" strokeWidth={2.2} /> <span className="truncate">{user.university}</span>
                 </span>
               </p>
             )}
-            {/* Level: bar putih tebal di atas pita (statis, tidak bisa diklik) */}
-            <div className="mt-4 max-w-md">
-              <div className="flex items-baseline justify-between gap-3 text-white">
-                <span className="font-display text-[17px] font-bold">Level {lvl.level}</span>
-                <span className="tabular text-[13px] font-semibold">
+          </div>
+        </div>
+        <MahaBandSide pose="profile" />
+      </section>
+
+      <div className="space-y-7">
+        <StatGroup
+          id="ringkasan"
+          title="Ringkasan"
+          items={overview}
+          cols="lg:grid-cols-4"
+          delay={80}
+        >
+          {/* Progres level dipindah dari pita ke Ringkasan: meteran tebal ala Dashboard (ikon flat + angka + bilah) */}
+          <div className={cn(panel, "mt-4 flex items-center gap-4 px-4 py-4 sm:px-5")}>
+            <FlatIcon name="bolt" className="size-10" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="truncate font-bold">Level {lvl.level}</p>
+                <p className="tabular shrink-0 text-[13px] font-semibold text-muted">
                   {formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP
-                </span>
+                </p>
               </div>
               <div
                 role="progressbar"
@@ -177,20 +208,21 @@ export default async function ProfilPage() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={levelPct}
-                className="mt-1.5 h-4 overflow-hidden rounded-full bg-white/20"
+                className="mt-2 h-4 overflow-hidden rounded-full bg-raised"
               >
-                <div className="meter-fill bar-grow relative h-full rounded-full bg-white" style={{ width: `${Math.max(levelPct, 4)}%` }} />
+                {levelPct > 0 && (
+                  <div
+                    className="meter-fill bar-grow relative h-full rounded-full"
+                    style={{ width: `${Math.max(levelPct, 6)}%`, background: "var(--flat-orange)" }}
+                  />
+                )}
               </div>
-              <p className="mt-1.5 text-[12.5px] text-white">
+              <p className="mt-1.5 truncate text-[12.5px] text-muted">
                 {formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}
               </p>
             </div>
           </div>
-        </div>
-      </section>
-
-      <div className="space-y-7">
-        <StatGroup id="ringkasan" title="Ringkasan" items={overview} cols="lg:grid-cols-4" delay={80} />
+        </StatGroup>
         <StatGroup id="belajar" title="Belajar" items={study} cols="sm:grid-cols-3" delay={120} />
 
         {/* Preferensi AI: label + isi ringkas dalam satu kartu (bukan daftar baris panjang) */}

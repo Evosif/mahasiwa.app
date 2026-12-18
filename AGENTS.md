@@ -508,4 +508,6 @@ Done and approved by the owner:
 
 - **Streak** (`src/app/(app)/streak/page.tsx`, built 2026-12-18, waiting for review): orange band with the streak as a huge number + Maha `flame`, "Minggu ini" ribbon row + pelindung meter, "Ringkasan" numbers, calendar where consecutive days form one pill (running streak solid orange, older streaks light orange, shielded days blue), XP chart. Details in `.claude/rules/halaman-akun.md`.
 
-Next, one page per request (ask the owner which): Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing.
+- **Profil** (`src/app/(app)/profil/page.tsx`, built 2026-12-19, waiting for review): orange band with avatar placeholder on `--maha-cream` (warm orange-cream, not white), joined date, name, email, campus pill, and Maha `profile` pose (`MahaBandSide`, holding an ID card; `scene: "profile"` in `maha-rig.ts` = rise → blink → glance down at card → face front → idle). "Ringkasan" 4 stats as flat icon + big number + label (no boxes), Level as a full-width Dashboard-`Meter` card (flat bolt, thick orange bar), "Belajar" 3 stats, Preferensi Belajar, Tampilan, Akun. Details in `.claude/rules/halaman-akun.md` and `maskot-logo.md`.
+
+Next, one page per request (ask the owner which): Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing.

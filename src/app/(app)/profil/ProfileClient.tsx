@@ -239,7 +239,8 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
     }
   }
 
-  // Ditaruh di pita jingga Profil: lingkaran putih bercincin, tombol kamera kecil, teks putih
+  // Ditaruh di pita jingga Profil: lingkaran krem jingga hangat (--maha-cream, bukan putih polos yang terasa
+  // tumpah dan bukan krem pucat yang kusam), huruf jingga tua, tombol kamera jingga tua, teks putih
   return (
     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
       <button
@@ -249,7 +250,12 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
         className="press group relative rounded-full"
         aria-label="Ganti foto profil"
       >
-        <Avatar id={id} name={name} v={v} className="size-20 bg-white text-3xl text-primary-ink ring-4 ring-white/25 sm:size-28 sm:text-5xl" />
+        <Avatar
+          id={id}
+          name={name}
+          v={v}
+          className="size-20 bg-[var(--maha-cream)] text-3xl text-primary-ink ring-4 ring-primary-ink/25 sm:size-24 sm:text-4xl lg:size-28 lg:text-5xl"
+        />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
           <Camera className="size-6" />
         </span>
@@ -258,7 +264,10 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
             <Loader2 className="size-6 animate-spin" />
           </span>
         )}
-        <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-[3px] border-[var(--primary-solid)] bg-white text-primary-ink sm:size-9">
+        <span
+          aria-hidden
+          className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-[3px] border-[var(--primary-solid)] bg-primary-ink text-white sm:size-9"
+        >
           <Camera className="size-4" strokeWidth={2.4} />
         </span>
       </button>
@@ -273,7 +282,7 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
           </button>
         )}
       </div>
-      {error && <p className="max-w-48 rounded-lg bg-white px-2 py-1 text-center text-xs text-danger">{error}</p>}
+      {error && <p className="max-w-48 rounded-lg bg-[var(--maha-cream)] px-2 py-1 text-center text-xs text-danger">{error}</p>}
     </div>
   );
 }

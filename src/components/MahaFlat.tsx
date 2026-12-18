@@ -16,6 +16,7 @@
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
  * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
  * - `flame`  Streak: "menjaga api" — api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
+ * - `profile` Profil: memegang kartu identitas (KTM) mendatar dengan kedua tangan di depan perut, sedikit miring.
  *
  * Warna dari token `--maha-*` / `--flat-*` (globals.css), sama di kedua tema. `MahaFigure` = isi gambar bersama
  * (dengan penanda `data-rig` untuk rig gerak MahaRig.tsx); `MahaFlat` = versi statis (tidak berkedip).
@@ -113,8 +114,11 @@ const ARM_LEAN_R = limb([150, 128], [167, 150], [134, 152], 27, 24);
 // Pose streak: lengan depan menengadah ke samping (telapak di bawah api), lengan belakang melingkar ke perut
 const ARM_FLAME = limb([54, 128], [26, 140], [20, 114], 28, 24);
 const ARM_BELLY = limb([150, 128], [163, 154], [134, 160], 26, 22);
+// Pose profil: kedua lengan melengkung memegang sisi kiri-kanan kartu identitas di depan perut
+const ARM_CARD_L = limb([52, 128], [30, 138], [68, 147], 27, 23);
+const ARM_CARD_R = limb([152, 128], [172, 138], [136, 147], 27, 23);
 
-export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame";
+export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile";
 export type MahaCrop = "full" | "closeup" | "band";
 
 /** full = seluruh badan; closeup = kepala sampai dada (Dashboard); band = kepala sampai perut (pita halaman lain). */
@@ -124,6 +128,7 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   exam: { full: "-30 0 230 220", band: "-28 2 220 188" },
   podium: { full: "16 0 174 236", band: "20 8 168 202" },
   flame: { full: "-16 0 216 220", band: "-14 14 204 180" },
+  profile: { full: "0 0 200 220", band: "16 8 174 182" },
 };
 
 /** Titik putar & sudut awal "tangan" saat adegan masuk rig (`pop`), per pose selain wave. */
@@ -132,6 +137,7 @@ export const ARM_SETUP: Record<Exclude<MahaPose, "wave">, { armPivot: { x: numbe
   exam: { armPivot: { x: 54, y: 124 }, armFrom: -72 },
   podium: { armPivot: { x: 104, y: 150 }, armFrom: 7 },
   flame: { armPivot: { x: 54, y: 128 }, armFrom: -58 },
+  profile: { armPivot: { x: 102, y: 146 }, armFrom: 8 },
 };
 
 /**
@@ -197,6 +203,27 @@ function ExamSheet() {
 }
 
 /**
+ * Kartu identitas (KTM) mendatar: kartu putih dengan pita atas amber, foto bundar oranye berisi siluet krem,
+ * dan tiga baris data. Sisi putih diberi alas abu tipis di belakang supaya tetap terbaca di badan oranye Maha.
+ */
+function IdCard() {
+  return (
+    <g transform="rotate(-5 102 146)">
+      <rect x="75" y="129" width="58" height="38" rx="8" fill="var(--maha-paper-line)" />
+      <rect x="73" y="127" width="58" height="38" rx="8" fill="#fff" />
+      <path fill="var(--flat-amber)" d="M81 127h42a8 8 0 0 1 8 8v2.5H73V135a8 8 0 0 1 8-8Z" />
+      <circle cx="88" cy="151" r="9" fill="var(--flat-orange)" />
+      {/* siluet foto (kepala + bahu) yang terpotong rapi di tepi bawah lingkaran foto */}
+      <circle cx="88" cy="147" r="3.5" fill="var(--flat-cream)" />
+      <path fill="var(--flat-cream)" d="M79.94 155c1.1-4.2 4.1-6.2 8.06-6.2s6.96 2 8.06 6.2A9 9 0 0 1 79.94 155Z" />
+      <rect x="101.5" y="143.5" width="22" height="4" rx="2" fill="var(--maha-paper-line)" />
+      <rect x="101.5" y="151" width="16" height="4" rx="2" fill="var(--maha-paper-line)" />
+      <rect x="101.5" y="158.5" width="10" height="4" rx="2" fill="var(--flat-amber)" />
+    </g>
+  );
+}
+
+/**
  * Isi gambar Maha (tanpa <svg>). Bagian ber-`data-rig` digerakkan MahaRig; `start` = transform awal adegan rig
  * (kosong = pose akhir, juga untuk versi statis).
  */
@@ -235,6 +262,13 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           <Limb shape={ARM_FLAME} fill="var(--maha-body)" />
         </>
       )}
+      {pose === "profile" && (
+        <>
+          <IdCard />
+          <Limb shape={ARM_CARD_R} fill="var(--maha-shade)" />
+          <Limb shape={ARM_CARD_L} fill="var(--maha-body)" />
+        </>
+      )}
     </g>
   );
   const podium = pose === "podium";
@@ -261,7 +295,7 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           </g>
           <path d={BODY_PATH} transform="translate(102 116) skewX(-6) translate(-102 -116)" fill="var(--maha-body)" />
           {/* map menutupi perut; lengan menyapa / lembar ujian menggantung di balik perut saat adegan masuk */}
-          {podium ? null : pose === "folder" ? (
+          {podium ? null : pose === "folder" || pose === "profile" ? (
             <>
               {belly}
               {arm}

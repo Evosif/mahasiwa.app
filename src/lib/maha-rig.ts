@@ -13,6 +13,13 @@
  *   2,80  melompat ke ukuran normal (squash & stretch tipis) sambil tangan terangkat dari bawah lalu melambai 2×
  *   4,20  diam-hidup: napas & goyang kepala sangat halus, sesekali kedip & melirik
  *
+ * Adegan masuk Profil (pose `profile`, detik):
+ *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, kartu identitas ikut terangkat dari sudut awal
+ *   0,55  badan tegak, kartu dipegang mendatar di depan perut
+ *   0,95  kedip sekali
+ *   1,35  menunduk sedikit & melirik kartu di tangannya (kartu diangkat tipis), lalu kembali menatap di 2,05
+ *   2,70  diam-hidup seperti adegan lain
+ *
  * Bentuk "diam" (semua transform kosong) = pose akhir, jadi saklar "Kurangi animasi" cukup menghapus transform.
  */
 
@@ -43,13 +50,16 @@ const ARM_HANG = -147.4;
 const EYE_CX = { eyeL: 84, eyeR: 120 } as const;
 export const BLINK_Y = 109;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.7 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
  * - `hello` (Dashboard, pose `wave`): adegan panjang di atas; tangan = lengan menyapa yang berputar di bahu.
- * - `pop` (pita halaman lain, pose `folder` / `exam`): naik dari tepi bawah pita dengan sedikit squash, "tangan"
- *   (lengan + benda yang dipegang) bergerak ke tempatnya dari sudut `armFrom`, kedip sekali, lalu diam-hidup.
+ * - `pop` (pita halaman lain, pose `folder` / `exam` / `podium` / `flame`): naik dari tepi bawah pita dengan
+ *   sedikit squash, "tangan" (lengan + benda yang dipegang) bergerak ke tempatnya dari sudut `armFrom`, kedip
+ *   sekali, lalu diam-hidup.
+ * - `profile` (halaman Profil, pose `profile`): naik seperti `pop` sambil memegang kartu identitas, lalu
+ *   menunduk & melirik kartunya sebentar (kartu ikut terangkat tipis), kembali menatap, lalu diam-hidup.
  */
 export type RigScene = keyof typeof IDLE_AT;
 export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; armFrom: number };
@@ -68,9 +78,9 @@ const rootT = (y: number, s: number) => `translate(0 ${r2(y)}) translate(${ANCHO
 
 /** Pose awal (dirender server): tersembunyi di bawah tepi pita, tangan di posisi awal, mata terbuka. */
 export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP): RigPose {
-  const pop = setup.scene === "pop";
+  const entry = setup.scene !== "hello";
   return {
-    root: pop ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
+    root: entry ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
     body: "",
     face: "",
     pupil: "",
@@ -107,12 +117,12 @@ export function createMahaRig({
   random?: () => number;
   setup?: RigSetup;
 }) {
-  const pop = setup.scene === "pop";
+  const entry = setup.scene !== "hello";
   const idleAt = IDLE_AT[setup.scene];
-  const st = pop ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
+  const st = entry ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
   const s = {
     rootY: spring(st.hidden, 140, 0.7),
-    scale: spring(pop ? 1 : startScale, 200, 0.82),
+    scale: spring(entry ? 1 : startScale, 200, 0.82),
     body: spring(0, 160, 0.78),
     sq: spring(0, 360, 0.75),
     lookX: spring(0, 260, 0.9),
@@ -137,6 +147,17 @@ export function createMahaRig({
     [0.95, () => { blinks.push(0.95); }],
   ];
 
+  // [waktu, aksi] — adegan Profil: naik sambil memegang kartu, kedip, menengok kartu sebentar, kembali menatap
+  const profileCues: [number, () => void][] = [
+    [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
+    [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
+    [0.55, () => { s.body.to = 0; }],
+    [0.95, () => { blinks.push(0.95); }],
+    [1.35, () => { s.body.to = 2.2; s.lookX.to = -1.6; s.lookY.to = 2.4; Object.assign(s.arm, { to: -4.5, k: 130, z: 0.75 }); }],
+    [2.05, () => { s.body.to = 0; s.lookX.to = 0; s.lookY.to = 0; s.arm.to = 0; }],
+    [2.3, () => { blinks.push(2.3); }],
+  ];
+
   // [waktu, aksi] — urutan adegan masuk Dashboard
   const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
@@ -156,7 +177,7 @@ export function createMahaRig({
     [3.9, () => { s.arm.to = 8; }],
     [4.1, () => { s.arm.to = 0; }],
   ];
-  const cues = pop ? popCues : helloCues;
+  const cues = setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : popCues;
   let ci = 0;
 
   function idle() {

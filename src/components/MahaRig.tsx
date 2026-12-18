@@ -8,11 +8,14 @@ import { ARM_SETUP, MahaFigure, VIEW, type MahaPose } from "./MahaFlat";
 /**
  * Maha yang "di-rig": bentuk sama persis dengan `MahaFlat`, tapi tiap bagian (`data-rig`) digerakkan per frame oleh
  * `createMahaRig` (src/lib/maha-rig.ts) lewat atribut `transform` SVG. Pose `wave` (Dashboard) memainkan adegan
- * `hello`; pose lain (`folder`, `exam`) adegan `pop` yang singkat. Tanpa transform = pose akhir, jadi "Kurangi animasi"
+ * `hello`; pose `profile` (Profil) adegan `profile` (naik, melirik kartu identitas, kembali menatap); pose lain
+ * (`folder`, `exam`, `podium`, `flame`) adegan `pop` yang singkat. Tanpa transform = pose akhir, jadi "Kurangi animasi"
  * (data-motion="reduce") cukup mengosongkan transform (aturan CSS `[data-rig]` di globals.css). Loop berhenti saat
  * maskot tak terlihat / tab disembunyikan.
  */
-const setupOf = (pose: MahaPose): RigSetup => (pose === "wave" ? HELLO_SETUP : { scene: "pop", ...ARM_SETUP[pose] });
+export const rigSetup = (pose: MahaPose): RigSetup =>
+  pose === "wave" ? HELLO_SETUP : { scene: pose === "profile" ? "profile" : "pop", ...ARM_SETUP[pose] };
+const setupOf = rigSetup;
 
 export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; className?: string }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -102,8 +105,13 @@ export function MahaBandSide({ pose }: { pose: Exclude<MahaPose, "wave"> }) {
       aria-hidden
       className={cn(
         "pointer-events-none absolute -bottom-3 right-1 sm:right-4 lg:right-8",
-        // podium lebih tinggi (balok di bawah), jadi sedikit lebih sempit supaya topinya tidak terpotong tepi atas pita
-        pose === "podium" ? "w-[112px] sm:w-[160px] lg:w-[176px]" : "w-[124px] sm:w-[170px] lg:w-[190px]",
+        // podium lebih tinggi (balok di bawah), jadi sedikit lebih sempit supaya topinya tidak terpotong tepi atas pita.
+        // Profil lebih sempit di HP supaya nama & email di kiri pita tetap dapat ruang.
+        pose === "podium"
+          ? "w-[112px] sm:w-[160px] lg:w-[176px]"
+          : pose === "profile"
+            ? "w-[112px] sm:w-[170px] lg:w-[190px]"
+            : "w-[124px] sm:w-[170px] lg:w-[190px]",
       )}
     >
       <MahaRig pose={pose} className="w-full" />
