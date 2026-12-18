@@ -6,6 +6,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { connectDB } from "./db";
 import { authSecret, SESSION_COOKIE } from "./secret";
 import { banActive } from "./moderation";
+import { applyStreakFreeze } from "./xp";
 import { User } from "@/models/User";
 
 /** `sv` = versi sesi pengguna saat token dibuat; admin menaikkannya ("paksa keluar") agar token lama ditolak. */
@@ -58,6 +59,8 @@ export const requireUser = cache(async function requireUser() {
   if (!user || (user.sessionVersion ?? 0) !== (session.sv ?? 0)) redirect("/api/auth/logout");
   if (banActive(user)) redirect("/diblokir");
   if (user.bannedAt) User.updateOne({ _id: user._id }, { $set: { bannedAt: null, bannedUntil: null, banReason: "" } }).catch(() => {}); // blokir sementara sudah lewat
+  // Absen kemarin tapi punya pelindung streak → dipakai sekarang, sebelum halaman menghitung streak
+  await applyStreakFreeze(user).catch((err) => console.error("[streak] gagal memakai pelindung:", err));
   return user;
 });
 

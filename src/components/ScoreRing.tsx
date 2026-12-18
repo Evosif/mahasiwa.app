@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
 
 /** Cincin nilai 0–100: hijau ≥ 80, kuning ≥ 60, merah di bawahnya (penilaian AI: Jelaskan Balik, Prediksi Soal; hasil kuis).
- *  `label` mengganti angka di tengah (mis. "3/5" di hasil kuis). */
-export function ScoreRing({ score, size = 68, label }: { score: number; size?: number; label?: string }) {
-  const tone = score >= 80 ? "var(--success)" : score >= 60 ? "var(--sun)" : "var(--danger)";
+ *  `label` mengganti angka di tengah (mis. "3/5" di hasil kuis); `color` (token CSS) mengganti warna otomatis, mis. untuk
+ *  kemajuan target harian yang tidak boleh tampil merah. */
+export function ScoreRing({ score, size = 68, label, color }: { score: number; size?: number; label?: string; color?: string }) {
+  const tone = color ?? (score >= 80 ? "var(--success)" : score >= 60 ? "var(--sun)" : "var(--danger)");
   const r = 26;
   const c = 2 * Math.PI * r;
   return (

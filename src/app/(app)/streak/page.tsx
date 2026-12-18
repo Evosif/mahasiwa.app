@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flame, Shield } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { bestStreak, liveStreak } from "@/lib/xp";
+import { bestStreak, FREEZE_EVERY, liveStreak, MAX_FREEZES } from "@/lib/xp";
 import { cn } from "@/lib/utils";
 import { addDays, todayWIB } from "@/lib/date";
 import { CountUp } from "@/components/ui";
 import { Activity } from "@/models/Activity";
+import { dailyXpGoal } from "@/lib/onboarding";
+import { WeekXpChart } from "./WeekXpChart";
 
 export const metadata = { title: "Streak" };
 
@@ -24,14 +26,25 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
   const { bulan } = await searchParams;
   const today = todayWIB();
 
-  const acts = await Activity.find({ userId: user._id, xp: { $gt: 0 } }).select("date").lean();
+  const acts = await Activity.find({ userId: user._id, xp: { $gt: 0 } }).select("date xp").lean();
   const active = new Set(acts.map((a) => a.date));
   if (user.lastActiveDate === today && user.dailyXp > 0) active.add(today);
+
+  // XP 7 hari terakhir untuk grafik mingguan (hari ini diambil dari User.dailyXp, sama dengan Dashboard)
+  const xpByDay = new Map(acts.map((a) => [a.date, a.xp ?? 0]));
+  if (user.lastActiveDate === today) xpByDay.set(today, Math.max(xpByDay.get(today) ?? 0, user.dailyXp ?? 0));
+  const lastWeek = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((date) => ({ date, xp: xpByDay.get(date) ?? 0 }));
   const isActive = (d: string) => active.has(d);
+  // Hari yang dijaga pelindung streak: tidak aktif, tapi tidak memutus streak
+  const frozen = new Set((user.frozenDays ?? []).filter((d) => !active.has(d)));
+  const isFrozen = (d: string) => frozen.has(d);
+  const inChain = (d: string) => isActive(d) || isFrozen(d);
 
   const streak = liveStreak(user);
-  const best = Math.max(bestStreak(active), streak);
+  const best = Math.max(bestStreak([...active, ...frozen]), streak);
   const doneToday = isActive(today);
+  const freezes = Math.min(user.streakFreezes ?? 0, MAX_FREEZES);
+  const nextFreezeAt = (Math.floor(streak / FREEZE_EVERY) + 1) * FREEZE_EVERY;
 
   // Minggu ini (Senin–Minggu)
   const monday = addDays(today, -dayOfWeek(today));
@@ -51,7 +64,9 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
 
   const message = doneToday
     ? "Streak hari ini aman. Sampai jumpa besok!"
-    : streak > 0
+    : streak > 0 && isFrozen(addDays(today, -1))
+      ? `Pelindung menjaga streakmu kemarin. Belajar hari ini supaya ${streak} hari terus menyala.`
+      : streak > 0
       ? `Belajar sedikit hari ini supaya streak ${streak} hari tidak putus.`
       : "Mulai streak baru hari ini. Cukup satu aktivitas kecil.";
 
@@ -99,18 +114,21 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
           <ol className="mt-6 grid w-full max-w-sm grid-cols-7 gap-1.5">
             {week.map((d, i) => {
               const on = isActive(d);
+              const ice = isFrozen(d);
               const now = d === today;
               return (
                 <li key={d} className="flex flex-col items-center gap-1.5">
                   <span
+                    title={ice ? "Dijaga pelindung streak" : undefined}
                     className={cn(
                       "grid size-9 place-items-center rounded-full",
-                      on ? "pop-in bg-primary text-on-primary" : now ? "border-2 border-dashed border-primary/60" : "bg-raised",
+                      on ? "pop-in bg-primary text-on-primary" : ice ? "bg-info-soft text-info" : now ? "border-2 border-dashed border-primary/60" : "bg-raised",
                       d > today && "opacity-50",
                     )}
                     style={on ? { animationDelay: `${180 + i * 40}ms` } : undefined}
                   >
                     {on && <Flame className="size-4" fill="currentColor" strokeWidth={1.5} />}
+                    {ice && <Shield className="size-4" fill="currentColor" strokeWidth={1.5} />}
                   </span>
                   <span className={cn("text-xs", now ? "font-bold text-ink" : "text-muted")}>{WEEKDAYS[i]}</span>
                 </li>
@@ -126,6 +144,27 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
               Mulai belajar
             </Link>
           )}
+
+          {/* Pelindung streak: didapat tiap kelipatan 7 hari, dipakai otomatis bila absen */}
+          <div className="mt-6 flex w-full max-w-sm items-center gap-3 rounded-2xl bg-paper p-3.5 text-left">
+            <div className="flex shrink-0 gap-1" aria-hidden>
+              {Array.from({ length: MAX_FREEZES }, (_, i) => (
+                <span key={i} className={cn("grid size-9 place-items-center rounded-full", i < freezes ? "bg-info-soft text-info" : "bg-raised text-muted/50")}>
+                  <Shield className="size-5" fill={i < freezes ? "currentColor" : "none"} strokeWidth={1.6} />
+                </span>
+              ))}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">
+                {freezes} / {MAX_FREEZES} pelindung streak
+              </p>
+              <p className="text-[12.5px] leading-snug text-muted">
+                {freezes >= MAX_FREEZES
+                  ? "Penuh. Kalau absen sehari, pelindung dipakai otomatis supaya streak tidak putus."
+                  : `Dapat 1 lagi saat streak ${nextFreezeAt} hari. Dipakai otomatis bila kamu absen sehari.`}
+              </p>
+            </div>
+          </div>
 
           <div className="mt-auto w-full pt-6">
             <div className="grid grid-cols-2 divide-x-2 divide-line border-t-2 border-line pt-5">
@@ -159,19 +198,20 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
             {cells.map((d, i) => {
               if (!d) return <span key={`x${i}`} />;
               const on = isActive(d);
+              const ice = isFrozen(d);
               const col = i % 7;
-              // Hari aktif berurutan disambung pita tipis, seperti kalender streak.
-              const joinLeft = on && col > 0 && isActive(addDays(d, -1)) && d.slice(8) !== "01";
-              const joinRight = on && col < 6 && isActive(addDays(d, 1)) && addDays(d, 1).slice(0, 7) === month;
+              // Hari aktif berurutan (termasuk hari yang dijaga pelindung) disambung pita tipis, seperti kalender streak.
+              const joinLeft = (on || ice) && col > 0 && inChain(addDays(d, -1)) && d.slice(8) !== "01";
+              const joinRight = (on || ice) && col < 6 && inChain(addDays(d, 1)) && addDays(d, 1).slice(0, 7) === month;
               return (
-                <span key={d} className="relative grid h-10 place-items-center" title={on ? "Aktif" : undefined}>
+                <span key={d} className="relative grid h-10 place-items-center" title={on ? "Aktif" : ice ? "Dijaga pelindung streak" : undefined}>
                   {joinLeft && <span className="absolute inset-y-1 left-0 w-1/2 bg-primary-soft" />}
                   {joinRight && <span className="absolute inset-y-1 right-0 w-1/2 bg-primary-soft" />}
                   <span
                     style={on ? { animationDelay: `${120 + i * 8}ms` } : undefined}
                     className={cn(
                       "relative grid size-8 place-items-center rounded-full text-sm",
-                      on ? "pop-in bg-primary font-semibold text-on-primary" : d === today ? "border-2 border-dashed border-primary/60 font-semibold" : d > today ? "text-muted/50" : "text-muted",
+                      on ? "pop-in bg-primary font-semibold text-on-primary" : ice ? "bg-info-soft font-semibold text-info" : d === today ? "border-2 border-dashed border-primary/60 font-semibold" : d > today ? "text-muted/50" : "text-muted",
                     )}
                   >
                     {Number(d.slice(8))}
@@ -181,6 +221,10 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
             })}
           </div>
         </section>
+      </div>
+
+      <div className="fade-up mt-4" style={{ animationDelay: "160ms" }}>
+        <WeekXpChart days={lastWeek} goal={dailyXpGoal(user.preferences?.dailyMinutes)} today={today} />
       </div>
     </div>
   );

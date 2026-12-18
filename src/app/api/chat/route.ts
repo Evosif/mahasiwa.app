@@ -56,7 +56,7 @@ export const POST = withAuth(async (req, session) => {
     { _id: threadId, userId: session.userId },
     // Simpan 200 pesan terakhir saja supaya dokumen tidak menembus batas ukuran MongoDB.
     { $push: { messages: { $each: [{ role: "user", content: message, createdAt: new Date() }], $slice: -200 } } },
-    { new: true, projection: { messages: 1 } },
+    { returnDocument: "after", projection: { messages: 1 } },
   ).lean();
   if (!updated) return jsonError("Percakapan tidak ditemukan", 404);
 

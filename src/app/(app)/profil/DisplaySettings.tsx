@@ -111,6 +111,9 @@ export function DisplaySettings() {
       <Row title="Kurangi animasi" desc="Matikan gerakan dan transisi">
         <Switch label="Kurangi animasi" checked={d.motion === "reduce"} onChange={(v) => setDisplay("motion", v ? "reduce" : "auto")} />
       </Row>
+      <Row title="Efek suara" desc="Bunyi pendek saat menjawab kuis dan menyelesaikan latihan (dan getar di HP)">
+        <Switch label="Efek suara" checked={d.sound === "on"} onChange={(v) => setDisplay("sound", v ? "on" : "off")} />
+      </Row>
     </div>
   );
 }

@@ -53,7 +53,7 @@ The twelve rules that matter most:
 
 ## 2. What the app is
 
-**mahasiswa.app** is an AI study platform for Indonesian university students of **all majors**. Users upload material (PDF / DOCX / PPTX / TXT / MD / photos / YouTube link / pasted text) and the AI produces chaptered notes, flashcards (SM-2), quizzes, mind maps, term explanations, and exam-question predictions. Supporting features: streak, XP, levels, leaderboard, focus timer, profile with photo, public read-only note sharing.
+**mahasiswa.app** is an AI study platform for Indonesian university students of **all majors**. Users upload material (PDF / DOCX / PPTX / TXT / MD / photos / YouTube link / pasted text) and the AI produces chaptered notes, flashcards (SM-2), quizzes, mind maps, term explanations, and exam-question predictions. Supporting features: streak (with streak shields), XP, daily XP goal, levels, leaderboard, focus timer, profile with photo, public read-only note sharing. Practice has a learning-app feel (green/red feedback bar, correct-answer combo, optional sound effects; 2026-12-18) — details in `.claude/rules/materi-latihan.md` and `halaman-akun.md`.
 
 - **Goal:** help every student *understand* their material, with UI/UX that feels good on every device.
 - **Differentiators vs. the reference app pelajarin.ai:** (1) *understanding, not memorizing*; (2) *ready for Indonesian campus midterms/finals (UTS/UAS)*.
@@ -85,9 +85,7 @@ Other scripts: `scripts/seed-leaderboard-demo.mjs` (demo leaderboard accounts, l
 | Variable | Purpose |
 | --- | --- |
 | `MONGODB_URI` | default `mongodb://127.0.0.1:27017/mahasiswa_app` |
-| `NOUS_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_FALLBACK_MODEL` | DeepSeek via Nous Portal (default AI provider + fallback) |
-| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_WHISPER_MODEL` | fast AI + audio transcription |
-| `MISTRAL_API_KEY`, `MISTRAL_OCR_MODEL` | document/image OCR |
+| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_MODEL`, `GROQ_WHISPER_MODEL` | the only AI provider (Qwen: all features incl. reading photos/scans) + audio transcription |
 | `AUTH_SECRET` | ≥ 32 random chars; **required in production** (`src/lib/secret.ts` fails loudly if empty) |
 | `APP_URL` | public origin; **required in production** (Office viewer, reset-password links, sitemap, preview images) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional "Continue with Google"; empty = button hidden |
@@ -214,12 +212,11 @@ Rejected design directions (do not propose again):
 
 | Provider | Used for | Notes |
 | --- | --- | --- |
-| **DeepSeek via Nous Portal** (default + fallback) | tutor/chat (+ chat titles), grading (exam predictions), "Pahami lebih dalam" term insight, sample answers, **exam predictions from old exams** (`/ujian`), flashcard generation, selection edits ("Ubah dengan AI") | `AI_MODEL` = `deepseek/deepseek-v4.1-flash`; fallback `AI_FALLBACK_MODEL` = `deepseek-v4-flash`. **Never use a "pro" model — too expensive.** `think: true` turns reasoning on for answers that must be right (quiz keys, tutor, grading, exam predictions) |
-| **Groq** (`fast: true`) | everything that must be fast: **processing material** (chapter outline, per-chapter notes via `writeChapter` — also used by `rewriteChapter`, summaries of very long material), **quizzes**, **per-material exam-style predictions**, **chapter mind maps**, **Ringkasan Kilat** | `openai/gpt-oss-120b`, **always** `reasoning_effort: "medium"` (owner judged results without reasoning as bad). If Groq fails or is rate-limited, DeepSeek takes over automatically |
-| **Mistral OCR** (`src/lib/extract.ts`) | PDF/DOCX/PPTX/images → Markdown (incl. scans and handwriting in photos) | falls back to local parsers on failure |
+| **Groq + Qwen** (only AI provider since 2026-12-18; Nous/DeepSeek and Mistral OCR were dropped by the owner) | **every** AI feature: material processing (outline, chapter notes, `rewriteChapter`), quizzes, exam-style predictions, mind maps, Ringkasan Kilat, tutor/chat, grading, term insight, `/ujian` exam predictions, flashcards, selection edits | `GROQ_MODEL` = `qwen/qwen3.8-27b`; fallback `GROQ_FALLBACK_MODEL` = `qwen/qwen3.6-27b` (Groq rate limits are per model). Reasoning is on for `think: true` **and** `fast: true` (owner judged results without reasoning as bad), off otherwise; `reasoning_format: "hidden"`. The "on" value differs per model (`thinkEffort`: 3.8 = `"medium"`, 3.6 = `"default"`; for 3.8 `"default"` means *no* reasoning). Output is capped at 16384 tokens (`MAX_OUTPUT`) |
+| **Qwen vision** (`readImage` in `ai.ts`, used by `src/lib/extract.ts`) | photos → Markdown (incl. handwriting), and PDF pages without a text layer (scans: < 40 chars/page, max 60 pages/file) rendered via `pdf-parse` `getScreenshot` | images are rotated/shrunk to ≤ 2000 px JPEG with `sharp` first (Groq rejects base64 images > ~4 MB). DOCX/PPTX/text PDFs use the local parsers; images embedded inside DOCX/PPTX are not read |
 | **Groq Whisper** | audio transcription | legacy: server support kept, no UI to upload audio |
 
-Because chapter notes now go through Groq, watch their quality through reports in `/admin` and the fixtures in `scripts/eval/`.
+Since the model changed, watch note quality through reports in `/admin` and the fixtures in `scripts/eval/`.
 
 ### Shared prompt rules (`RULES` in `ai.ts`)
 `RULES` is appended to **every** system prompt (`withRules`):
@@ -249,7 +246,7 @@ AI work started with `after()` is **lost if the server restarts**. A material/pr
 The owner compares every screen with **pelajarin.ai** (an Indonesian AI study app). You cannot see it, so follow this description. **Copy the feel, not the text or logo.** "Neat and good-looking" beats an exact copy; no gradients or extras beyond what is listed.
 
 ### Visual language
-- **Color:** orange is the primary color (`--primary`); background white / very light grey (neutral light), dark mode = soft navy. All colors come from tokens in `src/app/globals.css` (`paper`, `card`, `raised`, `ink`, `muted`, `line`, `primary`, `primary-soft`, `sun`, `success`, `info`, `danger`). **Do not hardcode new colors.** Tokens are tuned for long study sessions: primary text ≈ 14:1 (up to 16:1), secondary text ≥ 5.5:1 on `paper`/`card`/`raised`, dark-mode text is never pure white. Check contrast before changing anything. `--primary` = accent text; `--primary-solid` = orange surfaces with white labels (`.bg-primary.text-on-primary`, label contrast ≈ 5:1). The browser bar colors in `src/app/layout.tsx` must equal `--paper`.
+- **Color:** orange is the primary color (`--primary`); background white / very light grey (neutral light), dark mode = soft navy. All colors come from tokens in `src/app/globals.css` (`paper`, `card`, `raised`, `ink`, `muted`, `line`, `primary`, `primary-soft`, `sun`, `success`, `info`, `danger`). **Do not hardcode new colors.** Tokens are tuned for long study sessions: primary text ≈ 14:1 (up to 16:1), secondary text ≥ 5.5:1 on `paper`/`card`/`raised`, dark-mode text is never pure white. Check contrast before changing anything. `--primary` = accent text; `--primary-solid` = orange surfaces with white labels (`.bg-primary.text-on-primary`, label contrast ≈ 5:1). `--success-solid` / `--success-ink` (same in both themes, white label 5.0:1) = the green 3D button `Button variant="success"` used only to continue after a correct quiz answer. The browser bar colors in `src/app/layout.tsx` must equal `--paper`.
 - **Fonts:** Poppins for text, Quicksand (rounded) for h1–h3. Base size 15px (`html { font-size: 93.75% }`). Page titles 26px (phone) / 30px (desktop). Don't go bigger — the owner has complained "too big" before.
 - **Cards:** `rounded-3xl border-2 border-line bg-card`.
   - Openable content cards (material, course, prediction, chapter, quiz — class `.lift`): on hover an orange border + orange "3D" base (`box-shadow: 0 4px 0 var(--primary-ink)`) and the card title turns orange (`group-hover:text-primary`). No lift motion, big blurred shadow, gradient, or rotating icon.
@@ -332,7 +329,7 @@ See "Publish (produksi)" in `README.md`: VPS/container with a **persistent disk*
 
 - **Tailwind 4 + global CSS:** global element rules (`*`, `h1`, `select`, `:focus-visible`) must live inside `@layer base`, otherwise they beat Tailwind classes (this once caused an orange outline on the active menu item and borders that wouldn't change color).
 - **Custom variants:** `dark:` uses `[data-theme="dark"]`; `collapsed:` uses `[data-sidebar="collapsed"]`; both attributes are set on `<html>` by the script in `src/app/layout.tsx`. The combination `lg:collapsed:` is **not** generated — use plain CSS (see `.app-main` in `globals.css`).
-- **Mongoose:** models are cached. After changing a schema (e.g. `src/models/User.ts`), **restart the dev server**, otherwise new fields are silently dropped. `Report` and `User` replace their old model themselves in development (`mongoose.deleteModel`), so no restart is needed for them (new indexes, e.g. `Event.lastAt`, are still only created after a restart).
+- **Mongoose:** models are cached. After changing a schema (e.g. `src/models/User.ts`), **restart the dev server**, otherwise new fields are silently dropped. `Report` and `User` replace their old model themselves in development **only when the schema's fields change** (`replaceChangedModel` in `src/models/dev-model.ts`; always deleting the model broke every page query with "buffering timed out" when the dev server started before MongoDB, because page and API bundles each evaluate the model file), so no restart is needed for them (new indexes, e.g. `Event.lastAt`, are still only created after a restart).
 - **Saving notes (`Material.summary`)** (audit 2026-09-29): never read → modify → `save()`. Save one chapter through `saveChapterBody` in `study/notes.ts` (reads the latest, verifies the chapter title is unchanged → 409 "Daftar bab berubah", writes only if `summary` hasn't changed); `PUT /chapters` also filters on the old `summary`. The chapter editor sends `title` + queues saves one at a time. Reordering chapters also renumbers chapters in Quiz data (`chapters`, `questions.chapter`).
 - **Leaderboard ranking** (Dashboard, Profil, Leaderboard) uses one rule: `BOARD_USERS` + `xpRank` in `xp.ts` (finished onboarding, `ON_BOARD`). The 7-day tab filters users **before** cutting the top 100 (`weeklyXpStages`). `awardXp` is one atomic update (aggregation pipeline through the driver).
 - **`memo` evicts entries after the TTL** (it used to never evict; PPTX/DOCX contents piled up in memory).
@@ -341,6 +338,7 @@ See "Publish (produksi)" in `README.md`: VPS/container with a **persistent disk*
 - **Syntax-highlighted code** (2026-09-28): single source `src/lib/code.ts` (lowlight: `common` languages + Dart/MATLAB, `CODE_LANGUAGES`, `codeLanguageLabel`, `highlightCode`). `Markdown` uses `rehype-highlight` + `CodeBlock` (`src/components/CodeBlock.tsx`: language label + Copy; the label comes only from a language the author wrote, never from auto-detect guesses). The chapter editor uses `CodeBlockView.tsx` (CodeBlockLowlight + NodeView: pick the language while editing, label while reading). `MathText` renders ```` ```…``` ```` as `<span class="code-snippet">` (not `<pre>`, since it sits inside `<p>`/`<button>`) and backticks as `.inline-code`. Syntax colors are the `--code-*` tokens in `globals.css`. `normalizeMath` never touches code content.
 - **Mascot blink** uses opacity (open eyes ↔ `.mascot-lids`), **not** `scaleY` + `transform-box: fill-box` on the eyes: the transform version made the eyes stretch/ghost ("creepy") while scrolling in Chrome.
 - **Favicon** follows the browser/OS theme through `matchMedia("(prefers-color-scheme: dark)")` + a `change` listener in the `src/app/layout.tsx` script (swapping `logo-mark-light/dark.svg`). A media query inside the SVG isn't enough (Chrome doesn't refresh it without a reload). It intentionally does **not** follow the in-app Dark/Light toggle (owner's request).
+- **`?next=` after login** is validated in one place, `safeNext` (`src/lib/safe-next.ts`; used by `proxy.ts`, `AuthForm`, onboarding, Google sign-in). Never hand-roll `startsWith("/")` checks: `/\host` is read by browsers as `//host` (open redirect).
 - **Next 16 naming:** `src/proxy.ts` is the middleware entry (login check + `PUBLIC` allow-list).
 
 ---

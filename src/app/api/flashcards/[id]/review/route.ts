@@ -25,12 +25,12 @@ export const POST = withAuth<{ id: string }>(async (req, session, { id }) => {
         repetitions: card.repetitions ?? 0,
       },
       { $set: { ...next, reviewedAt: new Date() } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!updated) continue;
-    if (due) await awardXp(session.userId, XP.flashcardReview);
+    const status = due ? await awardXp(session.userId, XP.flashcardReview) : null;
     track(session.userId, "ulang-kartu");
-    return NextResponse.json({ dueAt: updated.dueAt, interval: updated.interval });
+    return NextResponse.json({ dueAt: updated.dueAt, interval: updated.interval, status });
   }
   return jsonError("Kartu sedang diperbarui. Coba lagi.", 409);
 });

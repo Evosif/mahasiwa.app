@@ -399,6 +399,8 @@ Setelah membalik kartu, jujurlah memilih:
 
 Jarak pastinya tertulis di bawah tiap tombol. Kartu dianggap **Dikuasai** bila jaraknya sudah 21 hari atau lebih.
 
+Di laptop bisa pakai keyboard: **Spasi** atau **Enter** untuk membalik kartu, lalu **1–4** untuk Lupa, Sulit, Bisa, atau Mudah.
+
 > Soal kuis yang salah bisa dijadikan flashcard lewat langkah **Jadwalkan pengulangan** di hasil kuis.`,
   },
   {
@@ -415,7 +417,9 @@ Buka menu **Kuis** di materi, lalu atur:
 - **Tingkat**: Mudah, Sedang, atau Sulit.
 
 ## Mengerjakan
-Jawab lalu klik **Periksa**. Kamu langsung tahu benar atau salah, lengkap dengan pembahasan dan tautan ke bab asalnya. Di laptop bisa pakai keyboard: angka **1–4** atau huruf **A–D**, lalu **Enter**.
+Jawab lalu klik **Periksa**. Kamu langsung tahu benar atau salah (bilah bawah berubah hijau atau merah), lengkap dengan pembahasan dan tautan ke bab asalnya. Jawaban benar berturut-turut dihitung sebagai **beruntun**, dan rekornya tampil di hasil kuis.
+
+Keluar di tengah kuis? Jawabanmu tersimpan di perangkat ini selama 7 hari. Saat kuis dibuka lagi, pilih **Lanjutkan** atau **Mulai dari awal**. Di laptop bisa pakai keyboard: angka **1–4** atau huruf **A–D**, lalu **Enter**.
 
 Untuk Isi Titik-titik, huruf besar-kecil dan tanda baca tidak dipermasalahkan, dan salah ketik satu huruf dimaafkan untuk jawaban yang panjang.
 
@@ -499,25 +503,37 @@ Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut di
 ## Level
 Level naik makin lama makin butuh banyak XP: Level 2 di 50 XP, Level 3 di 200 XP, Level 4 di 450 XP, dan seterusnya. Level tidak berhenti di Level 20 — kamu tetap bisa terus naik.
 
-Level dan progres XP-mu terlihat di kartu Level di Dashboard.`,
+Level dan progres XP-mu terlihat di kartu Level di Dashboard.
+
+## Target harian
+Kartu **Target Harian** di Dashboard menunjukkan XP hari ini dibanding targetmu. Targetnya mengikuti waktu belajar yang kamu pilih saat Kenalan: Santai 20 XP, Normal 40 XP, Serius 60 XP, atau Intens 100 XP. Ganti lewat **Ubah target** di kartu itu.
+
+Setelah menyelesaikan kuis atau sesi flashcard, layar hasil menunjukkan kemajuan target harianmu dan merayakannya saat target tercapai.`,
   },
   {
     slug: "streak",
     category: "progres",
     title: "Menjaga streak",
     desc: "Kapan streak bertambah, kapan putus, dan cara melihat riwayat hari aktifmu.",
-    keywords: "streak api hari berturut-turut putus rekor",
+    keywords: "streak api hari berturut-turut putus rekor pelindung freeze absen",
     body: `Streak adalah jumlah **hari berturut-turut** kamu belajar.
 
 ## Aturannya
 - Satu hari terhitung bila kamu **mendapat XP** hari itu. Cukup satu aktivitas kecil, misalnya menyelesaikan satu bab atau mengulang flashcard yang jatuh tempo.
 - Hari dihitung dengan **waktu Indonesia bagian barat (WIB)**, berganti pukul 00.00 WIB.
-- Bila satu hari penuh terlewat tanpa XP, streak mulai lagi dari awal.
+- Bila satu hari penuh terlewat tanpa XP dan kamu tidak punya pelindung streak, streak mulai lagi dari awal.
+
+## Pelindung streak
+- Kamu mendapat **1 pelindung** setiap streak mencapai kelipatan **7 hari** (7, 14, 21, …). Paling banyak disimpan **2**.
+- Bila kamu absen, pelindung **dipakai otomatis** (satu untuk tiap hari yang terlewat) saat kamu kembali, sehingga streak tidak putus. Streak tidak bertambah di hari yang dilindungi.
+- Hari yang dilindungi tampil dengan ikon perisai biru di kalender Streak. Jumlah pelindungmu terlihat di halaman Streak dan kartu Level di Dashboard.
 
 > **Penting:** mengulang kuis tanpa nilai yang lebih tinggi, atau membuka flashcard yang belum jatuh tempo, tidak memberi XP sehingga tidak menjaga streak.
 
 ## Melihat riwayat
-Halaman [Streak](/streak) menampilkan kalender hari aktif per bulan, streak saat ini, dan rekor terpanjangmu.`,
+Halaman [Streak](/streak) menampilkan kalender hari aktif per bulan, streak saat ini, rekor terpanjangmu, dan grafik **XP 7 hari terakhir** dengan garis target harian.
+
+Bila streakmu belum aman hari ini, Dashboard menampilkan pengingat **Jaga streak** yang langsung mengarah ke kartu yang jatuh tempo.`,
   },
   {
     slug: "leaderboard",
@@ -587,15 +603,16 @@ Perubahan preferensi berlaku untuk hasil AI berikutnya. Catatan yang sudah ada t
   {
     slug: "tampilan",
     category: "akun",
-    title: "Tema, ukuran teks & animasi",
+    title: "Tema, ukuran teks, animasi & suara",
     desc: "Atur tampilan supaya nyaman dibaca lama di setiap perangkat.",
-    keywords: "tema gelap terang dark mode ukuran huruf font teks animasi tampilan",
+    keywords: "tema gelap terang dark mode ukuran huruf font teks animasi tampilan suara bunyi getar",
     body: `Buka bagian **Tampilan** di [Profil](/profil). Pengaturan ini disimpan **per perangkat**, jadi HP dan laptopmu bisa berbeda.
 
 - **Tema**: Otomatis (mengikuti HP/laptop), Terang, atau Gelap. Bisa juga lewat tombol **Mode Gelap/Terang** di sidebar. Halaman depan selalu tampil terang.
 - **Ukuran teks bacaan**: perbesar bila mata cepat lelah saat membaca catatan.
 - **Lebar baris**: **Nyaman** (sekitar 70 huruf per baris, paling mudah diikuti mata) atau **Lebar**.
-- **Kurangi animasi**: mematikan semua gerakan dan transisi.`,
+- **Kurangi animasi**: mematikan semua gerakan dan transisi.
+- **Efek suara**: bunyi pendek saat menjawab kuis, mengingat flashcard, dan menyelesaikan latihan (di HP juga getar singkat saat jawaban salah). Matikan bila belajar di tempat yang perlu tenang.`,
   },
   {
     slug: "privasi-data",

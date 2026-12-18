@@ -1,4 +1,5 @@
-import mongoose, { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { replaceChangedModel } from "./dev-model";
 
 const PreferencesSchema = new Schema(
   {
@@ -37,6 +38,9 @@ const UserSchema = new Schema(
     streak: { type: Number, default: 0 },
     lastActiveDate: { type: String, default: "" }, // YYYY-MM-DD (WIB)
     dailyXp: { type: Number, default: 0 }, // XP yang didapat pada lastActiveDate
+    // Pelindung streak (src/lib/xp.ts: applyStreakFreeze): sisa pelindung (maks. 2) + hari yang pernah dilindungi
+    streakFreezes: { type: Number, default: 0 },
+    frozenDays: { type: [String], default: [] }, // YYYY-MM-DD (WIB), maks. 120 terakhir
     avatar: { type: Buffer, select: false }, // foto profil (JPEG kecil)
     avatarType: { type: String, select: false },
     avatarAt: { type: Number, default: 0 }, // versi foto untuk cache-busting; 0 = tidak ada
@@ -54,6 +58,6 @@ const UserSchema = new Schema(
 
 UserSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 
-// Pengembangan: model lama di cache Mongoose memakai schema sebelum diubah; ganti supaya tidak perlu restart server
-if (process.env.NODE_ENV !== "production" && models.User) mongoose.deleteModel("User");
+// Pengembangan: ganti model di cache Mongoose hanya bila schema-nya berubah (lihat dev-model.ts)
+replaceChangedModel("User", UserSchema);
 export const User: Model<InferSchemaType<typeof UserSchema>> = models.User || model("User", UserSchema);

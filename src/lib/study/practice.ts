@@ -42,7 +42,7 @@ export type QuizQuestion = { question: string; options: string[]; answerIndex: n
 
 /**
  * Soal kuis dari catatan bab yang dipilih (bukan file mentah, supaya sama dengan yang dibaca mahasiswa).
- * Jenis: pilihan ganda (4 opsi), benar/salah, atau isi titik-titik. Lewat Groq dengan penalaran (cadangan DeepSeek).
+ * Jenis: pilihan ganda (4 opsi), benar/salah, atau isi titik-titik. Lewat Groq/Qwen dengan penalaran (cadangan model kedua).
  */
 export async function generateQuiz(
   materialId: string,

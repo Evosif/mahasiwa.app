@@ -83,7 +83,7 @@ export default async function ProfilPage() {
   const quiz = quizAgg[0];
 
   const stats: StatProps[] = [
-    { icon: Flame, tone: "primary", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak(activeDays), streak))} hari`, href: "/streak" },
+    { icon: Flame, tone: "primary", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak([...activeDays, ...(user.frozenDays ?? [])]), streak))} hari`, href: "/streak" },
     { icon: Zap, tone: "sun", label: "Total XP", value: user.xp, sub: `+${formatNumber(weekXp)} XP 7 hari terakhir` },
     { icon: Trophy, tone: "info", label: "Peringkat", value: board.rank ? "#" + formatNumber(board.rank) : "—", sub: board.rank ? `dari ${formatNumber(Math.max(board.total, board.rank))} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
     { icon: CalendarCheck, tone: "success", label: "Hari aktif", value: activeDays.size, unit: "hari", sub: `Sejak ${formatDate(user.createdAt)}` },

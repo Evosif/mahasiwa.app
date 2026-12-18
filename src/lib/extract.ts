@@ -2,7 +2,7 @@ import "server-only";
 import path from "node:path";
 
 import { AUDIO_EXT } from "./limits";
-import { transcribe } from "./ai";
+import { canReadImages, readImage, transcribe } from "./ai";
 
 export { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, MAX_AUDIO_BYTES, MAX_AUDIO_MB } from "./limits";
 
@@ -35,79 +35,73 @@ export async function extractText(buffer: Buffer, fileName: string): Promise<str
   // Rekaman kuliah: ubah ucapan jadi teks, lalu diproses seperti materi lain
   if (isAudio(ext)) return normalize(await transcribe(buffer, fileName, MIME[ext]));
 
-  if (process.env.MISTRAL_API_KEY) {
-    try {
-      return normalize(await mistralOCR(buffer, fileName, ext));
-    } catch (err) {
-      // Gambar hanya bisa dibaca lewat OCR; dokumen masih bisa pakai parser lokal.
-      if (isImage(ext)) throw err;
-      console.error("Mistral OCR gagal, pakai parser lokal:", err);
-    }
-  } else if (isImage(ext)) {
-    throw new Error("Pembaca gambar sedang tidak tersedia");
+  if (isImage(ext)) {
+    if (!canReadImages()) throw new Error("Pembaca gambar sedang tidak tersedia");
+    const text = await readPicture(buffer);
+    if (!text.trim()) throw new Error("Tidak ada tulisan yang terbaca di gambar");
+    return normalize(text);
   }
   return normalize(await localExtract(buffer, ext));
 }
 
-// ---- Mistral OCR: PDF/DOCX/PPTX/gambar → Markdown (termasuk scan & tulisan di foto) ----
+// ---- Membaca gambar lewat AI (foto & halaman PDF hasil scan; sejak 2026-12-18 menggantikan Mistral OCR) ----
 
-const MISTRAL = "https://api.mistral.ai/v1";
-const INLINE_LIMIT = 20 * 1024 * 1024; // di atas ini, unggah lewat Files API
+/** Sisi terpanjang gambar yang dikirim ke AI: cukup tajam untuk tulisan, tetap di bawah batas ±4 MB base64. */
+const IMAGE_MAX_SIDE = 2000;
 
-async function mistral<T>(url: string, init: RequestInit): Promise<T> {
-  const res = await fetch(MISTRAL + url, {
-    ...init,
-    headers: { Authorization: `Bearer ${process.env.MISTRAL_API_KEY}`, ...init.headers },
-    signal: AbortSignal.timeout(5 * 60 * 1000),
-  });
-  if (!res.ok) throw new Error(`Mistral ${url} ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  return res.json() as Promise<T>;
+/** Putar sesuai EXIF, perkecil, dan ubah ke JPEG (sekaligus menangani AVIF/WebP), lalu baca teksnya. */
+async function readPicture(buffer: Buffer | Uint8Array) {
+  const sharp = (await import("sharp")).default;
+  const jpeg = await sharp(buffer)
+    .rotate()
+    .resize({ width: IMAGE_MAX_SIDE, height: IMAGE_MAX_SIDE, fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "#ffffff" })
+    .jpeg({ quality: 85 })
+    .toBuffer();
+  return readImage(jpeg, "image/jpeg");
 }
 
-async function mistralOCR(buffer: Buffer, fileName: string, ext: string) {
-  const mime = MIME[ext];
-  const isImage = mime.startsWith("image/");
-  let uploadedId: string | null = null;
+/** Halaman PDF dengan teks sesedikit ini dianggap hasil scan/foto dan dibaca sebagai gambar. */
+const SCAN_MIN_CHARS = 40;
+/** Batas halaman scan yang dibaca AI per file (biaya & waktu); sisanya memakai teks bawaan PDF. */
+const MAX_SCAN_PAGES = 60;
+/** Halaman yang dibaca bersamaan. */
+const SCAN_CONCURRENCY = 4;
+
+async function extractPdf(buffer: Buffer) {
+  const { PDFParse } = await import("pdf-parse");
+  const parser = new PDFParse({ data: new Uint8Array(buffer) });
   try {
-    let url: string;
-    if (buffer.length <= INLINE_LIMIT) {
-      url = `data:${mime};base64,${buffer.toString("base64")}`;
-    } else {
-      const form = new FormData();
-      form.set("purpose", "ocr");
-      form.set("file", new Blob([new Uint8Array(buffer)], { type: mime }), fileName);
-      uploadedId = (await mistral<{ id: string }>("/files", { method: "POST", body: form })).id;
-      url = (await mistral<{ url: string }>(`/files/${uploadedId}/url?expiry=1`, { method: "GET" })).url;
+    const result = await parser.getText();
+    const scanned = result.pages.filter((p) => p.text.replace(/\s+/g, "").length < SCAN_MIN_CHARS).map((p) => p.num);
+    if (!scanned.length || !canReadImages()) return result.text;
+
+    const read = new Map<number, string>();
+    const todo = scanned.slice(0, MAX_SCAN_PAGES);
+    for (let i = 0; i < todo.length; i += SCAN_CONCURRENCY) {
+      const batch = todo.slice(i, i + SCAN_CONCURRENCY);
+      const shots = await parser.getScreenshot({ partial: batch, desiredWidth: IMAGE_MAX_SIDE, imageBuffer: true, imageDataUrl: false });
+      await Promise.all(
+        shots.pages.map(async (s) => {
+          try {
+            read.set(s.pageNumber, await readPicture(s.data));
+          } catch (err) {
+            // Satu halaman gagal dibaca tidak boleh menggagalkan seluruh materi.
+            console.error(`[extract] gagal membaca halaman PDF ${s.pageNumber}:`, err instanceof Error ? err.message : err);
+          }
+        }),
+      );
     }
-    const result = await mistral<{ pages: { index: number; markdown: string }[] }>("/ocr", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.MISTRAL_OCR_MODEL ?? "mistral-ocr-latest",
-        document: isImage ? { type: "image_url", image_url: url } : { type: "document_url", document_url: url },
-      }),
-    });
-    return result.pages
-      .sort((a, b) => a.index - b.index)
-      .map((p) => p.markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, "")) // buang referensi gambar
-      .join("\n\n");
+    return result.pages.map((p) => read.get(p.num) || p.text).join("\n\n");
   } finally {
-    if (uploadedId) await mistral(`/files/${uploadedId}`, { method: "DELETE" }).catch(() => {});
+    await parser.destroy();
   }
 }
 
-// ---- Parser lokal (cadangan) ----
+// ---- Parser lokal ----
 
 async function localExtract(buffer: Buffer, ext: string) {
-  if (ext === ".pdf") {
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: new Uint8Array(buffer) });
-    try {
-      return (await parser.getText()).text;
-    } finally {
-      await parser.destroy();
-    }
-  }
+  if (ext === ".pdf") return extractPdf(buffer);
   if (ext === ".docx") {
     const mammoth = await import("mammoth");
     return (await mammoth.extractRawText({ buffer })).value;

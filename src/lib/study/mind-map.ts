@@ -68,7 +68,7 @@ CATATAN BAB:
 ${c.body.slice(0, 24_000)}`,
           },
         ],
-        // Groq (dengan penalaran) supaya peta cepat muncul; DeepSeek jadi cadangan
+        // Groq/Qwen (dengan penalaran) supaya peta cepat muncul; model kedua jadi cadangan
         { temperature: 0.3, maxTokens: 3000, fast: true, feature: "mindmap" },
       );
       const tree = cleanTree({ label: c.title, note: leadText(c.body, 220), children });

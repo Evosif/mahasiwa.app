@@ -12,7 +12,7 @@ export const summaryHash = (summary: string) => createHash("sha1").update(summar
 
 /**
  * Ringkasan Kilat untuk malam sebelum ujian: per bab poin inti, rumus, istilah, dan jebakan, disusun dari catatan bab
- * (Groq supaya cepat, cadangan DeepSeek). Disimpan di `Material.cheatSheet`; dibuat ulang bila catatan berubah atau `force`.
+ * (Groq/Qwen dengan penalaran, cadangan model kedua). Disimpan di `Material.cheatSheet`; dibuat ulang bila catatan berubah atau `force`.
  */
 export async function cheatSheet(materialId: string, userId: string, force = false): Promise<string | null> {
   const raw = await Material.collection.findOne(

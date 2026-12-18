@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleCheck, RotateCw } from "lucide-react";
 import { Markdown } from "./Markdown";
 import { Button, ErrorText } from "./ui";
+import { DailyGoalNote } from "./DailyGoalNote";
+import { playSound } from "@/lib/sound";
+import type { XpStatus } from "@/lib/xp";
 import { api } from "@/lib/fetcher";
 import { intervalLabel, nextInterval, schedule, type Grade, type SrsState } from "@/lib/srs";
 import { cn } from "@/lib/utils";
@@ -83,15 +86,47 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Status target harian terakhir dari server + apakah target tercapai di sesi ini (untuk perayaan di akhir)
+  const [status, setStatus] = useState<XpStatus | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
 
   const card = queue[0];
+
+  // Keyboard (seperti Anki): Spasi/Enter = balik kartu, 1–4 = Lupa/Sulit/Bisa/Mudah setelah jawaban terlihat.
+  // FlipCard yang sedang fokus sudah menangani Spasi/Enter sendiri (defaultPrevented), jadi tidak dibalik dua kali.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (!card || busy || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+    if ((e.key === " " || e.key === "Enter") && !target.closest("button, a")) {
+      e.preventDefault();
+      setFlipped((f) => !f);
+      return;
+    }
+    const n = "1234".indexOf(e.key);
+    if (flipped && n >= 0) {
+      e.preventDefault();
+      void grade(n as Grade);
+    }
+  });
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
 
   async function grade(g: Grade) {
     if (!card || busy) return;
     setBusy(true);
     setError("");
     try {
-      await api(`/api/flashcards/${card.id}/review`, { json: { grade: g } });
+      const res = await api<{ status?: XpStatus | null }>(`/api/flashcards/${card.id}/review`, { json: { grade: g } });
+      const reached = celebrate || !!res.status?.reachedNow;
+      if (res.status) setStatus(res.status);
+      setCelebrate(reached);
+      // Bunyi: kartu terakhir → perayaan; kartu yang diingat (Bisa/Mudah) → bunyi "benar" pendek
+      if (g !== 0 && queue.length === 1) playSound(reached ? "target" : "selesai");
+      else if (g >= 2) playSound("benar");
       setFlipped(false);
       // Kartu "Lupa" diulang di akhir sesi (keadaan pengulangannya ikut diperbarui untuk label jarak)
       setQueue((q) => {
@@ -116,6 +151,7 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
         </span>
         <h2 className="mt-5 text-[22px] font-bold sm:text-2xl">Sesi selesai</h2>
         <p className="mt-1 max-w-md text-muted">{done} kartu diulas. Kartu akan muncul lagi tepat sebelum kamu lupa.</p>
+        {status && <DailyGoalNote status={{ ...status, reachedNow: celebrate }} className="mt-5 w-full max-w-sm text-left" />}
         {onFinish ? (
           <Button size="lg" className="mt-6 h-12 w-full px-8 sm:w-auto" onClick={onFinish}>Kembali</Button>
         ) : (
@@ -172,6 +208,9 @@ export function FlashcardReview({ cards, onFinish }: { cards: Card[]; onFinish?:
           <ErrorText>{error}</ErrorText>
         </div>
       )}
+      <p className="mt-3 text-center text-xs text-muted max-lg:hidden">
+        {flipped ? "Tombol 1–4 = Lupa / Sulit / Bisa / Mudah · Spasi = balik kartu" : "Spasi atau Enter = lihat jawaban"}
+      </p>
     </div>
   );
 }

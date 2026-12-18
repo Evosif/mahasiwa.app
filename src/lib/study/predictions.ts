@@ -56,7 +56,7 @@ CATATAN BAB:
 ${notes}`,
       },
     ],
-    // Groq dulu supaya cepat (permintaan pemilik), DeepSeek otomatis jadi cadangan bila Groq gagal
+    // Groq/Qwen dengan penalaran (`fast`); model kedua otomatis jadi cadangan bila gagal
     { temperature: 0.5, maxTokens: 2500, fast: true, feature: "buat-soal" },
   );
   return items;
@@ -65,7 +65,7 @@ ${notes}`,
 /**
  * Prediksi soal ujian materi, disusun seperti dosen menyusun UTS/UAS: tersebar ke bab penting, tingkat berpikir
  * beragam (bukan hafalan), tiap soal membawa perancah belajar: petunjuk → kerangka → rubrik. Sumbernya catatan bab.
- * Supaya cepat: lewat Groq (cadangan DeepSeek), dua kelompok bab dikerjakan bersamaan, dan contoh jawaban A
+ * Supaya cepat: lewat Groq/Qwen (cadangan model kedua), dua kelompok bab dikerjakan bersamaan, dan contoh jawaban A
  * baru dibuat saat kuncinya dibuka (predictionAnswer).
  */
 export async function generatePredictions(materialId: string, userId: string) {

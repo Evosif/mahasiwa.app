@@ -129,7 +129,7 @@ MATERI SUMBER:
 ${o.source}`,
       },
     ],
-    // Groq supaya cepat (permintaan pemilik), DeepSeek cadangan. Batas token longgar: catatan tidak dipotong.
+    // Groq/Qwen dengan penalaran (`fast`), model kedua cadangan. Batas token longgar: catatan tidak dipotong.
     { temperature: 0.5, maxTokens: 12000, fast: true, feature: o.feature },
   );
   return cleanNote(raw, o.title);

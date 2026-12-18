@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { BookOpen, CalendarClock, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Layers, MessageCircleQuestion, Plus, RotateCw, X, XCircle } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { BookOpen, CalendarClock, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Flame, Layers, MessageCircleQuestion, Plus, RotateCw, X, XCircle } from "lucide-react";
 import { Button, ErrorText } from "@/components/ui";
 import { MathText } from "@/components/MathText";
 import { ScoreRing } from "@/components/ScoreRing";
+import { DailyGoalNote } from "@/components/DailyGoalNote";
+import { playSound } from "@/lib/sound";
+import type { XpStatus } from "@/lib/xp";
 import { api } from "@/lib/fetcher";
 import { blankMatches } from "@/lib/quiz";
 import { cn } from "@/lib/utils";
@@ -70,7 +73,37 @@ const KeyView = ({ q }: { q: Q }) => (isBlank(q) ? <MathText text={q.answer!} />
 
 /** Hasil percobaan terakhir: kuis yang sudah dikerjakan dibuka langsung ke hasilnya, bukan mulai ulang. */
 export type LastAttempt = { answers: Answer[]; score: number; total: number; date: string; best: number; attempts: number };
-type Result = { score: number; total: number; xp: number; past?: boolean };
+type Result = { score: number; total: number; xp: number; past?: boolean; status?: XpStatus | null };
+
+/**
+ * Progres kuis yang belum selesai disimpan di perangkat (localStorage), supaya keluar di tengah jalan (tab HP tertutup,
+ * pindah halaman) tidak menghapus jawaban. Hanya putaran penuh (bukan latihan ulang); dihapus saat hasil dikirim.
+ */
+type Saved = { answers: Answer[]; checked: boolean[]; pos: number; at: number };
+const SAVE_TTL = 7 * 86_400_000;
+const saveKey = (id: string) => `mhs_quiz_${id}`;
+const noSubscribe = () => () => {};
+function readSaved(raw: string | null, n: number): Saved | null {
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as Saved;
+    if (!Array.isArray(s.answers) || s.answers.length !== n || !Array.isArray(s.checked) || s.checked.length !== n) return null;
+    if (Date.now() - s.at > SAVE_TTL || !s.checked.some(Boolean)) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+function writeSaved(id: string, s: Saved | null) {
+  try {
+    if (s) localStorage.setItem(saveKey(id), JSON.stringify(s));
+    else localStorage.removeItem(saveKey(id));
+  } catch {}
+}
+
+/** Kalimat di bilah bawah setelah "Periksa" (gaya aplikasi belajar): pujian singkat atau penyemangat, bukan vonis. */
+const PRAISE = ["Mantap!", "Tepat sekali!", "Keren!", "Benar!", "Bagus sekali!", "Pintar!"];
+const ENCOURAGE = ["Belum tepat, tidak apa-apa.", "Hampir! Cek pembahasannya.", "Salah itu bagian dari belajar.", "Pelajari pembahasannya, lalu lanjut."];
 
 /**
  * Mengerjakan kuis dengan umpan balik langsung (lebih membantu belajar daripada menunggu akhir): pilih/ketik jawaban →
@@ -105,6 +138,23 @@ export function QuizPlayer({
   const [practice, setPractice] = useState(false);
   const [result, setResult] = useState<Result | null>(() => (last ? { score: last.score, total: last.total, xp: 0, past: true } : null));
   const [showAll, setShowAll] = useState(false);
+  // Jawaban benar beruntun (combo) dalam sesi ini; `lastChecked` = soal terakhir yang diperiksa (chip combo hanya di sana)
+  const [combo, setCombo] = useState(0);
+  const [bestCombo, setBestCombo] = useState(0);
+  const [lastChecked, setLastChecked] = useState(-1);
+  const [resumeDismissed, setResumeDismissed] = useState(false);
+  // Progres tersimpan dari kunjungan sebelumnya (dibaca setelah hidrasi; server selalu null)
+  const savedRaw = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      try {
+        return localStorage.getItem(saveKey(id));
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -124,7 +174,15 @@ export function QuizPlayer({
   function check() {
     const a = answers[qi];
     if (a === null || (typeof a === "string" && !a.trim())) return;
-    setChecked((prev) => prev.map((v, k) => (k === qi ? true : v)));
+    const good = isRight(q, a);
+    const next = good ? combo + 1 : 0;
+    const nowChecked = checked.map((v, k) => (k === qi ? true : v));
+    if (!practice) writeSaved(id, { answers, checked: nowChecked, pos, at: Date.now() });
+    setChecked(nowChecked);
+    setCombo(next);
+    setBestCombo((b) => Math.max(b, next));
+    setLastChecked(qi);
+    playSound(good ? "benar" : "salah");
   }
   function go(to: number) {
     setPos(Math.min(Math.max(to, 0), pool.length - 1));
@@ -133,19 +191,36 @@ export function QuizPlayer({
   async function finish() {
     if (practice) {
       setResult({ score: right, total: pool.length, xp: 0 });
+      playSound("selesai");
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     setLoading(true);
     setError("");
     try {
-      setResult(await api(`/api/quiz/${id}/attempt`, { json: { answers } }));
+      const res = await api<Result>(`/api/quiz/${id}/attempt`, { json: { answers } });
+      writeSaved(id, null);
+      setResult(res);
+      playSound(res.status?.reachedNow ? "target" : "selesai");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setLoading(false);
     }
+  }
+
+  function resume(s: Saved) {
+    setAnswers(s.answers);
+    setChecked(s.checked);
+    setPool(questions.map((_, i) => i));
+    setPos(Math.min(Math.max(s.pos, 0), questions.length - 1));
+    setPractice(false);
+    setResumeDismissed(true);
+  }
+  function discardSaved() {
+    writeSaved(id, null);
+    setResumeDismissed(true);
   }
 
   function restart(only?: number[]) {
@@ -157,6 +232,10 @@ export function QuizPlayer({
     setPractice(!!only);
     setResult(null);
     setShowAll(false);
+    setCombo(0);
+    setBestCombo(0);
+    setLastChecked(-1);
+    setResumeDismissed(true); // mulai ulang dengan sengaja: jangan tawarkan progres lama
     window.scrollTo({ top: 0 });
   }
 
@@ -302,6 +381,11 @@ export function QuizPlayer({
             <div className="min-w-0 flex-1">
               <h2 className={cn("text-xl font-bold leading-tight", grade.tone)}>{grade.label}</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">{grade.note}</p>
+              {!result.past && bestCombo >= 3 && (
+                <p className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-bold text-sun">
+                  <Flame className="size-4" fill="currentColor" strokeWidth={1.5} /> Rekor beruntun: {bestCombo} benar
+                </p>
+              )}
             </div>
           </div>
           <dl className="mt-5 grid grid-cols-3 rounded-2xl bg-paper py-3">
@@ -312,6 +396,7 @@ export function QuizPlayer({
               </div>
             ))}
           </dl>
+          {result.status && <DailyGoalNote status={result.status} className="mt-3" />}
         </section>
 
         <section aria-labelledby="langkah" className="rounded-3xl border-2 border-line bg-card p-5 sm:p-6">
@@ -454,6 +539,7 @@ export function QuizPlayer({
   const bs = !isBlank(q) && q.options.length === 2;
   const firstOpen = pool.findIndex((i) => !checked[i]);
   const empty = a === null || (typeof a === "string" && !a.trim());
+  const saved = !practice && !resumeDismissed && done === 0 ? readSaved(savedRaw, questions.length) : null;
 
   return (
     // HP (<640px): layar penuh tanpa gulir halaman seperti Mind Map; hanya isi soal yang bisa digeser bila panjang,
@@ -519,6 +605,21 @@ export function QuizPlayer({
       </div>
 
       <div ref={scroller} className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:px-4 max-sm:pb-4">
+        {saved && (
+          <div role="status" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-info-soft px-4 py-3 text-[13px] sm:text-sm">
+            <p className="min-w-0 flex-1 font-semibold text-ink">
+              Kamu sempat mengerjakan kuis ini ({saved.checked.filter(Boolean).length}/{questions.length} terjawab).
+            </p>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={discardSaved} className="px-3 py-2 text-[13px]">
+                Mulai dari awal
+              </Button>
+              <Button onClick={() => resume(saved)} className="px-4 py-2 text-[13px]">
+                Lanjutkan
+              </Button>
+            </div>
+          </div>
+        )}
         {practice && (
           <p className="mb-3 rounded-2xl bg-primary-soft px-4 py-2 text-[13px] font-semibold text-primary sm:py-2.5 sm:text-sm">
             Latihan ulang: {pool.length} soal yang tadi salah (tidak dicatat sebagai nilai).
@@ -626,7 +727,28 @@ export function QuizPlayer({
         </section>
       </div>
 
-      <div className="shrink-0 max-sm:border-t-2 max-sm:border-line max-sm:bg-paper max-sm:px-3 max-sm:pb-4 max-sm:pt-3 sm:mt-4">
+      {/* Bilah aksi: setelah "Periksa" berubah hijau/merah dengan pujian atau penyemangat (gaya aplikasi belajar) */}
+      <div
+        className={cn(
+          "shrink-0 transition-colors max-sm:border-t-2 max-sm:px-3 max-sm:pb-4 max-sm:pt-3 sm:mt-4",
+          !isChecked && "max-sm:border-line max-sm:bg-paper",
+          isChecked && "sm:rounded-3xl sm:border-2 sm:p-4",
+          isChecked && (ok ? "border-success/40 bg-success-soft" : "border-danger/30 bg-danger-soft"),
+        )}
+      >
+        {isChecked && (
+          <p key={qi} aria-hidden className={cn("pop-in mb-3 flex items-center gap-2.5 font-bold", ok ? "text-success" : "text-danger")}>
+            <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-white", ok ? "bg-success-solid" : "bg-danger-solid")}>
+              {ok ? <Check className="size-5" strokeWidth={3} /> : <X className="size-5" strokeWidth={3} />}
+            </span>
+            <span className="min-w-0 flex-1">{ok ? PRAISE[qi % PRAISE.length] : ENCOURAGE[qi % ENCOURAGE.length]}</span>
+            {ok && qi === lastChecked && combo >= 2 && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[12.5px] text-sun">
+                <Flame className="flicker size-4" fill="currentColor" strokeWidth={1.5} /> {combo} beruntun
+              </span>
+            )}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-2">
           <Button variant="secondary" size="lg" disabled={pos === 0} onClick={() => go(pos - 1)} aria-label="Soal sebelumnya" className="shrink-0 px-4 sm:px-6">
             <ChevronLeft className="size-4" />
@@ -637,15 +759,15 @@ export function QuizPlayer({
               Periksa
             </Button>
           ) : allDone ? (
-            <Button size="lg" onClick={finish} loading={loading} className="max-sm:flex-1">
+            <Button size="lg" variant={ok ? "success" : "primary"} onClick={finish} loading={loading} className="max-sm:flex-1">
               Lihat hasil
             </Button>
           ) : pos < pool.length - 1 ? (
-            <Button size="lg" onClick={() => go(pos + 1)} className="max-sm:flex-1">
+            <Button size="lg" variant={ok ? "success" : "primary"} onClick={() => go(pos + 1)} className="max-sm:flex-1">
               Berikutnya <ChevronRight className="size-4" />
             </Button>
           ) : (
-            <Button size="lg" onClick={() => go(firstOpen)} className="max-sm:flex-1">
+            <Button size="lg" variant={ok ? "success" : "primary"} onClick={() => go(firstOpen)} className="max-sm:flex-1">
               Soal yang belum
             </Button>
           )}

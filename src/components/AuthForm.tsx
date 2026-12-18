@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import { Button, ErrorText, Input, Label } from "./ui";
 import { Logo } from "./Logo";
 import { GoogleButton, OrDivider } from "./GoogleButton";
@@ -27,8 +28,7 @@ export function AuthForm({ mode, google = false }: { mode: "login" | "register";
   const googleError = googleErrorMessage(params.get("error")); // galat dari perjalanan ke Google (?error=)
   const [loading, setLoading] = useState(false);
   const isRegister = mode === "register";
-  const rawNext = params.get("next");
-  const next = rawNext?.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
+  const next = safeNext(params.get("next"));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

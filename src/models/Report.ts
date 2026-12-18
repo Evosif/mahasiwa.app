@@ -1,4 +1,5 @@
-import mongoose, { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { replaceChangedModel } from "./dev-model";
 
 /**
  * Laporan pengguna tentang isi AI yang salah/membingungkan ("Laporkan kesalahan" di catatan bab & soal, "Laporkan soal" Duel Ranked yang sudah dihapus).
@@ -22,6 +23,6 @@ const ReportSchema = new Schema(
 ReportSchema.index({ createdAt: -1 });
 ReportSchema.index({ resolvedAt: 1, createdAt: -1 });
 
-// Pengembangan: model lama di cache Mongoose memakai schema sebelum diubah; ganti supaya tidak perlu restart server
-if (process.env.NODE_ENV !== "production" && models.Report) mongoose.deleteModel("Report");
+// Pengembangan: ganti model di cache Mongoose hanya bila schema-nya berubah (lihat dev-model.ts)
+replaceChangedModel("Report", ReportSchema);
 export const Report: Model<InferSchemaType<typeof ReportSchema>> = models.Report || model("Report", ReportSchema);

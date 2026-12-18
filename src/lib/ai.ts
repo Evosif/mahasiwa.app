@@ -9,40 +9,37 @@ import { AiUsage } from "@/models/AiUsage";
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 /**
- * Penyedia AI:
- * - DeepSeek lewat Nous Portal untuk hampir semua fitur. `AI_MODEL` (default deepseek-v4.1-flash; pro terlalu mahal),
- *   cadangan `AI_FALLBACK_MODEL` (default deepseek-v4-flash) bila model utama gagal/down.
- * - Groq (`fast: true`, selalu dengan penalaran) untuk yang harus cepat: memproses materi (kerangka & catatan bab),
- *   membuat kuis, prediksi soal, mind map, dan Ringkasan Kilat. Bila Groq gagal/kena batas, lanjut ke DeepSeek.
- *   Jangan dipakai untuk tutor/chat, penilaian, dan penjelasan istilah: tetap DeepSeek.
- * - `think: true` menyalakan penalaran untuk jawaban yang harus benar (kunci kuis, tutor, penilaian).
+ * Penyedia AI: semua fitur lewat Groq (OpenAI-compatible) dengan model Qwen (sejak 2026-12-18; Nous/DeepSeek dan
+ * Mistral OCR tidak dipakai lagi).
+ * - `GROQ_MODEL` (bawaan qwen/qwen3.8-27b) untuk semua fitur; bila gagal/kena batas, lanjut ke `GROQ_FALLBACK_MODEL`
+ *   (bawaan qwen/qwen3.6-27b). Batas pemakaian Groq dihitung per model, jadi model cadangan tetap bisa jalan.
+ * - Penalaran menyala untuk jawaban yang harus benar (`think: true`: kunci kuis, tutor, penilaian) dan untuk yang
+ *   `fast: true` (memproses materi, kuis, prediksi soal, mind map, Ringkasan Kilat; pemilik menilai hasil tanpa
+ *   penalaran jelek). Selain itu dimatikan supaya cepat. Isi penalaran disembunyikan (`reasoning_format: "hidden"`).
+ * - Foto & halaman PDF hasil scan dibaca model yang sama (`readImage`); rekaman lewat Whisper (`transcribe`).
  */
-type Provider = { name: string; client: OpenAI; model: string; reasoning: (think: boolean) => Record<string, unknown>; alwaysThinks?: boolean };
+type Provider = { name: string; client: OpenAI; model: string };
 
-const nous = process.env.NOUS_API_KEY
-  ? new OpenAI({ apiKey: process.env.NOUS_API_KEY, baseURL: process.env.AI_BASE_URL ?? "https://inference-api.nousresearch.com/v1" })
+const groqClient = process.env.GROQ_API_KEY
+  ? new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: "https://api.groq.com/openai/v1" })
   : null;
 
-const deepseek: Provider[] = nous
-  ? [...new Set([process.env.AI_MODEL || "deepseek/deepseek-v4.1-flash", process.env.AI_FALLBACK_MODEL || "deepseek/deepseek-v4-flash"])].map(
-      (model) => ({ name: model, client: nous, model, reasoning: (think) => ({ reasoning: { enabled: think } }) }),
+const providers: Provider[] = groqClient
+  ? [...new Set([process.env.GROQ_MODEL || "qwen/qwen3.8-27b", process.env.GROQ_FALLBACK_MODEL || "qwen/qwen3.6-27b"])].map(
+      (model) => ({ name: model, client: groqClient, model }),
     )
   : [];
 
-const groq: Provider | null = process.env.GROQ_API_KEY
-  ? {
-      name: "groq",
-      client: new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: "https://api.groq.com/openai/v1" }),
-      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-      // gpt-oss SELALU memakai penalaran "medium" (permintaan pemilik: tanpa penalaran hasilnya jelek).
-      // Masih cepat di Groq. `think` hanya mengatur DeepSeek (cadangan).
-      reasoning: () => ({ reasoning_effort: "medium" }),
-      alwaysThinks: true,
-    }
-  : null;
+/**
+ * Nilai `reasoning_effort` untuk menyalakan penalaran. Qwen 3.8 memakai "medium" ("default" justru tanpa penalaran);
+ * Qwen 3.6 (dan Qwen 3 lama) hanya menerima "none" | "default", dan "default" berarti berpikir.
+ */
+const thinkEffort = (model: string) => (/qwen3\.6|qwen3-/.test(model) ? "default" : "medium");
 
 /** Token tambahan untuk penalaran (ikut dihitung di max_tokens). */
 const THINK_BUDGET = 8000;
+/** Batas keluaran model Qwen di Groq (permintaan di atas ini ditolak). */
+const MAX_OUTPUT = 16384;
 
 /**
  * Aturan yang ditempel ke system prompt SEMUA fitur AI. Pengguna aplikasi ini umum (semua jurusan),
@@ -89,23 +86,27 @@ function recordUsage(feature: string | undefined, usage: Usage | null | undefine
     .catch(() => {});
 }
 
+/** Parameter khusus Groq (belum ada di tipe SDK), jadi dikirim sebagai objek bebas. */
+function reasoning(model: string, thinks: boolean): Record<string, unknown> {
+  return { reasoning_effort: thinks ? thinkEffort(model) : "none", reasoning_format: "hidden" };
+}
+
 function params(p: Provider, messages: ChatMessage[], opts: Opts, defaults: { temperature: number; maxTokens: number }) {
-  const extra = p.reasoning(!!opts.think);
+  const thinks = !!(opts.think || opts.fast);
   return {
     model: p.model,
     messages: withRules(messages),
-    ...extra,
+    ...reasoning(p.model, thinks),
     temperature: opts.temperature ?? defaults.temperature,
-    max_tokens: (opts.maxTokens ?? defaults.maxTokens) + (opts.think || p.alwaysThinks ? THINK_BUDGET : 0),
+    max_tokens: Math.min(MAX_OUTPUT, (opts.maxTokens ?? defaults.maxTokens) + (thinks ? THINK_BUDGET : 0)),
   };
 }
 
-/** Jalankan `fn` di penyedia pertama (Groq bila `fast`, selain itu DeepSeek); bila error, coba berikutnya. */
-async function withFallback<T>(opts: Opts, fn: (p: Provider) => Promise<T>): Promise<T> {
-  const list = opts.fast && groq ? [groq, ...deepseek] : deepseek;
-  if (!list.length) throw new Error("Belum ada API key AI (NOUS_API_KEY)");
+/** Jalankan `fn` di model utama; bila error, coba model cadangan. */
+async function withFallback<T>(fn: (p: Provider) => Promise<T>): Promise<T> {
+  if (!providers.length) throw new Error("Belum ada API key AI (GROQ_API_KEY)");
   let lastErr: unknown;
-  for (const p of list) {
+  for (const p of providers) {
     try {
       return await fn(p);
     } catch (err) {
@@ -120,8 +121,8 @@ async function withFallback<T>(opts: Opts, fn: (p: Provider) => Promise<T>): Pro
  * Rekaman kuliah → teks lewat Groq Whisper (`GROQ_WHISPER_MODEL`, bawaan whisper-large-v3-turbo). Bahasa dideteksi otomatis.
  */
 export async function transcribe(buffer: Buffer, fileName: string, mime: string) {
-  if (!groq) throw new Error("Membaca rekaman butuh GROQ_API_KEY");
-  const res = await groq.client.audio.transcriptions.create({
+  if (!groqClient) throw new Error("Membaca rekaman butuh GROQ_API_KEY");
+  const res = await groqClient.audio.transcriptions.create({
     file: await toFile(buffer, fileName, { type: mime }),
     model: process.env.GROQ_WHISPER_MODEL || "whisper-large-v3-turbo",
     response_format: "text",
@@ -132,8 +133,44 @@ export async function transcribe(buffer: Buffer, fileName: string, mime: string)
   return text;
 }
 
+/** Apakah pembacaan gambar (foto & PDF hasil scan) tersedia. */
+export const canReadImages = () => providers.length > 0;
+
+const READ_IMAGE_PROMPT = `Salin SEMUA teks di gambar ini apa adanya sebagai Markdown, urut seperti di gambar (judul, paragraf, daftar, tabel).
+- Rumus dan notasi matematika/sains ditulis dalam LaTeX ($...$ atau $$...$$).
+- Tulisan tangan dibaca sebaik mungkin; bagian yang tidak terbaca tulis [tidak terbaca].
+- Diagram atau gambar tanpa teks: tulis keterangan singkat isinya dalam kurung siku, mis. [Diagram: siklus air].
+- Jangan menerjemahkan, meringkas, menambah penjelasan, atau memberi komentar apa pun.
+- Bila tidak ada teks sama sekali, kirim jawaban kosong.`;
+
+/**
+ * Baca teks dari gambar (foto catatan, halaman PDF hasil scan) lewat model Qwen yang bisa melihat gambar.
+ * Gambar sebaiknya sudah diperkecil (lihat `extract.ts`): Groq menolak gambar base64 di atas ±4 MB.
+ */
+export async function readImage(image: Buffer, mime: string) {
+  return withFallback(async (p) => {
+    const res = await p.client.chat.completions.create({
+      model: p.model,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: READ_IMAGE_PROMPT },
+            { type: "image_url", image_url: { url: `data:${mime};base64,${image.toString("base64")}` } },
+          ],
+        },
+      ],
+      ...reasoning(p.model, false),
+      temperature: 0,
+      max_tokens: 8000,
+    });
+    recordUsage("baca-gambar", res.usage);
+    return res.choices[0]?.message?.content?.trim() ?? "";
+  });
+}
+
 export async function chat(messages: ChatMessage[], opts: Opts = {}) {
-  return withFallback(opts, async (p) => {
+  return withFallback(async (p) => {
     const res = await p.client.chat.completions.create(params(p, messages, opts, { temperature: 0.4, maxTokens: 6000 }));
     const text = res.choices[0]?.message?.content?.trim() ?? "";
     if (!text) throw new Error("Jawaban AI kosong");
@@ -144,7 +181,7 @@ export async function chat(messages: ChatMessage[], opts: Opts = {}) {
 
 /** Minta output JSON lalu validasi dengan zod; ulangi bila formatnya salah. */
 export async function chatJSON<T>(schema: z.ZodType<T>, messages: ChatMessage[], opts: Opts & { retries?: number } = {}): Promise<T> {
-  return withFallback(opts, async (p) => {
+  return withFallback(async (p) => {
     let lastError: unknown;
     let convo = [...messages];
     for (let attempt = 0; attempt <= (opts.retries ?? 2); attempt++) {
@@ -172,7 +209,7 @@ export async function chatJSON<T>(schema: z.ZodType<T>, messages: ChatMessage[],
 /** Streaming teks; `onDone` dipanggil dengan teks lengkap setelah selesai. */
 export async function chatStream(messages: ChatMessage[], onDone?: (full: string) => Promise<void> | void, opts: Opts = {}) {
   // Fallback hanya saat membuka stream (sebelum ada teks terkirim).
-  const stream = await withFallback(opts, (p) =>
+  const stream = await withFallback((p) =>
     p.client.chat.completions.create({ ...params(p, messages, opts, { temperature: 0.5, maxTokens: 6000 }), stream: true }),
   );
   const encoder = new TextEncoder();

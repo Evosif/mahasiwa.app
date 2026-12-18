@@ -2,13 +2,14 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Mascot, type MascotPose } from "./Mascot";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 
 const variants: Record<Variant, string> = {
   primary: "btn-3d bg-primary text-on-primary hover:brightness-105",
   secondary: "border border-line bg-card text-ink hover:bg-raised",
   ghost: "text-muted hover:bg-raised hover:text-ink",
   danger: "btn-3d-danger bg-danger-solid text-white hover:brightness-110",
+  success: "btn-3d-success bg-success-solid text-white hover:brightness-110",
 };
 
 const sizes = {

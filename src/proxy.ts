@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { authSecret, SESSION_COOKIE } from "@/lib/secret";
+import { safeNext } from "@/lib/safe-next";
 
 // /onboarding terbuka untuk tamu (kenalan dulu, akun dibuat di layar terakhir); mode ubah (?edit=1) dijaga di halamannya
 const PUBLIC = ["/", "/login", "/register", "/onboarding", "/lupa-sandi", "/reset-sandi", "/privasi", "/ketentuan", "/bantuan", "/belajar", "/tentang", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/manifest.webmanifest", "/apple-icon"];
@@ -61,7 +62,8 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (valid && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL("/dashboard", req.url));
+    // Sudah masuk: langsung ke tujuan `next` (hanya jalur internal, bukan //domain-lain), selain itu Dashboard
+    return NextResponse.redirect(new URL(safeNext(req.nextUrl.searchParams.get("next")) ?? "/dashboard", req.url));
   }
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set("Content-Security-Policy", policy);

@@ -25,16 +25,9 @@ export class GoogleAuthError extends Error {
 
 export const BACKS: readonly Back[] = ["/login", "/register", "/onboarding"];
 
-/** Tujuan sesudah masuk: hanya alamat di situs ini (tolak `//host`, `/\host`, dan tab/baris baru yang dibuang parser URL). */
-export function safeNext(raw: unknown) {
-  if (typeof raw !== "string" || !raw.startsWith("/") || raw.length > 300) return null;
-  try {
-    const u = new URL(raw, "http://local.invalid");
-    return u.origin === "http://local.invalid" ? u.pathname + u.search : null;
-  } catch {
-    return null;
-  }
-}
+import { safeNext } from "./safe-next";
+
+export { safeNext };
 
 // --- Cookie sementara (state + PKCE + tujuan), ditandatangani dengan kunci turunan supaya tidak bisa dipakai sebagai cookie sesi.
 

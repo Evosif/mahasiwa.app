@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession, requireUser } from "@/lib/auth";
 import { googleEnabled } from "@/lib/google-auth";
 import { googleErrorMessage } from "@/lib/google-errors";
+import { safeNext } from "@/lib/safe-next";
 import { EMPTY_ANSWERS } from "@/lib/onboarding-draft";
 import { Onboarding } from "./Onboarding";
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string; next?: string; error?: string }> }) {
   const params = await searchParams;
   const edit = params.edit === "1";
-  const next = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : undefined;
+  const next = safeNext(params.next) ?? undefined;
 
   // Tamu (mis. dari tautan Instagram): kenalan dulu tanpa akun, akunnya dibuat di layar terakhir.
   if (!(await getSession())) {

@@ -41,7 +41,7 @@ export const POST = withAuth<{ id: string }>(async (req, session, { id }) => {
     createdAt: now,
     updatedAt: now,
   });
-  if (xp > 0) await awardXp(session.userId, xp);
+  const status = xp > 0 ? await awardXp(session.userId, xp) : null;
   track(session.userId, "kuis-selesai");
-  return NextResponse.json({ score, total: questions.length, xp, correct });
+  return NextResponse.json({ score, total: questions.length, xp, correct, status });
 });

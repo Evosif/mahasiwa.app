@@ -8,7 +8,13 @@ const g = globalThis as unknown as { _mongoose?: Cache };
 const cache: Cache = g._mongoose ?? (g._mongoose = { conn: null, promise: null });
 
 export async function connectDB() {
-  if (cache.conn) return cache.conn;
+  // readyState 0 = terputus total (mis. server dinyalakan saat MongoDB belum jalan, atau koneksi ditutup):
+  // sambung ulang, jangan pakai koneksi lama yang membuat setiap query menunggu lalu gagal "buffering timed out".
+  if (cache.conn && mongoose.connection.readyState !== 0) return cache.conn;
+  if (cache.conn) {
+    cache.conn = null;
+    cache.promise = null;
+  }
   if (!cache.promise) {
     cache.promise = mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   }

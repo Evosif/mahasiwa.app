@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { BookOpen, CalendarClock, Flame, Layers, Plus, Trophy, Zap } from "lucide-react";
+import { BookOpen, CalendarClock, Flame, Layers, Plus, Shield, Trophy, Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { dailyXpGoal } from "@/lib/onboarding";
 import { CountUp, IconChip } from "@/components/ui";
+import { ScoreRing } from "@/components/ScoreRing";
 import { NewMaterialButton } from "@/components/NewMaterial";
 import { Material } from "@/models/Material";
 import { Flashcard } from "@/models/Flashcard";
@@ -37,6 +38,10 @@ export default async function Dashboard() {
   const goal = dailyXpGoal(user.preferences?.dailyMinutes);
   const activeToday = user.lastActiveDate === todayWIB();
   const todayXp = activeToday ? user.dailyXp : 0;
+  const goalPct = Math.min(100, Math.round((todayXp / Math.max(1, goal)) * 100));
+  const reached = todayXp >= goal;
+  const freezes = user.streakFreezes ?? 0;
+  const streakAtRisk = streak > 0 && !activeToday;
   const lvl = levelFromXp(user.xp);
 
   const stats = [
@@ -56,14 +61,25 @@ export default async function Dashboard() {
             {greeting()}, {user.name.split(" ")[0]}!
           </h1>
           <p className="mt-1 text-sm text-muted">Siap belajar hari ini?</p>
-          {nextExam && nextExam.days <= 30 && (
+          {((nextExam && nextExam.days <= 30) || streakAtRisk) && (
             <div className="mt-2.5 flex flex-wrap gap-2">
-              <Link
-                href={`/mata-kuliah/${nextExam.id}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sun-soft px-3.5 text-[13px] font-bold text-sun transition hover:brightness-95 pointer-coarse:h-11"
-              >
-                <CalendarClock className="size-4" /> {nextExam.label} {nextExam.name} · {countdown(nextExam.days)}
-              </Link>
+              {/* Streak belum aman hari ini: arahkan ke cara tercepat menjaganya (kartu jatuh tempo) */}
+              {streakAtRisk && (
+                <Link
+                  href={dueCards > 0 ? "/flashcard" : "/streak"}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] font-bold text-primary transition hover:brightness-95 pointer-coarse:h-11"
+                >
+                  <Flame className="size-4 shrink-0" /> Jaga streak {streak} hari{dueCards > 0 ? ` · ulas ${dueCards} kartu` : " · belajar sebentar"}
+                </Link>
+              )}
+              {nextExam && nextExam.days <= 30 && (
+                <Link
+                  href={`/mata-kuliah/${nextExam.id}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sun-soft px-3.5 text-[13px] font-bold text-sun transition hover:brightness-95 pointer-coarse:h-11"
+                >
+                  <CalendarClock className="size-4" /> {nextExam.label} {nextExam.name} · {countdown(nextExam.days)}
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -102,8 +118,9 @@ export default async function Dashboard() {
         ))}
       </div>
 
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
       {/* Level */}
-      <div className="fade-up mt-6 rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
+      <div className="fade-up rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "150ms" }}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <IconChip tone="primary">
@@ -132,10 +149,27 @@ export default async function Dashboard() {
           <span className="flex items-center gap-1.5 text-muted">
             <Flame className="size-4 text-primary" /> <b className="text-ink">{streak}</b> hari
           </span>
-          <span className="flex items-center gap-1.5 text-muted">
-            <Zap className="size-4 text-sun" /> Hari ini <b className="text-ink">{todayXp}</b> / {goal} XP
-          </span>
+          <Link href="/streak" className="flex items-center gap-1.5 text-muted hover:text-ink">
+            <Shield className="size-4 text-info" /> <b className="text-ink">{freezes}</b> pelindung streak
+          </Link>
         </div>
+      </div>
+
+      {/* Target harian (seperti "daily goal"): XP hari ini terhadap target dari waktu belajar yang dipilih saat Kenalan */}
+      <div className="fade-up flex items-center gap-4 rounded-3xl border-2 border-line bg-card p-5 sm:p-6" style={{ animationDelay: "170ms" }}>
+        <ScoreRing score={goalPct} size={76} color={reached ? "var(--success)" : "var(--sun)"} label={`${goalPct}%`} />
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-bold">Target Harian</p>
+          <p className="text-[13px] text-muted">
+            <b className="text-ink">{todayXp}</b> / {goal} XP
+            {" · "}
+            {reached ? <span className="font-semibold text-success">tercapai!</span> : todayXp > 0 ? `${goal - todayXp} XP lagi` : "belum mulai"}
+          </p>
+          <Link href="/onboarding?edit=1" className="mt-1 inline-block text-[12.5px] font-semibold text-primary hover:underline pointer-coarse:py-2">
+            Ubah target
+          </Link>
+        </div>
+      </div>
       </div>
 
       <h2 className="fade-up mb-4 mt-9 text-xl font-bold" style={{ animationDelay: "180ms" }}>

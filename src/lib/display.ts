@@ -10,10 +10,12 @@ export type ThemePref = "system" | "light" | "dark";
 export type TextSize = "sm" | "md" | "lg" | "xl";
 export type ReadWidth = "nyaman" | "lebar";
 type MotionPref = "auto" | "reduce";
-export type Display = { theme: ThemePref; text: TextSize; width: ReadWidth; motion: MotionPref };
+/** Efek suara & getar saat latihan (src/lib/sound.ts); tidak dipasang sebagai atribut <html>. */
+type SoundPref = "on" | "off";
+export type Display = { theme: ThemePref; text: TextSize; width: ReadWidth; motion: MotionPref; sound: SoundPref };
 
-const KEYS: Record<keyof Display, string> = { theme: "theme", text: "mhs_text", width: "mhs_width", motion: "mhs_motion" };
-const DISPLAY_DEFAULTS: Display = { theme: "system", text: "md", width: "nyaman", motion: "auto" };
+export const KEYS: Record<keyof Display, string> = { theme: "theme", text: "mhs_text", width: "mhs_width", motion: "mhs_motion", sound: "mhs_sound" };
+const DISPLAY_DEFAULTS: Display = { theme: "system", text: "md", width: "nyaman", motion: "auto", sound: "on" };
 
 const listeners = new Set<() => void>();
 
@@ -31,12 +33,13 @@ function snapshot() {
 
 function parse(raw: string): Display {
   if (!raw) return DISPLAY_DEFAULTS;
-  const [theme, text, width, motion] = raw.split("|");
+  const [theme, text, width, motion, sound] = raw.split("|");
   return {
     theme: theme === "light" || theme === "dark" ? theme : "system",
     text: (["sm", "md", "lg", "xl"] as const).find((t) => t === text) ?? DISPLAY_DEFAULTS.text,
     width: width === "lebar" ? "lebar" : "nyaman",
     motion: motion === "reduce" ? "reduce" : "auto",
+    sound: sound === "off" ? "off" : "on",
   };
 }
 

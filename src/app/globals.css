@@ -37,6 +37,8 @@
   --danger-soft: #fdecec;
   --danger-solid: #dc2626; /* tombol Hapus (teks putih 4,8:1), sama di kedua tema */
   --danger-ink: #991b1b; /* bayangan tombol Hapus */
+  --success-solid: #15803d; /* tombol "Berikutnya" setelah jawaban benar (teks putih 5,0:1), sama di kedua tema */
+  --success-ink: #14532d; /* bayangan tombol hijau */
   --code-bg: #eeeef1; /* blok kode di teks bacaan */
   --code-ink: #242630;
   /* Warna sintaks kode (semua ≥4,5:1 di atas --code-bg) */
@@ -108,6 +110,7 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-solid: var(--danger-solid);
+  --color-success-solid: var(--success-solid);
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-quicksand), var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
@@ -298,6 +301,15 @@ body {
 }
 .bar-grow {
   animation: bar-grow 0.8s var(--ease-soft) 0.15s backwards;
+}
+/* Versi tegak (batang grafik XP mingguan di halaman Streak) */
+@keyframes bar-rise {
+  from {
+    height: 0;
+  }
+}
+.bar-rise {
+  animation: bar-rise 0.8s var(--ease-soft) 0.15s backwards;
 }
 
 /* Api streak "menyala" beberapa kali saat hari ini sudah belajar */
@@ -985,6 +997,14 @@ details[open] > .faq-answer {
 .btn-3d-danger:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--danger-ink);
+}
+/* Versi hijau (lanjut setelah jawaban kuis benar) */
+.btn-3d-success {
+  box-shadow: 0 4px 0 var(--success-ink);
+}
+.btn-3d-success:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--success-ink);
 }
 /* Versi garis (pil aksi di halaman materi): alas tipis warna garis */
 .btn-3d-line {

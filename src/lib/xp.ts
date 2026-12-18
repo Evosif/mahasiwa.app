@@ -4,6 +4,7 @@ import { User } from "@/models/User";
 import { Activity } from "@/models/Activity";
 import { startOfDayWIB, todayWIB } from "./date";
 import { ON_BOARD } from "./moderation";
+import { dailyXpGoal } from "./onboarding";
 
 export const XP = {
   upload: 10,
@@ -34,27 +35,104 @@ export async function awardXpOnce(collection: Collection, docId: unknown, userId
 }
 
 /**
- * Tambah XP, perbarui streak harian, dan catat aktivitas hari ini. Satu update atomik (pipeline, lewat driver) supaya
- * dua pemberian XP yang bersamaan (mis. bab selesai + soal ujian dinilai) tidak saling menimpa.
+ * Pelindung streak (seperti "streak freeze"): didapat 1 setiap streak mencapai kelipatan FREEZE_EVERY hari, disimpan
+ * maksimal MAX_FREEZES. Bila pengguna absen, pelindung dipakai otomatis (satu per hari yang terlewat) saat ia kembali,
+ * sehingga streak tidak putus. Hari yang dilindungi dicatat di `User.frozenDays` (tampil di kalender Streak).
  */
-export async function awardXp(userId: string, amount: number) {
+export const MAX_FREEZES = 2;
+export const FREEZE_EVERY = 7;
+
+type StreakState = { streak?: number | null; lastActiveDate?: string | null; dailyXp?: number | null; streakFreezes?: number | null };
+
+/** Keadaan setelah mendapat `amount` XP hari ini (aturan yang sama dengan pipeline di `awardXp`). */
+export function nextDayState(before: StreakState, amount: number, today = todayWIB(), yesterday = todayWIB(1)) {
+  const sameDay = before.lastActiveDate === today;
+  const next = before.lastActiveDate === yesterday;
+  const streak = sameDay ? (before.streak ?? 0) : next ? (before.streak ?? 0) + 1 : 1;
+  const freezeEarned = next && streak % FREEZE_EVERY === 0 && (before.streakFreezes ?? 0) < MAX_FREEZES;
+  const dailyXp = sameDay ? (before.dailyXp ?? 0) + amount : amount;
+  return { streak, dailyXp, freezeEarned };
+}
+
+/** Hari yang terlewat (tidak aktif) di antara hari aktif terakhir dan hari ini; 0 bila aktif hari ini/kemarin. */
+export function missedDays(lastActiveDate: string | null | undefined, today = todayWIB()) {
+  if (!lastActiveDate) return Infinity;
+  const gap = Math.round((Date.parse(today) - Date.parse(lastActiveDate)) / 86_400_000);
+  return Number.isFinite(gap) ? Math.max(0, gap - 1) : Infinity;
+}
+
+/**
+ * Pakai pelindung streak bila pengguna absen ≤ jumlah pelindungnya: hari terakhir aktif digeser ke kemarin (streak
+ * tetap, belum bertambah), pelindung berkurang, dan hari yang dilindungi dicatat. Atomik: hanya berlaku bila datanya
+ * belum berubah. Mengubah `user` di tempat supaya halaman yang sedang dirender langsung memakai nilai barunya.
+ * Mengembalikan jumlah pelindung yang dipakai.
+ */
+export async function applyStreakFreeze(user: { _id: unknown } & StreakState & { frozenDays?: string[] | null }) {
+  const missed = missedDays(user.lastActiveDate);
+  const freezes = user.streakFreezes ?? 0;
+  if (!user.streak || missed < 1 || missed > freezes) return 0;
+  const days = Array.from({ length: missed }, (_, i) => todayWIB(missed - i));
+  const res = await User.collection.updateOne(
+    { _id: user._id as Types.ObjectId, lastActiveDate: user.lastActiveDate, streakFreezes: { $gte: missed } },
+    {
+      $set: { lastActiveDate: todayWIB(1), dailyXp: 0 },
+      $inc: { streakFreezes: -missed },
+      $push: { frozenDays: { $each: days, $slice: -120 } },
+    } as never,
+  );
+  if (res.modifiedCount !== 1) return 0;
+  user.lastActiveDate = todayWIB(1);
+  user.dailyXp = 0;
+  user.streakFreezes = freezes - missed;
+  user.frozenDays = [...(user.frozenDays ?? []), ...days].slice(-120);
+  return missed;
+}
+
+/** Hasil pemberian XP untuk ditampilkan di layar hasil (target harian, streak, pelindung baru). */
+export type XpStatus = { dailyXp: number; goal: number; goalReached: boolean; reachedNow: boolean; streak: number; freezeEarned: boolean };
+
+/**
+ * Tambah XP, perbarui streak harian (dan pelindung streak), lalu catat aktivitas hari ini. Satu update atomik (pipeline,
+ * lewat driver) supaya dua pemberian XP yang bersamaan (mis. bab selesai + soal ujian dinilai) tidak saling menimpa.
+ */
+export async function awardXp(userId: string, amount: number): Promise<XpStatus | null> {
+  const _id = new Types.ObjectId(userId);
+  // Pengguna yang absen lalu langsung mendapat XP (tanpa membuka halaman dulu) tetap terlindungi.
+  const current = await User.collection.findOne(
+    { _id },
+    { projection: { streak: 1, lastActiveDate: 1, dailyXp: 1, streakFreezes: 1, frozenDays: 1 } },
+  );
+  if (!current) return null;
+  await applyStreakFreeze(current as never);
+
   const today = todayWIB();
   const sameDay = { $eq: ["$lastActiveDate", today] };
-  const res = await User.collection.updateOne({ _id: new Types.ObjectId(userId) }, [
-    {
-      // Semua ekspresi dihitung dari dokumen sebelum diubah (lastActiveDate lama)
-      $set: {
-        streak: {
-          $cond: [sameDay, { $ifNull: ["$streak", 0] }, { $cond: [{ $eq: ["$lastActiveDate", todayWIB(1)] }, { $add: [{ $ifNull: ["$streak", 0] }, 1] }, 1] }],
+  const next = { $eq: ["$lastActiveDate", todayWIB(1)] };
+  const nextStreak = { $add: [{ $ifNull: ["$streak", 0] }, 1] };
+  const before = await User.collection.findOneAndUpdate(
+    { _id },
+    [
+      {
+        // Semua ekspresi dihitung dari dokumen sebelum diubah (lastActiveDate lama); sama dengan `nextDayState`
+        $set: {
+          streak: { $cond: [sameDay, { $ifNull: ["$streak", 0] }, { $cond: [next, nextStreak, 1] }] },
+          streakFreezes: {
+            $cond: [
+              { $and: [next, { $eq: [{ $mod: [nextStreak, FREEZE_EVERY] }, 0] }] },
+              { $min: [MAX_FREEZES, { $add: [{ $ifNull: ["$streakFreezes", 0] }, 1] }] },
+              { $ifNull: ["$streakFreezes", 0] },
+            ],
+          },
+          dailyXp: { $cond: [sameDay, { $add: [{ $ifNull: ["$dailyXp", 0] }, amount] }, amount] },
+          xp: { $add: [{ $ifNull: ["$xp", 0] }, amount] },
+          lastActiveDate: today,
         },
-        dailyXp: { $cond: [sameDay, { $add: [{ $ifNull: ["$dailyXp", 0] }, amount] }, amount] },
-        xp: { $add: [{ $ifNull: ["$xp", 0] }, amount] },
-        lastActiveDate: today,
       },
-    },
-  ]);
-  if (!res.matchedCount) return;
-  const filter = { userId: new Types.ObjectId(userId), date: today };
+    ],
+    { returnDocument: "before", projection: { streak: 1, lastActiveDate: 1, dailyXp: 1, streakFreezes: 1, "preferences.dailyMinutes": 1 } },
+  );
+  if (!before) return null;
+  const filter = { userId: _id, date: today };
   try {
     await Activity.updateOne(filter, { $inc: { xp: amount } }, { upsert: true });
   } catch (err) {
@@ -62,6 +140,16 @@ export async function awardXp(userId: string, amount: number) {
     if ((err as { code?: number })?.code !== 11000) throw err;
     await Activity.updateOne(filter, { $inc: { xp: amount } });
   }
+  const after = nextDayState(before as StreakState, amount, today);
+  const goal = dailyXpGoal((before as { preferences?: { dailyMinutes?: number } }).preferences?.dailyMinutes);
+  return {
+    dailyXp: after.dailyXp,
+    goal,
+    goalReached: after.dailyXp >= goal,
+    reachedNow: after.dailyXp >= goal && after.dailyXp - amount < goal,
+    streak: after.streak,
+    freezeEarned: after.freezeEarned,
+  };
 }
 
 /** Pengguna yang tampil di Leaderboard: sudah onboarding, tidak diblokir/disembunyikan, dan tidak memilih keluar. */
