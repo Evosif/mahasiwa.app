@@ -1943,11 +1943,10 @@ body[data-note-bar] .chapter-chat-trigger {
   border-radius: 9999px;
   background: rgb(255 255 255 / 0.4);
 }
-/* Maha v7: muncul naik dari tepi bawah pita sekali, lalu sesekali berkedip */
 /* Maha v7. Animasi masuk Dashboard = rig JS (src/lib/maha-rig.ts, src/components/MahaRig.tsx), bukan CSS; jalan juga
    saat prefers-reduced-motion (laptop pemilik mematikan efek animasi Windows & ingin melihatnya). Saklar
    "Kurangi animasi" mengosongkan semua transform rig = pose akhir yang diam.
-   Di bawah ini hanya gerak MahaFlat statis (/maskot): lambaian sekali + kedip sesekali. */
+   Di bawah ini hanya gerak MahaFlat statis (/maskot): lambaian sekali (kedip hanya di rig). */
 [data-motion="reduce"] [data-rig] {
   transform: none !important;
 }
@@ -1974,28 +1973,5 @@ body[data-note-bar] .chapter-chat-trigger {
   }
   80% {
     rotate: -14deg;
-  }
-}
-.maha-lids {
-  opacity: 0;
-  animation: maha-blink 9s linear 2.1s infinite;
-}
-@keyframes maha-blink {
-  0%,
-  2.6%,
-  4%,
-  6.4%,
-  50%,
-  52.4%,
-  100% {
-    opacity: 0;
-  }
-  0.8%,
-  2%,
-  4.6%,
-  5.8%,
-  50.6%,
-  51.8% {
-    opacity: 1;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMahaRig, LID_TRAVEL, rigStartPose } from "./maha-rig";
+import { createMahaRig, rigStartPose } from "./maha-rig";
 
 const nums = (s: string) => (s.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
 /** root = translate(0 Y) translate(ax ay) scale(S) translate(-ax -ay) → [Y, S] */
@@ -32,12 +32,18 @@ describe("rig maskot Maha", () => {
     expect(yEyes).toBeGreaterThan(20); // masih besar & belum penuh
   });
 
-  it("kedip = kelopak menyapu turun penuh lalu terbuka lagi (bukan fade)", () => {
+  it("kedip = bola mata memipih → terpejam (garis) → membuka lagi, bukan fade/tutup geser", () => {
     const rig = createMahaRig({ startScale: 1.85, random: () => 0.5 });
-    run(rig, 2.3);
-    expect(nums(rig.pose().lid)[1]).toBeCloseTo(LID_TRAVEL, 0);
-    run(rig, 2.46);
-    expect(nums(rig.pose().lid)[1]).toBe(0);
+    run(rig, 2.28);
+    const half = rig.pose();
+    expect(half.shut).toBe(false);
+    expect(nums(half.eyeL)[3]).toBeLessThan(1); // skala vertikal mengecil
+    run(rig, 2.33);
+    expect(rig.pose().shut).toBe(true);
+    expect(rig.pose().eyeR).toContain(" 0)");
+    run(rig, 2.48);
+    expect(rig.pose().shut).toBe(false);
+    expect(rig.pose().eyeL).toBe("");
   });
 
   it("berakhir di pose akhir: posisi & skala normal, tangan terangkat", () => {
@@ -53,7 +59,7 @@ describe("rig maskot Maha", () => {
     const rig = createMahaRig({ startScale: 1.55, random: () => 0.37 });
     run(rig, 60);
     const pose = rig.pose();
-    for (const v of Object.values(pose)) expect(v).not.toMatch(/NaN|Infinity/);
+    for (const v of Object.values(pose)) expect(String(v)).not.toMatch(/NaN|Infinity/);
     const [y, s] = rootYS(pose.root);
     expect(Math.abs(y)).toBeLessThan(1);
     expect(s).toBeCloseTo(1, 2);

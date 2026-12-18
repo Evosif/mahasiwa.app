@@ -10,8 +10,8 @@
  * mata hitam penuh tanpa putih ("sampah"); mata putih besar + pupil bulat + moncong + pipi merona ("matanya jelek", "hilangin blush"); mata titik dengan
  * kelopak terpotong ala Tao (pemilik minta putihnya lebih dominan).
  *
- * Warna dari token `--maha-*` / `--flat-amber` (globals.css), sama di kedua tema. Kedip lewat opacity kelopak
- * (bukan scaleY, lihat AGENTS.md §11), mati saat animasi dikurangi. Pratinjau semua ukuran: /maskot.
+ * Warna dari token `--maha-*` / `--flat-amber` (globals.css), sama di kedua tema. Versi statis ini tidak berkedip;
+ * kedip (bola mata memipih → garis terpejam) hanya di rig Dashboard (MahaRig.tsx). Pratinjau semua ukuran: /maskot.
  */
 
 /** Mata (moodboard beruang flat): bola putih besar yang hampir bersentuhan, pupil lonjong tegak condong ke tengah
@@ -166,30 +166,6 @@ export function MahaFlat({
             <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
           </g>
         ))}
-        {/* kelopak: menutup mata sekejap (kedip) */}
-        <g className="maha-lids">
-          <ellipse
-            cx="84"
-            cy={EYE_Y}
-            rx="18.5"
-            ry="20"
-            fill="var(--maha-body)"
-          />
-          <ellipse
-            cx="120"
-            cy={EYE_Y}
-            rx="18.5"
-            ry="20"
-            fill="var(--maha-body)"
-          />
-          <path
-            d="M71 102q13 8 26 0M107 102q13 8 26 0"
-            fill="none"
-            stroke="var(--maha-ink)"
-            strokeWidth="3.4"
-            strokeLinecap="round"
-          />
-        </g>
         <path
           d="M96 126q6 5.1 12 0"
           fill="none"
