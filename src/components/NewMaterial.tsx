@@ -13,7 +13,6 @@ import { Modal, ModalActions } from "./Modal";
 import { Button, ErrorText, popupField, popupLabel, popupTextarea } from "./ui";
 import { CourseChips } from "./CourseChips";
 import { FlatIcon, type FlatIconName } from "./FlatIcon";
-import { MahaFlat } from "./MahaFlat";
 
 // Satu kotak unggah untuk dokumen & foto sekaligus: pengguna tidak perlu memilih "Dokumen" atau "Foto" dulu.
 const FILE_EXTS = [".pdf", ".docx", ".pptx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".webp", ".avif"];
@@ -41,10 +40,11 @@ function fitTextarea(el: HTMLTextAreaElement, max = 220) {
 }
 
 /**
- * Tombol "Materi Baru" + popup bertanya ala kartu: Maha bertanya "Mau dibuatkan catatan dari apa?" lalu pengguna
- * mengetuk satu kartu sumber (File / YouTube / Teks). Setelah itu hanya kolom sumber itu yang muncul; mata kuliah
- * dipilih lewat chip (terisi cerdas dari halaman mata kuliah → terakhir dipakai → satu-satunya) dan bisa diganti
- * nanti. Panjang, gaya & bahasa catatan mengikuti profil belajarnya. `subject` = mata kuliah yang langsung terpilih.
+ * Tombol "Materi Baru" + popup bertanya ala kartu: satu pertanyaan besar "Mau dibuatkan catatan dari apa?" lalu
+ * pengguna mengetuk satu kartu sumber (File / YouTube / Teks). Tanpa maskot di dalam popup (halaman di belakangnya
+ * sudah menampilkan Maha). Setelah kartu dipilih hanya kolom sumber itu yang muncul; mata kuliah dipilih lewat chip
+ * (terisi cerdas dari halaman mata kuliah → terakhir dipakai → satu-satunya) dan bisa diganti nanti. Panjang, gaya &
+ * bahasa catatan mengikuti profil belajarnya. `subject` = mata kuliah yang langsung terpilih.
  */
 export function NewMaterialButton({ className, children, subject }: { className?: string; children: React.ReactNode; subject?: string }) {
   const router = useRouter();
@@ -209,13 +209,11 @@ export function NewMaterialButton({ className, children, subject }: { className?
           locked={submitting}
         >
           {submitting ? (
-            <div role="status" className="mt-2 flex flex-col items-center pb-1 text-center">
+            <div role="status" className="mt-3 flex flex-col items-center pb-1 text-center">
               {progress < 1 ? (
                 <>
-                  <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-                    <MahaFlat className="w-[76px] translate-y-1" />
-                  </span>
-                  <p className="mt-4 font-bold">Mengunggah… {Math.round(progress * 100)}%</p>
+                  <FlatIcon name="upload" className="pop-in size-14" />
+                  <p className="mt-3 font-bold">Mengunggah… {Math.round(progress * 100)}%</p>
                   <p className="mt-1 text-xs text-muted">Sebentar ya, file-nya sedang dikirim.</p>
                   <div className="mt-4 h-4 w-full max-w-xs overflow-hidden rounded-full bg-raised">
                     <div
@@ -226,10 +224,8 @@ export function NewMaterialButton({ className, children, subject }: { className?
                 </>
               ) : (
                 <>
-                  <span className="grid size-24 place-items-center rounded-full bg-primary-soft">
-                    <MahaFlat className="w-[76px] translate-y-1" />
-                  </span>
-                  <span className="mt-4 size-7 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
+                  <FlatIcon name="book" className="pop-in size-14" />
+                  <span className="mt-4 size-6 animate-spin rounded-full border-[3px] border-raised border-t-primary" aria-hidden />
                   <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
                     Santai saja, biasanya 1–2 menit. Halaman materi terbuka otomatis begitu selesai.
                   </p>
@@ -237,35 +233,29 @@ export function NewMaterialButton({ className, children, subject }: { className?
               )}
             </div>
           ) : !source ? (
-            /* Kartu pertanyaan: Maha bertanya dalam huruf besar, jawabannya tiga kartu warna yang bisa diketuk */
+            /* Kartu pertanyaan: pertanyaan besar, jawabannya tiga kartu warna yang bisa diketuk (tanpa maskot —
+               halaman di belakang popup sudah punya Maha, satu maskot per layar) */
             <>
-              <div className="fade-up relative mt-5 overflow-hidden rounded-3xl bg-primary-soft px-5 pb-6 pt-6 sm:min-h-[152px] sm:pr-40">
-                <div className="relative z-10 max-w-[60%] sm:max-w-none">
-                  <p className="font-display text-[22px] font-bold leading-[1.15] text-ink sm:text-[26px]">
-                    Mau dibuatkan catatan dari apa?
-                  </p>
-                  <p className="mt-1.5 text-[13px] leading-snug text-muted">Ketuk salah satu, sisanya kami bantu.</p>
-                </div>
-                <MahaFlat
-                  pose="wave"
-                  crop="closeup"
-                  className="pointer-events-none absolute -bottom-2 -right-2 w-[124px] sm:-right-1 sm:w-[156px]"
-                />
+              <div className="fade-up mt-5">
+                <p className="font-display text-[22px] font-bold leading-[1.15] text-ink sm:text-[25px]">
+                  Mau dibuatkan catatan <span className="text-primary">dari apa?</span>
+                </p>
+                <p className="mt-1.5 text-sm leading-snug text-muted">Ketuk salah satunya — sisanya kami bantu.</p>
               </div>
-              <div className="stagger mt-3 grid grid-cols-3 gap-2.5">
+              <div className="stagger mt-4 grid grid-cols-3 gap-2.5">
                 {SOURCES.map((s) => (
                   <button
                     key={s.key}
                     type="button"
                     onClick={() => pickSource(s.key)}
                     className={cn(
-                      "press flex min-h-[112px] flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-transparent px-2 py-4 text-center transition-colors hover:border-primary/50 sm:min-h-[124px]",
+                      "press flex min-h-[124px] flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-transparent px-2 py-4 text-center transition-colors hover:border-primary/50 sm:min-h-[138px]",
                       s.tint,
                     )}
                   >
-                    <FlatIcon name={s.icon} className="icon-hop size-12" />
-                    <span className="text-[15px] font-bold leading-tight text-ink">{s.label}</span>
-                    <span className="text-[11.5px] leading-tight text-muted">{s.desc}</span>
+                    <FlatIcon name={s.icon} className="icon-hop size-12 sm:size-14" />
+                    <span className="mt-1 text-[15px] font-bold leading-tight text-ink sm:text-base">{s.label}</span>
+                    <span className="text-[11.5px] leading-tight text-muted sm:text-xs">{s.desc}</span>
                   </button>
                 ))}
               </div>
