@@ -86,8 +86,10 @@ export function TopBar({
               {hot ? <FlatIcon name="flame" className="size-[22px]" /> : <Flame className={cn("size-5", streakActive ? "text-primary" : "text-muted")} strokeWidth={2.2} />}
               {streak}
             </Link>
-            <NewMaterialButton className="btn-3d ml-1 grid size-10 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
-              <Plus className="size-5" strokeWidth={2.6} />
+            {/* Tombol + bulat polos (tanpa alas 3D: di lingkaran, alas dan isinya sama-sama jingga jadi terlihat lonjong).
+                Umpan balik tekan dari .press (mengecil 0.97). */}
+            <NewMaterialButton className="press ml-1 grid size-10 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-[filter] hover:brightness-110">
+              <Plus className="size-[22px]" strokeWidth={2.4} />
               <span className="sr-only">Materi Baru</span>
             </NewMaterialButton>
           </>
