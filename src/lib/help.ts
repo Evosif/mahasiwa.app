@@ -70,10 +70,9 @@ Jawabanmu dipakai AI seperti dosen yang mengenal muridnya: panjang catatan menye
     keywords: "upload unggah materi baru tambah catatan pertama",
     body: `## Langkah membuat materi
 1. Di [Dashboard](/dashboard), klik **Materi Baru**.
-2. Pilih sumbernya: **Dokumen**, **Foto Catatan**, **YouTube**, atau **Tempel Teks**.
-3. Unggah file (bisa sampai 5 file sekaligus, digabung jadi satu materi), tempel tautan video, atau tempel teks minimal 100 karakter.
-4. Di langkah **Atur Catatan**, pilih mata kuliahnya dan mode catatan (Kilat, Standar, atau Lengkap).
-5. Klik buat. AI menyusun bab lalu menulis catatan tiap bab. Judul materi dibuat otomatis dari isinya.
+2. Ketuk salah satu kartu sumbernya: **File** (dokumen dan foto sekaligus, bisa sampai 5 file yang digabung jadi satu materi), **YouTube** (tempel tautan videonya), atau **Teks** (tempel teks minimal 100 karakter).
+3. Pilih mata kuliahnya lewat chip. Biasanya sudah terisi otomatis — dari mata kuliah yang sedang dibuka atau yang terakhir kamu pakai — dan masih bisa diubah nanti.
+4. Klik **Buat Catatan**. AI menyusun bab lalu menulis catatan tiap bab. Judul materi dibuat otomatis dari isinya.
 
 Setelah selesai, halaman materi menampilkan daftar **Bab** dan menu belajar: Mind Map, Istilah, Chat, Flashcards, Kuis, Soal Ujian, Ringkasan Kilat, dan Dokumen.
 
@@ -149,10 +148,10 @@ mahasiswa.app sengaja dibuat sebagai tutor, bukan joki:
     keywords: "pdf docx word pptx powerpoint ppt txt jpg png foto scan ukuran batas mb upload",
     body: `| Sumber | Format | Catatan |
 | --- | --- | --- |
-| Dokumen | PDF, DOCX (Word), PPTX (PowerPoint), TXT, MD | PDF hasil scan juga bisa dibaca |
-| Foto Catatan | JPG, PNG, WEBP, AVIF | Foto papan tulis atau tulisan tangan yang jelas |
+| File — dokumen | PDF, DOCX (Word), PPTX (PowerPoint), TXT, MD | PDF hasil scan juga bisa dibaca |
+| File — foto catatan | JPG, PNG, WEBP, AVIF | Foto papan tulis atau tulisan tangan yang jelas |
 | YouTube | Tautan video | Video harus punya subtitle |
-| Tempel Teks | Teks biasa | Minimal 100 karakter |
+| Teks | Teks biasa | Minimal 100 karakter |
 
 ## Batas ukuran
 - Maksimal **100 MB per file**.
@@ -173,9 +172,9 @@ mahasiswa.app sengaja dibuat sebagai tutor, bukan joki:
     desc: "Tempel tautan video kuliah, AI menyusun transkripnya jadi catatan per bab.",
     keywords: "youtube video tautan link subtitle transkrip caption",
     body: `## Caranya
-1. Klik **Materi Baru**, lalu pilih **YouTube**.
+1. Klik **Materi Baru**, lalu ketuk kartu **YouTube**.
 2. Tempel tautan videonya. Tautan biasa, youtu.be, Shorts, dan siaran ulang (live) bisa dipakai.
-3. Pastikan pratinjau videonya benar, lalu lanjut ke **Atur Catatan**.
+3. Pastikan pratinjau videonya benar, lalu klik **Buat Catatan**.
 
 AI mengambil **subtitle** video (subtitle buatan pengunggah diutamakan, lalu subtitle otomatis) dan menyusunnya jadi catatan per bab. Videonya tetap bisa ditonton di menu **Dokumen** bersama transkripnya.
 
@@ -208,18 +207,15 @@ Video tanpa subtitle belum didukung. Beberapa pilihan:
   {
     slug: "pengaturan-catatan",
     category: "materi",
-    title: "Mode catatan: Kilat, Standar, Lengkap",
-    desc: "Pilih catatan Kilat, Standar, atau Lengkap sesuai waktu dan kebutuhanmu.",
-    keywords: "mode kilat standar lengkap catatan",
-    body: `Di langkah **Atur Catatan** saat membuat materi, pilih mata kuliah dan mode catatannya. Mode awalnya menyesuaikan jawaban kenalanmu.
+    title: "Panjang & gaya catatanmu",
+    desc: "Catatan menyesuaikan profil belajarmu: ringkas untuk yang waktunya mepet, lebih dalam untuk yang ingin mendalami.",
+    keywords: "mode kilat standar lengkap catatan panjang gaya bahasa preferensi",
+    body: `Kamu tidak perlu memilih mode saat membuat materi. Panjang dan gaya catatan mengikuti jawaban **Kenalan**-mu — misalnya waktu belajar harian dan cara belajar yang kamu sukai.
 
-| Mode | Cocok untuk |
-| --- | --- |
-| **Kilat** | Mengulang cepat. Poin padat, semua konsep penting tetap ada. |
-| **Standar** | Memahami konsep. Penjelasan singkat dengan satu contoh nyata tiap konsep. |
-| **Lengkap** | Belajar mendalam. Sebab-akibat, dua contoh, dan contoh soal bila relevan. |
+- Waktu belajarmu singkat → catatan lebih ringkas, padat ke poin penting.
+- Kamu suka penjelasan mendalam → catatan lebih lengkap dengan contoh dan sebab-akibat.
 
-> Mode ini dipilih per materi saat membuatnya. Ingin versi dengan mode lain? Buat materi baru dari file yang sama dan pilih mode yang berbeda.`,
+Ingin mengubahnya? Buka [Profil](/profil), tekan **Ubah** di bagian Preferensi Belajar, lalu materi baru berikutnya akan menyesuaikan.`,
   },
   {
     slug: "mengedit-catatan",

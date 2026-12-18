@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { Button, ErrorText, popupField, popupLabel } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
-import { CourseSelect } from "@/components/CourseSelect";
+import { CourseChips } from "@/components/CourseChips";
 import { FlatIcon } from "@/components/FlatIcon";
 import { MahaFlat } from "@/components/MahaFlat";
 import { api } from "@/lib/fetcher";
@@ -51,7 +51,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
   const [title, setTitle] = useState("");
   const [titleEdited, setTitleEdited] = useState(false);
   const [course, setCourse] = useState(subject);
-  const [courses, setCourses] = useState<string[]>([]);
+  const [courses, setCourses] = useState<string[] | null>(null);
   const [examType, setExamType] = useState<ExamType>("latihan");
   const [typePicked, setTypePicked] = useState(false);
   const [showType, setShowType] = useState(false);
@@ -252,10 +252,10 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
 
         <div>
           <span className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
-            Mata kuliah
+            Masuk ke mata kuliah
             <span className="text-[11px] font-medium normal-case tracking-normal">bisa diubah nanti</span>
           </span>
-          <CourseSelect required size="lg" courses={courses} value={course} onChange={setCourse} />
+          <CourseChips courses={courses} value={course} onChange={setCourse} />
         </div>
 
         <div>
@@ -310,7 +310,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
         <p className="mt-4 text-xs text-muted">
           {!title.trim()
             ? "Tinggal isi judul koleksinya."
-            : courses.length === 0
+            : (courses ?? []).length === 0
               ? "Tinggal tulis nama mata kuliahnya."
               : "Tinggal pilih mata kuliahnya."}
         </p>
