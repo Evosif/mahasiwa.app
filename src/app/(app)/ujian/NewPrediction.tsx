@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
-import { Button, ErrorText, popupField, popupLabel, popupTextarea } from "@/components/ui";
+import { Button, ErrorText, popupLabel, popupTextarea } from "@/components/ui";
 import { Modal, ModalActions } from "@/components/Modal";
 import { CourseChips } from "@/components/CourseChips";
 import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
-import { ExamTypeIcon, type ExamTypeIconName } from "@/components/ExamTypeIcon";
+import { UtsIcon } from "@/components/ExamTypeIcon";
 import { LoadingState } from "@/components/LoadingState";
 import { api } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
@@ -19,12 +19,13 @@ const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.avif";
 const MAX_FILES = 10;
 /** Panjang minimal teks soal yang bisa diprediksi (sama dengan batas server). */
 const MIN_TEXT = 50;
-// Ikon garis khusus jenis ujian (ExamTypeIcon) — bukan ikon halaman lain. Kartu putih dengan garis tepi redup dan
-// alas 3D tipis seperti kartu mata kuliah; saat aktif, garis tepi, alas, dan stroke ikon berubah ke warnanya.
-const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon: ExamTypeIconName; color: string }[] = [
+// Ikon khusus jenis ujian — bukan ikon halaman lain. Kartu putih dengan garis tepi redup dan alas 3D tipis seperti
+// kartu mata kuliah; saat aktif, garis tepi + alas berubah ke warna jenisnya. Latihan/Kuis/UAS = ikon flat
+// (FlatIcon), UTS = ikon garis lingkaran separuh (UtsIcon, ikut berubah warna saat aktif).
+const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon?: FlatIconName; color: string }[] = [
   { value: "latihan", label: "Latihan", desc: "Soal bebas", icon: "latihan", color: "var(--flat-orange-deep)" },
   { value: "kuis", label: "Kuis", desc: "Cek cepat", icon: "kuis", color: "var(--flat-amber-deep)" },
-  { value: "uts", label: "UTS", desc: "Tengah semester", icon: "uts", color: "var(--flat-blue-deep)" },
+  { value: "uts", label: "UTS", desc: "Tengah semester", color: "var(--flat-blue-deep)" },
   { value: "uas", label: "UAS", desc: "Akhir semester", icon: "uas", color: "var(--flat-blue)" },
 ];
 const isImage = (name: string) => /\.(png|jpe?g|webp|avif)$/i.test(name);
@@ -79,7 +80,6 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
   const [dir, setDir] = useState<Dir | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [source, setSource] = useState<Source | null>(null);
-  const [title, setTitle] = useState("");
   const [course, setCourse] = useState(subject);
   const [courses, setCourses] = useState<string[] | null>(null);
   const [examType, setExamType] = useState<ExamType>("latihan");
@@ -143,9 +143,9 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
   const contentReady = source === "file" ? hasFiles : source === "text" ? textLength >= MIN_TEXT : false;
   const ready = !!course.trim() && contentReady;
 
-  // Jenis ujian: pilihan pengguna diutamakan; kalau belum disentuh, ikuti petunjuk dari judul/file/teks (terlihat
+  // Jenis ujian: pilihan pengguna diutamakan; kalau belum disentuh, ikuti petunjuk dari nama file/teks (terlihat
   // di kartu pilihan, jadi tetap jujur — pengguna bisa langsung mengubahnya).
-  const hinted = detectExamType(title, ...files.map((f) => f.name), source === "text" ? trimmedText.slice(0, 300) : "");
+  const hinted = detectExamType(...files.map((f) => f.name), source === "text" ? trimmedText.slice(0, 300) : "");
   const effectiveType = typeTouched ? examType : hinted;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -153,7 +153,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
     if (!ready || loading || !source) return;
     setError("");
     const form = new FormData();
-    if (title.trim()) form.set("title", title.trim());
+    // Judul koleksi tidak diisi pengguna: server membuatnya otomatis ("Prediksi <mata kuliah>")
     form.set("subject", course.trim());
     form.set("examType", effectiveType);
     if (source === "file") files.forEach((f) => form.append("files", f));
@@ -387,22 +387,6 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                       </div>
 
                       <div>
-                        <label htmlFor="pred-title" className={cn(popupLabel, "flex items-baseline justify-between gap-2")}>
-                          Judul koleksi
-                          <span className="text-[11px] font-medium normal-case tracking-normal">boleh dikosongkan</span>
-                        </label>
-                        <input
-                          id="pred-title"
-                          autoComplete="off"
-                          value={title}
-                          onChange={(e) => setTitle(e.target.value)}
-                          maxLength={150}
-                          placeholder={course.trim() ? `Otomatis: Prediksi ${course.trim()}` : "Mis. Soal UAS Kalkulus 2024"}
-                          className={popupField}
-                        />
-                      </div>
-
-                      <div>
                         <span className={popupLabel}>Jenis ujian</span>
                         {/* Kartu pilihan 2×2: putih dengan garis tepi + alas 3D redup (seperti kartu mata kuliah).
                             Saat aktif: garis tepi, alas, dan stroke ikon berubah ke warna jenis ujiannya. */}
@@ -423,12 +407,16 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                                 }}
                                 className="choice-tile relative flex min-w-0 items-center gap-2.5 rounded-2xl bg-card px-3 py-2.5 text-left"
                               >
-                                <span
-                                  className={cn("shrink-0 transition-colors", on ? undefined : "text-muted")}
-                                  style={on ? { color: t.color } : undefined}
-                                >
-                                  <ExamTypeIcon name={t.icon} className="size-7" />
-                                </span>
+                                {t.icon ? (
+                                  <FlatIcon name={t.icon} className="size-8 shrink-0" />
+                                ) : (
+                                  <span
+                                    className={cn("shrink-0 transition-colors", on ? undefined : "text-muted")}
+                                    style={on ? { color: t.color } : undefined}
+                                  >
+                                    <UtsIcon className="size-7" />
+                                  </span>
+                                )}
                                 <span className="min-w-0">
                                   <span className="block truncate text-sm font-bold leading-tight text-ink">{t.label}</span>
                                   <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-muted">{t.desc}</span>
