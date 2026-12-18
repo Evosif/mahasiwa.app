@@ -100,7 +100,7 @@ export default async function Dashboard() {
             Haloo!
             <span className="absolute -bottom-1.5 right-4 size-3 rotate-45 rounded-[2px] bg-white" />
           </span>
-          <div className="maha-peek origin-bottom-right -rotate-[18deg]">
+          <div className="maha-peek origin-bottom-right -rotate-[14deg]">
             <MahaFlat className="w-full" />
           </div>
         </div>

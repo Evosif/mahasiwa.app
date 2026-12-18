@@ -1,5 +1,5 @@
 /**
- * Maskot Maha v7 (redesign 2026-12-18): badan kotak membulat oranye dengan telinga bulat ala beruang, perut krem,
+ * Maskot Maha v7 (redesign 2026-12-18): badan kotak membulat oranye (sedikit condong) dengan telinga bulat ala beruang, perut krem,
  * tangan & kaki pendek bulat (tangan kiri melambai), topi toga kecil. Dua nada flat: anggota badan & telinga di
  * belakang lebih gelap. Tanpa garis tepi, tanpa gradasi.
  *
@@ -22,41 +22,189 @@ const EYES = [
 ];
 const EYE_Y = 100;
 
-export function MahaFlat({ className, style, title }: { className?: string; style?: React.CSSProperties; title?: string }) {
+/** Tabung melengkung & meruncing (lengan/kaki): kurva kuadrat p0 → p1 → p2, tebal w0 di pangkal ke w2 di ujung,
+ * kedua ujung bulat. Dihitung sekali saat modul dimuat. */
+type Pt = [number, number];
+function limb(p0: Pt, p1: Pt, p2: Pt, w0: number, w2: number) {
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let i = 0; i <= 18; i++) {
+    const t = i / 18;
+    const u = 1 - t;
+    const x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0];
+    const y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1];
+    const dx = 2 * u * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+    const dy = 2 * u * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+    const len = Math.hypot(dx, dy);
+    const w = (w0 + (w2 - w0) * t) / 2;
+    left.push([x - (dy / len) * w, y + (dx / len) * w]);
+    right.push([x + (dy / len) * w, y - (dx / len) * w]);
+  }
+  const d = `M${[...left, ...right.reverse()].map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+  return {
+    d,
+    start: { cx: p0[0], cy: p0[1], r: w0 / 2 },
+    end: { cx: p2[0], cy: p2[1], r: w2 / 2 },
+  };
+}
+
+function Limb({
+  shape,
+  fill,
+}: {
+  shape: ReturnType<typeof limb>;
+  fill: string;
+}) {
   return (
-    <svg viewBox="0 0 200 220" className={className} style={style} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-      <rect x="112" y="170" width="28" height="34" rx="13" fill="var(--maha-shade)" />
-      <rect x="66" y="170" width="28" height="34" rx="13" fill="var(--maha-body)" />
-      <path d="M158 122 172 150" stroke="var(--maha-shade)" strokeWidth="24" strokeLinecap="round" />
-      {/* telinga */}
-      <circle cx="54" cy="62" r="17" fill="var(--maha-body)" />
-      <circle cx="54" cy="62" r="8.5" fill="var(--maha-cream)" />
-      <circle cx="150" cy="62" r="17" fill="var(--maha-shade)" />
-      <circle cx="150" cy="62" r="8.5" fill="var(--maha-cream)" />
-      <rect x="38" y="48" width="128" height="134" rx="54" fill="var(--maha-body)" />
-      <ellipse cx="102" cy="160" rx="29" ry="18" fill="var(--maha-cream)" />
-      <path className="maha-wave" d="M50 120 26 86" stroke="var(--maha-body)" strokeWidth="24" strokeLinecap="round" />
-      {/* wajah minimalis */}
-      {EYES.map((e) => (
-        <g key={e.cx}>
-          <ellipse cx={e.cx} cy={EYE_Y} rx="17" ry="18.5" fill="#fff" />
-          <ellipse cx={e.px} cy={EYE_Y + 3} rx="7.2" ry="10.5" fill="var(--maha-ink)" />
-          <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
+    <>
+      <path d={shape.d} fill={fill} />
+      <circle {...shape.start} fill={fill} />
+      <circle {...shape.end} fill={fill} />
+    </>
+  );
+}
+
+/** Kotak membulat dengan radius sudut berbeda-beda (sudut kuadratik = lebih "squircle"). */
+function softRect(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  [tl, tr, br, bl]: [number, number, number, number],
+) {
+  return `M${x + tl} ${y}H${x + w - tr}Q${x + w} ${y} ${x + w} ${y + tr}V${y + h - br}Q${x + w} ${y + h} ${x + w - br} ${y + h}H${x + bl}Q${x} ${y + h} ${x} ${y + h - bl}V${y + tl}Q${x} ${y} ${x + tl} ${y}Z`;
+}
+
+// Bentuk dibuat sedikit "terdistorsi" ala referensi beruang flat: badan kotak membulat dengan sudut tak seragam &
+// sedikit condong (skew), lengan melengkung seperti pisang & meruncing, kaki kacang pendek yang agak mengangkang,
+// telinga oval miring ke luar, seluruh badan miring sedikit. Wajah TIDAK ikut condong.
+const BODY_PATH = softRect(38, 49, 128, 134, [48, 54, 42, 46]);
+const ARM_WAVE = limb([54, 126], [31, 121], [24, 89], 28, 24);
+const ARM_REST = limb([150, 128], [171, 134], [170, 158], 27, 23);
+const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
+const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
+
+export function MahaFlat({
+  className,
+  style,
+  title,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+  title?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 200 220"
+      className={className}
+      style={style}
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      <g transform="rotate(-4 102 200)">
+        <Limb shape={ARM_REST} fill="var(--maha-shade)" />
+        <Limb shape={LEG_BACK} fill="var(--maha-shade)" />
+        <Limb shape={LEG_FRONT} fill="var(--maha-body)" />
+        {/* telinga */}
+        <g transform="rotate(-14 56 64)">
+          <ellipse cx="56" cy="64" rx="16" ry="17" fill="var(--maha-body)" />
+          <ellipse cx="56" cy="64" rx="7.6" ry="8.6" fill="var(--maha-cream)" />
         </g>
-      ))}
-      {/* kelopak: menutup mata sekejap (kedip) */}
-      <g className="maha-lids">
-        <ellipse cx="84" cy={EYE_Y} rx="18.5" ry="20" fill="var(--maha-body)" />
-        <ellipse cx="120" cy={EYE_Y} rx="18.5" ry="20" fill="var(--maha-body)" />
-        <path d="M71 102q13 8 26 0M107 102q13 8 26 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
-      </g>
-      <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
-      <g transform="rotate(-8 104 40)">
-        <path fill="var(--maha-cap-band)" d="M80 38h48v12c0 5-11 8-24 8s-24-3-24-8Z" />
-        <path fill="var(--maha-cap)" d="M104 22 150 36 104 50 58 36Z" />
-        <path fill="none" stroke="var(--flat-amber)" strokeWidth="3.4" strokeLinecap="round" d="M104 36 140 40v16" />
-        <rect x="135" y="54" width="10" height="11" rx="3" fill="var(--flat-amber)" />
-        <circle cx="104" cy="36" r="4.2" fill="var(--flat-amber)" />
+        <g transform="rotate(16 149 61)">
+          <ellipse cx="149" cy="61" rx="15" ry="16" fill="var(--maha-shade)" />
+          <ellipse
+            cx="149"
+            cy="61"
+            rx="7.2"
+            ry="8.2"
+            fill="var(--maha-cream)"
+          />
+        </g>
+        <path
+          d={BODY_PATH}
+          transform="translate(102 116) skewX(-6) translate(-102 -116)"
+          fill="var(--maha-body)"
+        />
+        <ellipse
+          cx="103"
+          cy="160"
+          rx="30"
+          ry="18"
+          transform="rotate(-3 103 160)"
+          fill="var(--maha-cream)"
+        />
+        <g className="maha-wave">
+          <Limb shape={ARM_WAVE} fill="var(--maha-body)" />
+        </g>
+        {/* wajah minimalis */}
+        {EYES.map((e) => (
+          <g key={e.cx}>
+            <ellipse cx={e.cx} cy={EYE_Y} rx="17" ry="18.5" fill="#fff" />
+            <ellipse
+              cx={e.px}
+              cy={EYE_Y + 3}
+              rx="7.2"
+              ry="10.5"
+              fill="var(--maha-ink)"
+            />
+            <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
+          </g>
+        ))}
+        {/* kelopak: menutup mata sekejap (kedip) */}
+        <g className="maha-lids">
+          <ellipse
+            cx="84"
+            cy={EYE_Y}
+            rx="18.5"
+            ry="20"
+            fill="var(--maha-body)"
+          />
+          <ellipse
+            cx="120"
+            cy={EYE_Y}
+            rx="18.5"
+            ry="20"
+            fill="var(--maha-body)"
+          />
+          <path
+            d="M71 102q13 8 26 0M107 102q13 8 26 0"
+            fill="none"
+            stroke="var(--maha-ink)"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+          />
+        </g>
+        <path
+          d="M96 126q6 5.1 12 0"
+          fill="none"
+          stroke="var(--maha-ink)"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        />
+        <g transform="rotate(-8 104 40)">
+          <path
+            fill="var(--maha-cap-band)"
+            d="M80 38h48v12c0 5-11 8-24 8s-24-3-24-8Z"
+          />
+          <path fill="var(--maha-cap)" d="M104 22 150 36 104 50 58 36Z" />
+          <path
+            fill="none"
+            stroke="var(--flat-amber)"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            d="M104 36 140 40v16"
+          />
+          <rect
+            x="135"
+            y="54"
+            width="10"
+            height="11"
+            rx="3"
+            fill="var(--flat-amber)"
+          />
+          <circle cx="104" cy="36" r="4.2" fill="var(--flat-amber)" />
+        </g>
       </g>
     </svg>
   );
