@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Crown, Flame, Search, Trophy, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Flame, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { BOARD_USERS, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { cn, escapeRegex, formatNumber } from "@/lib/utils";
-import { PageHeader } from "@/components/ui";
+import { PageBand } from "@/components/PageBand";
+import { FlatIcon } from "@/components/FlatIcon";
 import { LineInput } from "@/components/LineInput";
 import { Avatar, avatarTone } from "@/components/Avatar";
 import { CampusLogo } from "@/components/CampusLogo";
@@ -12,7 +13,6 @@ import { Activity } from "@/models/Activity";
 import { campusShortName, matchesCampus, resolveCampus, type Campus } from "@/lib/campuses";
 import { memo } from "@/lib/memo";
 import { todayWIB } from "@/lib/date";
-import { Mascot } from "@/components/Mascot";
 import { ScopePicker } from "./ScopePicker";
 
 export const metadata = { title: "Leaderboard" };
@@ -40,25 +40,26 @@ function Controls({ tab, metric, query, campus }: { tab: Tab; metric: Metric; qu
     { value: boardUrl("kampus", metric), label: "Antarkampus" },
   ];
   const metrics = [
-    { key: "minggu" as const, label: "7 Hari", icon: Zap },
-    { key: "semua" as const, label: "Total", icon: Trophy },
-    ...(tab === "kampus" ? [] : [{ key: "streak" as const, label: "Streak", icon: Flame }]),
+    { key: "minggu" as const, label: "7 Hari", icon: "bolt" as const },
+    { key: "semua" as const, label: "Total", icon: "trophy" as const },
+    ...(tab === "kampus" ? [] : [{ key: "streak" as const, label: "Streak", icon: "flame" as const }]),
   ];
   return (
     <div className="mb-5 flex flex-col gap-2.5 sm:flex-row">
       <ScopePicker value={boardUrl(tab, metric)} options={scopes} />
-      <nav aria-label="Urutkan berdasarkan" className={cn("grid shrink-0 gap-1 rounded-2xl border-2 border-line bg-card p-1 sm:flex", metrics.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+      {/* tab segmen flat: yang aktif = kartu putih dengan alas tipis, ikon flat berwarna tetap terlihat */}
+      <nav aria-label="Urutkan berdasarkan" className={cn("grid shrink-0 gap-1 rounded-2xl bg-raised p-1 sm:flex", metrics.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {metrics.map((item) => (
           <Link
             key={item.key}
             href={boardUrl(tab, item.key, query)}
             aria-current={metric === item.key ? "page" : undefined}
             className={cn(
-              "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
-              metric === item.key ? "bg-primary text-on-primary" : "text-muted hover:text-ink",
+              "press flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition-colors pointer-coarse:min-h-11",
+              metric === item.key ? "bg-card text-ink shadow-[0_2px_0_var(--line)]" : "text-muted hover:text-ink",
             )}
           >
-            <item.icon className="size-4" /> {item.label}
+            <FlatIcon name={item.icon} className="size-5" /> {item.label}
           </Link>
         ))}
       </nav>
@@ -67,10 +68,10 @@ function Controls({ tab, metric, query, campus }: { tab: Tab; metric: Metric; qu
 }
 
 /** Warna medali tiga teratas: emas, perak, perunggu. */
-const medal: Record<number, { badge: string; ring: string; cap: string }> = {
-  1: { badge: "bg-sun text-on-primary", ring: "ring-sun", cap: "border-t-sun" },
-  2: { badge: "bg-silver text-on-primary", ring: "ring-silver", cap: "border-t-silver" },
-  3: { badge: "bg-bronze text-on-primary", ring: "ring-bronze", cap: "border-t-bronze" },
+const medal: Record<number, { badge: string; ring: string }> = {
+  1: { badge: "bg-sun text-on-primary", ring: "ring-sun" },
+  2: { badge: "bg-silver text-on-primary", ring: "ring-silver" },
+  3: { badge: "bg-bronze text-on-primary", ring: "ring-bronze" },
 };
 
 /** Nilai + satuan; streak diberi ikon api. */
@@ -103,7 +104,7 @@ type Entry = {
 function RankRow({ entry: e }: { entry: Entry }) {
   const top = e.rank ? medal[e.rank] : undefined;
   return (
-    <li className={cn("flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 sm:gap-4 sm:px-4", e.mine ? "border-primary/60 bg-primary-soft" : "lift-quiet border-line bg-card")}>
+    <li className={cn("flex items-center gap-3 px-3 py-3 sm:gap-4 sm:px-5", e.mine && "bg-primary-soft")}>
       <span className={cn("grid h-8 min-w-8 shrink-0 place-items-center rounded-full px-1.5 text-sm font-bold tabular-nums", top ? top.badge : "text-muted")}>
         {e.rank ? formatNumber(e.rank) : "—"}
       </span>
@@ -120,10 +121,11 @@ function RankRow({ entry: e }: { entry: Entry }) {
   );
 }
 
-const STEP: Record<number, { order: string; height: string; avatar: string }> = {
-  1: { order: "order-2", height: "h-24 sm:h-28", avatar: "size-16 text-2xl sm:size-20" },
-  2: { order: "order-1", height: "h-16 sm:h-20", avatar: "size-12 text-lg sm:size-14" },
-  3: { order: "order-3", height: "h-11 sm:h-14", avatar: "size-12 text-lg sm:size-14" },
+/** Balok podium flat: emas (amber), perak, perunggu; tiap balok punya bibir atas yang lebih gelap. */
+const STEP: Record<number, { order: string; height: string; avatar: string; tone: string }> = {
+  1: { order: "order-2", height: "h-24 sm:h-28", avatar: "size-16 text-2xl sm:size-20", tone: "amber" },
+  2: { order: "order-1", height: "h-16 sm:h-20", avatar: "size-12 text-lg sm:size-14", tone: "silver" },
+  3: { order: "order-3", height: "h-12 sm:h-14", avatar: "size-12 text-lg sm:size-14", tone: "bronze" },
 };
 
 /** Tiga besar di atas podium (#2 kiri, #1 tengah, #3 kanan); urutan DOM tetap 1-2-3 untuk pembaca layar. */
@@ -153,8 +155,17 @@ function Podium({ entries }: { entries: Entry[] }) {
                   <p className="mb-8 mt-2.5 text-xs text-muted">Belum ada</p>
                 </>
               )}
-              <div className={cn("mt-2 grid w-full place-items-center rounded-t-2xl border-2 border-b-0 border-t-4", step.height, medal[rank].cap, e?.mine ? "border-x-primary/50 bg-primary-soft" : "border-x-line bg-raised")}>
-                <span className="font-display text-2xl font-bold tabular-nums sm:text-3xl" aria-hidden>{rank}</span>
+              <div
+                className={cn("mt-2 grid w-full place-items-center rounded-t-2xl", step.height)}
+                style={{ background: `var(--flat-${step.tone})`, boxShadow: `inset 0 8px 0 var(--flat-${step.tone}-deep)` }}
+              >
+                <span
+                  className="font-display text-2xl font-bold tabular-nums text-white sm:text-3xl"
+                  style={{ textShadow: `0 2px 0 var(--flat-${step.tone}-deep)` }}
+                  aria-hidden
+                >
+                  {rank}
+                </span>
               </div>
             </li>
           );
@@ -180,21 +191,31 @@ function MyRankCard({ label, rank, value, unit, list, emptyHint }: { label: stri
       hint = <><b className="text-ink">{formatNumber(need)} {unit}</b> lagi untuk {inList ? <>menyalip <b className="text-ink">{above.name}</b></> : `masuk ${list.length} besar`}</>;
     }
   }
+  // Gaya meteran Dashboard: angka peringkat, judul + nilai, bilah tebal menuju peringkat di atasnya, petunjuk
   return (
-    <section className="fade-up mb-5 flex items-center gap-3 rounded-3xl border-2 border-primary/50 bg-card p-3 sm:gap-4 sm:p-4" style={{ animationDelay: "50ms" }}>
+    <section className="fade-up mb-5 flex items-center gap-4 rounded-3xl border-2 border-line bg-card px-4 py-4 sm:px-5" style={{ animationDelay: "50ms" }}>
       <div className="grid h-14 min-w-14 shrink-0 place-items-center rounded-2xl bg-primary-soft px-2 font-display text-xl font-bold tabular-nums text-primary sm:h-16 sm:min-w-16 sm:text-2xl">
         {rank ? "#" + formatNumber(rank) : "—"}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">{label}</p>
-        <p className="mt-0.5 text-sm text-muted">{hint}</p>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="truncate font-bold">{label}</p>
+          <Score value={value} unit={unit} className="shrink-0 text-[15px]" />
+        </div>
         {progress !== undefined && (
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
-            <div className="bar-grow h-full rounded-full bg-primary" style={{ width: `${Math.max(progress * 100, 4)}%` }} />
+          <div
+            role="progressbar"
+            aria-label={`Menuju peringkat ${rank! - 1}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+            className="mt-2 h-4 overflow-hidden rounded-full bg-raised"
+          >
+            <div className="meter-fill bar-grow relative h-full rounded-full" style={{ width: `${Math.max(progress * 100, 6)}%`, background: "var(--flat-amber)" }} />
           </div>
         )}
+        <p className="mt-1.5 text-[13px] text-muted">{hint}</p>
       </div>
-      <Score value={value} unit={unit} className="shrink-0 text-lg" />
     </section>
   );
 }
@@ -205,16 +226,21 @@ function Board({ entries, podium }: { entries: Entry[]; podium: boolean }) {
   return (
     <>
       {podium && <Podium entries={entries} />}
-      {rest.length > 0 && <ol className="stagger space-y-2">{rest.map((e) => <RankRow key={e.key} entry={e} />)}</ol>}
+      {rest.length > 0 && (
+        <ol className="stagger divide-y-2 divide-line overflow-hidden rounded-3xl border-2 border-line bg-card">
+          {rest.map((e) => <RankRow key={e.key} entry={e} />)}
+        </ol>
+      )}
     </>
   );
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-3xl border-2 border-dashed border-line bg-card/60 px-6 py-10 text-center text-sm text-muted">
-      <Mascot pose="podium" className="mx-auto mb-2" />
-      {children}
+    // tanpa maskot: Maha sudah ada di pita kepala (satu maskot per layar)
+    <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-line px-6 py-10 text-center text-sm text-muted">
+      <FlatIcon name="trophy" className="mb-3 size-14" />
+      <p className="max-w-sm">{children}</p>
     </div>
   );
 }
@@ -564,7 +590,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
 
   return (
     <div className="mx-auto max-w-[880px]">
-      <PageHeader title="Leaderboard" description={description} />
+      <PageBand tone="yellow" pose="podium" title="Leaderboard" description={description} />
       {me.boardOptOut && (
         <p className="mb-4 rounded-2xl border-2 border-line bg-card px-4 py-3 text-sm text-muted">
           Kamu sedang disembunyikan dari Leaderboard, jadi pengguna lain tidak melihatmu di sini.{" "}

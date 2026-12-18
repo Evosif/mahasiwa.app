@@ -5,12 +5,12 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui";
 import { MahaBandCorner, MahaBandSide } from "@/components/MahaRig";
 
-/** Pratinjau animasi masuk tiap pita (Dashboard, Mata Kuliah, Ujian); putar ulang = memasang ulang rig dari awal. */
+/** Pratinjau animasi masuk tiap pita (Dashboard, Mata Kuliah, Ujian, Leaderboard); putar ulang = memasang ulang rig dari awal. */
 export function RigDemo() {
   const [run, setRun] = useState(0);
   return (
     <div>
-      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr_1fr]">
+      <div className="grid gap-4 md:grid-cols-2">
         <figure>
           <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
             <MahaBandCorner key={run} />
@@ -28,6 +28,12 @@ export function RigDemo() {
             <MahaBandSide key={run} pose="exam" />
           </div>
           <figcaption className="mt-2 text-sm text-muted">Ujian · mengangkat lembar ujian</figcaption>
+        </figure>
+        <figure>
+          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-band-yellow sm:h-[250px]">
+            <MahaBandSide key={run} pose="podium" />
+          </div>
+          <figcaption className="mt-2 text-sm text-muted">Leaderboard · bersandar di podium</figcaption>
         </figure>
       </div>
       <Button variant="secondary" className="mt-3" onClick={() => setRun((n) => n + 1)}>

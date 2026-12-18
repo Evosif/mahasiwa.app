@@ -251,7 +251,7 @@ The owner compares every screen with **pelajarin.ai** (an Indonesian AI study ap
 - **Fonts:** Poppins for text, Quicksand (rounded) for h1–h3. Base size 15px (`html { font-size: 93.75% }`). Page titles 26px (phone) / 30px (desktop). Don't go bigger — the owner has complained "too big" before.
 - **Cards:** `rounded-3xl border-2 border-line bg-card`.
   - Openable content cards (material, course, prediction, chapter, quiz — class `.lift`): on hover an orange border + orange "3D" base (`box-shadow: 0 4px 0 var(--primary-ink)`) and the card title turns orange (`group-hover:text-primary`). No lift motion, big blurred shadow, gradient, or rotating icon.
-  - Summary cards (Dashboard stats & level, Profil stats, Leaderboard rows): `.lift-quiet` = only a thin orange border on hover (the owner rejected the 3D base on Dashboard cards).
+  - Summary cards (Dashboard stats & level, Profil stats): `.lift-quiet` = only a thin orange border on hover (the owner rejected the 3D base on Dashboard cards).
   - Edit/delete icons: thin grey line (`text-muted`, strokeWidth 1.6), hover only changes color (edit → `text-ink`, delete → `text-danger`), **no** light round background.
 - **Primary button:** orange with a "3D" bottom shadow (`.btn-3d`). Danger confirm = `.btn-3d-danger`.
 - **Icon chip:** light colored circle with a colored icon (`IconChip` in `src/components/ui.tsx`).
@@ -480,6 +480,6 @@ Done and approved by the owner:
 - Maha v7 (shape, face, rig, calm damping, squash blink) and `/maskot` (review page: all poses, all band entrances with "Putar ulang", sizes).
 - Mata Kuliah (blue band, folder pose, colored flat folders, exam pills, compact detail sections) and Ujian (green band, exam pose, flat exam icon, topic chips).
 
-In progress — **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`): yellow band (`--band-yellow`) with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Keep every existing behavior (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
+- **Leaderboard** (`src/app/(app)/leaderboard/page.tsx`, built 2026-12-18, waiting for the owner's review): yellow band (`--band-yellow`) with the `podium` pose, a "Peringkatmu" card in the Dashboard `Meter` style (rank badge, value, thick amber bar, "N XP lagi untuk menyalip X"), metric tabs with flat icons, podium top 3 as flat blocks (gold `--flat-amber`, silver `--flat-silver`, bronze `--flat-bronze`, each with a `-deep` shade), ranks 4+ as divided rows in one card, empty state with the flat trophy icon (no mascot). Every existing behavior was kept (scopes, metrics, campus search, pagination, opt-out notice, ranking rules in `xp.ts`).
 
 Next, one page per request (ask the owner which): Streak, Profil, Materi (list + chapter page), Flashcard, Kuis, then onboarding/landing. The logo stays v6 until the owner approves using Maha v7 for it.
