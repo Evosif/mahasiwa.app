@@ -94,40 +94,40 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <rect x="16" y="21.6" width="5" height="2.4" rx="1.2" fill="var(--line)" />
     </>
   ),
-  // dokumen: halaman biru bersudut terlipat + baris teks putih
+  // dokumen: halaman biru bersudut terlipat + baris teks putih (kotak optik ±20×24, sama dengan ikon kartu lain)
   doc: (
     <>
-      <rect x="5" y="3" width="22" height="26" rx="4.5" fill="var(--flat-blue)" />
-      <path fill="var(--flat-blue-deep)" d="M19 3l8 8h-5.5A2.5 2.5 0 0 1 19 8.5Z" />
-      <rect x="9.5" y="14" width="13" height="2.7" rx="1.35" fill="#fff" />
-      <rect x="9.5" y="19.6" width="9" height="2.7" rx="1.35" fill="#fff" fillOpacity=".8" />
+      <rect x="6" y="4" width="20" height="24" rx="4.2" fill="var(--flat-blue)" />
+      <path fill="var(--flat-blue-deep)" d="M19 4l7 7h-4.8A2.2 2.2 0 0 1 19 8.8Z" />
+      <rect x="9.8" y="14.2" width="11.6" height="2.5" rx="1.25" fill="#fff" />
+      <rect x="9.8" y="19.3" width="8.2" height="2.5" rx="1.25" fill="#fff" fillOpacity=".8" />
     </>
   ),
-  // foto: dua kartu bertumpuk hijau + gunung & matahari putih
+  // foto: dua kartu bertumpuk hijau + gunung & matahari putih (kotak optik ±24×22)
   photo: (
     <>
-      <rect x="6.5" y="3" width="22" height="19" rx="4.5" fill="var(--flat-green-deep)" />
-      <rect x="3" y="6.5" width="23.5" height="20" rx="4.5" fill="var(--flat-green)" />
-      <circle cx="9.8" cy="12.2" r="2.4" fill="#fff" />
-      <path fill="#fff" d="M5.7 23.3l5.4-6.4a1.5 1.5 0 0 1 2.3 0l2.5 3.1 1.3-1.6a1.5 1.5 0 0 1 2.3 0l3.7 4.5a1.05 1.05 0 0 1-.8 1.7H6.5a1.05 1.05 0 0 1-.8-1.3Z" />
+      <rect x="7" y="4" width="21" height="18" rx="4.2" fill="var(--flat-green-deep)" />
+      <rect x="4" y="7.5" width="22.5" height="18.5" rx="4.2" fill="var(--flat-green)" />
+      <circle cx="10.4" cy="12.8" r="2.2" fill="#fff" />
+      <path fill="#fff" d="M6.6 22.6l5.3-6.1a1.4 1.4 0 0 1 2.1 0l2.4 3 1.2-1.5a1.4 1.4 0 0 1 2.1 0l3.6 4.3a1 1 0 0 1-.8 1.6H7.4a1 1 0 0 1-.8-1.3Z" />
     </>
   ),
-  // video: layar merah bertumpuk + segitiga putar putih (kecil & di tengah layar)
+  // video: layar merah bertumpuk + segitiga putar putih kecil di tengah (kotak optik ±24×20)
   video: (
     <>
-      <rect x="3.5" y="7" width="25" height="18" rx="5.5" fill="var(--flat-red-deep)" />
-      <rect x="3.5" y="5" width="25" height="18" rx="5.5" fill="var(--flat-red)" />
-      <path fill="#fff" d="M12.9 10.15a1.35 1.35 0 0 1 2-1.15l6.4 3.85a1.35 1.35 0 0 1 0 2.3l-6.4 3.85a1.35 1.35 0 0 1-2-1.15Z" />
+      <rect x="4" y="8" width="24" height="17" rx="5.2" fill="var(--flat-red-deep)" />
+      <rect x="4" y="5.5" width="24" height="17" rx="5.2" fill="var(--flat-red)" />
+      <path fill="#fff" d="M13.5 10.35a1.2 1.2 0 0 1 1.8-1.02l5.1 3.07a1.2 1.2 0 0 1 0 2.04l-5.1 3.07a1.2 1.2 0 0 1-1.8-1.02Z" />
     </>
   ),
-  // teks: kartu catatan kuning bertumpuk + baris tulisan putih
+  // teks: kartu catatan kuning bertumpuk + baris tulisan putih (kotak optik ±23×23)
   text: (
     <>
-      <rect x="5.5" y="5.5" width="22" height="22" rx="5.5" fill="var(--flat-amber-deep)" />
-      <rect x="4" y="4" width="22.5" height="22.5" rx="5.5" fill="var(--flat-amber)" />
-      <rect x="8.5" y="9.4" width="13.5" height="2.7" rx="1.35" fill="#fff" />
-      <rect x="8.5" y="14.5" width="9.5" height="2.7" rx="1.35" fill="#fff" fillOpacity=".8" />
-      <rect x="8.5" y="19.6" width="6" height="2.7" rx="1.35" fill="#fff" fillOpacity=".65" />
+      <rect x="6" y="5.5" width="21.5" height="21.5" rx="5.2" fill="var(--flat-amber-deep)" />
+      <rect x="4.5" y="4.5" width="21.5" height="21.5" rx="5.2" fill="var(--flat-amber)" />
+      <rect x="8.6" y="9.5" width="13" height="2.5" rx="1.25" fill="#fff" />
+      <rect x="8.6" y="14.4" width="9" height="2.5" rx="1.25" fill="#fff" fillOpacity=".8" />
+      <rect x="8.6" y="19.3" width="5.8" height="2.5" rx="1.25" fill="#fff" fillOpacity=".65" />
     </>
   ),
   // unggah: lingkaran biru + panah naik putih

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, Plus, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { api, upload } from "@/lib/fetcher";
 import { cn, formatBytes, formatNumber } from "@/lib/utils";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_MB } from "@/lib/limits";
@@ -238,21 +238,24 @@ export function NewMaterialButton({ className, children, subject }: { className?
               )}
             </div>
           ) : !source ? (
-            /* Tiga kartu sumber yang bisa diketuk */
-            <div className="stagger mt-5 grid grid-cols-3 gap-2.5">
+            /* Pilih sumber: tiga baris selebar popup (bukan tiga kotak sempit) — ikon berwarna, judul + penjelasan
+               satu baris, panah; ukuran & ritmenya sama di HP maupun desktop, target sentuh lega. */
+            <div className="stagger mt-5 space-y-2.5">
               {SOURCES.map((s) => (
                 <button
                   key={s.key}
                   type="button"
                   onClick={() => pickSource(s.key)}
-                  className={cn(
-                    "press flex min-h-[112px] flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-transparent px-2 py-4 text-center transition-colors hover:border-primary/50 sm:min-h-[124px]",
-                    s.tint,
-                  )}
+                  className="press group flex w-full items-center gap-3.5 rounded-2xl border-2 border-line bg-paper px-3.5 py-3 text-left transition-colors hover:border-primary/60 hover:bg-card sm:px-4 sm:py-3.5"
                 >
-                  <FlatIcon name={s.icon} className="icon-hop size-12" />
-                  <span className="text-[15px] font-bold leading-tight text-ink">{s.label}</span>
-                  <span className="text-[11.5px] leading-tight text-muted">{s.desc}</span>
+                  <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", s.tint)}>
+                    <FlatIcon name={s.icon} className="icon-hop size-7" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold leading-snug text-ink">{s.label}</span>
+                    <span className="mt-0.5 block truncate text-[13px] leading-snug text-muted">{s.desc}</span>
+                  </span>
+                  <ChevronRight className="size-[18px] shrink-0 text-muted transition-colors group-hover:text-primary" strokeWidth={2} aria-hidden />
                 </button>
               ))}
             </div>
@@ -260,8 +263,8 @@ export function NewMaterialButton({ className, children, subject }: { className?
             <div key={source} className="fade-up">
               {/* Sumber terpilih + cara ganti */}
               <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", chosen?.tint)}>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", chosen?.tint)}>
                     <FlatIcon name={chosen?.icon ?? "doc"} className="size-5" />
                   </span>
                   <span className="truncate text-sm font-bold">{chosen?.label}</span>
