@@ -1,16 +1,19 @@
 /**
- * Menulis ulang gambar avatar placeholder Maha (public/avatar-maha.png) dari sumber yang sama dengan maskot:
- * `MahaFigure` (src/components/MahaFlat.tsx) dengan potongan close-up, dihimpit ke dalam bulatan latar putih
- * sehingga wajah, telinga, dan topi tiba-tiba memenuhi lingkaran (clipped). Dipakai `Avatar.tsx` bila pengguna
- * belum memasang foto profil.
+ * Menulis ulang gambar avatar placeholder Maha dari sumber yang sama dengan maskot: `MahaFigure`
+ * (src/components/MahaFlat.tsx) dihimpit ke dalam bulatan latar putih sehingga seluruh badan Maha (kepala,
+ * telinga, topi, perut krem, lengan melambai, kaki) masih terlihat tetapi terpotong rapi oleh lingkaran — seperti
+ * ilustrasi karakter yang "dipaskan" ke dalam frame. Dipakai `Avatar.tsx` bila pengguna belum memasang foto profil.
  *
  *   npx tsx scripts/build-avatar.tsx < /dev/null
  *
- * Komposisi (koordinat viewBox 96×96): crop `closeup` (viewBox maskot 0 12 196 158, pusat 98,91) diskalakan 0,86,
- * diputar −20°, lalu digeser supaya pusatnya di (49,48); badan Maha yang lebih besar dari lingkaran dipotong rapi
- * oleh clipPath lingkaran r 48 (efek "terhimpit": wajah, telinga, dan topi memenuhi bulatan; sisa latar putih hanya
- * celah kecil di tepi). Latar putih `#ffffff`, di luar lingkaran transparan (sudut dibulatkan oleh CSS `rounded-full`
- * juga). Setelah mengubah gambar, naikkan `?v=` di `src/components/Avatar.tsx`.
+ * Dua varian ditulis:
+ *  - `public/avatar-maha.png` / `.svg`       = varian utama "badan penuh terhimpit": crop `full` (pusat 102,112),
+ *    skala 0,56, putar −32°, geser ke (48,48); seluruh badan masuk lingkaran dengan sudut diagonal, sisi kanan
+ *    (lengan melambai) menyentuh tepi bulatan.
+ *  - `public/avatar-maha-face.png` / `.svg`  = varian lama "wajah close-up" (disimpan): crop `closeup` (pusat 98,91),
+ *    skala 0,86, putar −20°, geser ke (49,48) — wajah + topi memenuhi bulatan, badan hampir tak terlihat.
+ * Keduanya berlatar putih di dalam lingkaran dan transparan di luar (CSS `rounded-full` juga membulatkan sudut).
+ * Setelah mengubah gambar, naikkan `AVATAR_VERSION` di `src/components/Avatar.tsx`.
  */
 import React from "react";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -37,36 +40,43 @@ function figure(crop: "full" | "closeup") {
     .replace(/style="[^"]*"/g, "");
 }
 
-// closeup viewBox maskot = "0 12 196 158" → pusat (98, 91); full = "0 0 200 220" → pusat badan (102, 112)
 const R = 48;
-const COMPOSE = `translate(49 48) rotate(-20) scale(0.86) translate(-98 -91)`;
+/** Varian utama: badan penuh terhimpit (badan cenderung diagonal, lengan kanan menyentuh tepi bulatan). */
+const FULL = { crop: "full" as const, compose: "translate(48 48) rotate(-32) scale(0.56) translate(-102 -112)" };
+/** Varian lama (disimpan): close-up wajah + topi memenuhi bulatan. */
+const FACE = { crop: "closeup" as const, compose: "translate(49 48) rotate(-20) scale(0.86) translate(-98 -91)" };
 
-/** SVG avatar 96×96 (bulatan putih + Maha close-up terhimpit di dalamnya). */
-export function avatarSvg() {
-  const inner = paint(figure("closeup"));
+/** SVG avatar 96×96 (97×97 viewBox: 96 + 1px ruang agar ujung stroke tak terpotong) untuk satu varian. */
+export function avatarSvg(v: { crop: "full" | "closeup"; compose: string }) {
+  const inner = paint(figure(v.crop));
+  // Rotasi -4° seluruh badan sudah ada di dalam figure? Tidak: `MahaFigure` membungkusnya dengan rotate(-4 102 200);
+  // karena kita hanya membuang atribut data-rig, <g rotate(-4)> tetap ada di markup — jangan diputar dua kali.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96">
   <defs><clipPath id="avatar-clip"><circle cx="48" cy="48" r="${R}"/></clipPath></defs>
   <circle cx="48" cy="48" r="${R}" fill="#ffffff"/>
   <g clip-path="url(#avatar-clip)">
-    <g transform="${COMPOSE}">
-      <g transform="rotate(-4 102 200)">${inner}</g>
-    </g>
+    <g transform="${v.compose}">${inner}</g>
   </g>
 </svg>`;
 }
 
-async function main() {
-  const svg = avatarSvg();
-  const outPng = new URL("../public/avatar-maha.png", import.meta.url);
-  const outSvg = new URL("../public/avatar-maha.svg", import.meta.url);
+async function write(name: string, v: { crop: "full" | "closeup"; compose: string }) {
+  const svg = avatarSvg(v);
+  const outSvg = new URL(`../public/${name}.svg`, import.meta.url);
+  const outPng = new URL(`../public/${name}.png`, import.meta.url);
   writeFileSync(
     outSvg,
-    `<!-- Avatar placeholder Maha (2026-12-19). Dibuat oleh scripts/build-avatar.tsx dari MahaFigure (src/components/MahaFlat.tsx); jangan disunting langsung. -->\n${svg}\n`,
+    `<!-- Avatar placeholder Maha (${name}, 2026-12-19). Dibuat oleh scripts/build-avatar.tsx dari MahaFigure (src/components/MahaFlat.tsx); jangan disunting langsung. -->\n${svg}\n`,
   );
   await sharp(Buffer.from(svg))
     .resize(256, 256)
     .png()
     .toFile(outPng.pathname.replace(/^\/([A-Za-z]:)/, "$1"));
-  console.log("avatar ditulis:", outPng.pathname, outSvg.pathname);
+  console.log("avatar ditulis:", name);
+}
+
+async function main() {
+  await write("avatar-maha", FULL);
+  await write("avatar-maha-face", FACE);
 }
 main();

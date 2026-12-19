@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { MahaFlat } from "@/components/MahaFlat";
-import { AVATAR_PLACEHOLDER } from "@/components/Avatar";
+import { AVATAR_PLACEHOLDER, AVATAR_PLACEHOLDER_FACE } from "@/components/Avatar";
 import { RigDemo } from "./RigDemo";
 
 export const metadata = { title: "Maskot", robots: { index: false } };
@@ -69,8 +69,9 @@ export default async function MaskotPage() {
       <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "140ms" }}>
         <h2 className="font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Avatar placeholder</h2>
         <p className="mt-2 text-sm text-muted">
-          Pengganti foto profil bila belum memasang foto: Maha close-up terhimpit di bulatan putih, gambar
-          prerendered dari <code className="rounded bg-raised px-1">scripts/build-avatar.tsx</code>.
+          Pengganti foto profil bila belum memasang foto: Maha terhimpit di bulatan putih (seluruh badan, telinga, topi,
+          perut, dan lengan melambai masih terlihat), gambar prerendered dari{" "}
+          <code className="rounded bg-raised px-1">scripts/build-avatar.tsx</code>.
         </p>
         <div className="mt-5 flex flex-wrap items-end gap-8">
           {AVATAR_SIZES.map((s) => (
@@ -91,6 +92,19 @@ export default async function MaskotPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={AVATAR_PLACEHOLDER} alt="" className="size-10 shrink-0 rounded-full bg-white" />
             <figcaption className="text-xs font-semibold text-muted">Di kartu (TopBar)</figcaption>
+          </figure>
+        </div>
+        {/* Varian lama yang disimpan: close-up wajah + topi memenuhi bulatan (tidak dipakai halaman) */}
+        <div className="mt-5 flex flex-wrap items-end gap-6 border-t-2 border-line pt-5">
+          <figure className="flex flex-col items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={AVATAR_PLACEHOLDER_FACE} alt="" className="size-20 shrink-0 rounded-full bg-white" />
+            <figcaption className="text-center text-xs text-muted">Varian lama (disimpan) · wajah close-up</figcaption>
+          </figure>
+          <figure className="flex flex-col items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={AVATAR_PLACEHOLDER_FACE} alt="" className="size-10 shrink-0 rounded-full bg-white" />
+            <figcaption className="tabular text-center text-xs text-muted">40px</figcaption>
           </figure>
         </div>
       </section>

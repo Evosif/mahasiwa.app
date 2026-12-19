@@ -1,8 +1,10 @@
 import { cn } from "@/lib/utils";
 
 /** Versi gambar avatar placeholder (naikkan bila `public/avatar-maha.png` dibuat ulang lewat scripts/build-avatar.tsx). */
-export const AVATAR_VERSION = 1;
+export const AVATAR_VERSION = 2;
 export const AVATAR_PLACEHOLDER = `/avatar-maha.png?v=${AVATAR_VERSION}`;
+/** Varian lama (disimpan, tidak dipakai halaman): close-up wajah + topi memenuhi bulatan. */
+export const AVATAR_PLACEHOLDER_FACE = `/avatar-maha-face.png?v=${AVATAR_VERSION}`;
 
 /**
  * Dulu warna huruf awal; sekarang avatar tanpa foto selalu memakai gambar Maha terhimpit di bulatan putih
