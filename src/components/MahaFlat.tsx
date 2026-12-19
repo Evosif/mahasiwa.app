@@ -112,12 +112,12 @@ export const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
 export const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
 /**
  * Kaki terpisah (revisi 2026-12-19, masih diuji di /maskot; referensi pemilik: beruang flat & burung hantu menari):
- * pendek, bengkok seperti kacang, TERPISAH dari badan (celah kecil di bawah perut), telapak menekuk ke luar.
+ * pendek, hampir lurus (sedikit miring ke luar, tidak melengkung), TERPISAH dari badan (celah kecil di bawah perut).
  */
 export type MahaLegs = "stub" | "float";
 // pangkal di y 199 (ujung bulat naik setengah tebal ≈ 188) → celah kecil di bawah perut; tetap pendek
-export const LEG_FLOAT_L = limb([82, 199], [80, 211], [68, 214], 21, 19);
-export const LEG_FLOAT_R = limb([116, 199], [119, 211], [131, 214], 21, 19);
+export const LEG_FLOAT_L = limb([82, 199], [79.5, 206.5], [77, 213], 21, 20);
+export const LEG_FLOAT_R = limb([116, 199], [118.5, 206.5], [121, 213], 21, 20);
 /** Kotak gambar seluruh badan sedikit lebih tinggi untuk kaki terpisah supaya telapaknya tidak terpotong */
 export const FLOAT_EXTRA_H = 9;
 // Pose map: kedua lengan turun melengkung ke tepi map, tapaknya menindih map
