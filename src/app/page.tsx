@@ -186,7 +186,7 @@ export default async function Home() {
         <div className="hero-panel relative mx-auto flex overflow-hidden bg-[var(--primary-solid)] text-white">
           {/* Teks, tombol & pil selalu rata tengah. Desktop: panel dibagi dua, teks di tengah bagian kiri, Maha di tengah
               bagian kanan; HP & tablet: teks di tengah ruang di atas Maha, Maha di tengah bawah */}
-          <div className="relative z-10 flex w-full flex-col items-center justify-center px-6 pb-[250px] pt-9 text-center sm:px-12 sm:pb-[320px] sm:pt-14 lg:w-1/2 lg:px-10 lg:py-14">
+          <div className="relative z-10 flex w-full flex-col items-center justify-center px-6 pb-[min(78vw,330px)] pt-9 text-center sm:px-12 sm:pb-[320px] sm:pt-14 lg:w-1/2 lg:px-10 lg:py-14">
             <h1 className="poster-title fade-up text-balance text-[26px] sm:text-[34px] lg:text-[38px]">
               <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
             </h1>
@@ -221,7 +221,7 @@ export default async function Home() {
               ))}
             </ul>
           </div>
-          <HeroMaha className="-bottom-3 left-1/2 w-[290px] -translate-x-[40%] sm:w-[330px] lg:left-[calc(75%-230px)] lg:w-[460px] lg:translate-x-0 xl:left-[calc(75%-270px)] xl:w-[540px]" />
+          <HeroMaha className="-bottom-3 left-1/2 w-[min(96vw,420px)] -translate-x-[42%] sm:w-[330px] sm:-translate-x-[40%] lg:left-[calc(75%-230px)] lg:w-[460px] lg:translate-x-0 xl:left-[calc(75%-270px)] xl:w-[540px]" />
         </div>
       </HeroGrow>
 
