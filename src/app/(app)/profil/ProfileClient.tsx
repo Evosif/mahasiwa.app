@@ -200,7 +200,81 @@ async function toSquareJpeg(file: File) {
   return new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("Gagal memproses foto"))), "image/jpeg", 0.88));
 }
 
-export function AvatarPicker({ id, name, v }: { id: string; name: string; v: number }) {
+/**
+ * Cincin progres level di sekeliling avatar (di atas pita jingga solid `--primary-solid`).
+ * Kenapa warnanya begini: cincin putih di atas avatar putih "luluh" (tak terbaca); jadi lintasan = alur gelap
+ * `--primary-ink` (groove), busur = kuning amber `--flat-amber` yang sama dengan rumbai topi & kilau kamera Maha
+ * (kontras ±3:1 di atas pita), plus garis terang tipis di tepi luar isi (padanan highlight bilah "Target harian").
+ * Ada celah ±3–5 px antara avatar dan cincin supaya cincin terbaca sebagai meteran, bukan pinggiran avatar.
+ * Kotak SVG 100×100 = avatar + 22 px (11 px tiap sisi); r 47 → cincin pas di tepi kotak, avatar r = ±39–42.
+ * Terisi dari atas searah jarum jam lewat `.ring-grow`; 0% = tanpa busur (sama seperti meteran Dashboard), min 6%.
+ * @debug paksa busur penuh 100% (query `?debug=true`), tanpa glow.
+ */
+function AvatarRing({ pct, debug = false }: { pct: number; debug?: boolean }) {
+  const R = 47;
+  const C = 2 * Math.PI * R;
+  const RH = 49;
+  const CH = 2 * Math.PI * RH;
+  const shown = debug ? 100 : pct > 0 ? Math.max(pct, 6) : 0;
+  const len = (shown / 100) * C;
+  const lenH = (shown / 100) * CH;
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 size-full">
+      <circle cx="50" cy="50" r={R} fill="none" stroke="var(--primary-ink)" strokeWidth="6" />
+      {shown > 0 && (
+        <g transform="rotate(-90 50 50)">
+          <circle
+            cx="50"
+            cy="50"
+            r={R}
+            fill="none"
+            stroke="var(--flat-amber)"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={`${C} ${C}`}
+            strokeDashoffset={C - len}
+            className="ring-grow"
+            style={{ "--circ": C } as React.CSSProperties}
+          />
+          {/* garis terang tipis di tepi luar isi cincin (padanan highlight bilah Target harian) */}
+          <circle
+            cx="50"
+            cy="50"
+            r={RH}
+            fill="none"
+            stroke="#ffffff"
+            strokeOpacity=".42"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeDasharray={`${CH} ${CH}`}
+            strokeDashoffset={CH - lenH}
+            className="ring-grow"
+            style={{ "--circ": CH } as React.CSSProperties}
+          />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function AvatarPicker({
+  id,
+  name,
+  v,
+  level,
+  pct,
+  xpLabel,
+  debug = false,
+}: {
+  id: string;
+  name: string;
+  v: number;
+  level: number;
+  pct: number;
+  /** teks rasio XP untuk tooltip/label aksesibilitas cincin, mis. "80 / 150 XP" */
+  xpLabel: string;
+  debug?: boolean;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -240,41 +314,44 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
   }
 
   // Ditaruh di pita jingga Profil: bulatan putih dengan gambar Maha close-up terhimpit (placeholder prerendered,
-  // lihat scripts/build-avatar.tsx) — bukan huruf awal. Tombol kamera navy seperti kamera tripod Maha, ikon putih.
+  // lihat scripts/build-avatar.tsx) — bukan huruf awal. Cincin progres level mengelilingi avatar (AvatarRing).
+  // Tidak ada lagi badge kamera mengambang: dulu menutupi cincin; aksi ganti foto ada di tautan berikon kamera di
+  // bawah avatar (+ overlay hover di desktop).
   return (
-    <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        disabled={busy}
-        className="press group relative rounded-full bg-white"
-        aria-label="Ganti foto profil"
+    <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-center">
+      <div
+        className="relative grid size-[102px] place-items-center rounded-full sm:size-[118px] lg:size-[134px]"
+        role="progressbar"
+        aria-label={`Level ${level}, ${xpLabel}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        title={`Level ${level} · ${xpLabel}`}
+        data-ring-debug={debug ? "true" : undefined}
       >
-        <Avatar
-          id={id}
-          name={name}
-          v={v}
-          className="size-20 ring-4 ring-white/30 sm:size-24 lg:size-28"
-        />
-        <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
-          <Camera className="size-6" />
-        </span>
-        {busy && (
-          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white">
-            <Loader2 className="size-6 animate-spin" />
-          </span>
-        )}
-        <span
-          aria-hidden
-          className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-[3px] border-[var(--primary-solid)] bg-[var(--maha-cap)] text-white sm:size-9"
+        <AvatarRing pct={pct} debug={debug} />
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={busy}
+          className="press group relative block rounded-full bg-white"
+          aria-label="Ganti foto profil"
         >
-          <Camera className="size-4" strokeWidth={2.4} />
-        </span>
-      </button>
+          <Avatar id={id} name={name} v={v} className="size-20 sm:size-24 lg:size-28" />
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
+            <Camera className="size-6" />
+          </span>
+          {busy && (
+            <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white">
+              <Loader2 className="size-6 animate-spin" />
+            </span>
+          )}
+        </button>
+      </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      <div className="flex items-center gap-3 text-xs font-bold text-white">
-        <button type="button" onClick={() => input.current?.click()} disabled={busy} className="hover:underline">
-          {v > 0 ? "Ganti foto" : "Tambah foto"}
+      <div className="flex items-center gap-2 text-xs font-bold text-white">
+        <button type="button" onClick={() => input.current?.click()} disabled={busy} className="flex items-center gap-1.5 hover:underline">
+          <Camera className="size-3.5" strokeWidth={2.4} /> {v > 0 ? "Ganti foto" : "Tambah foto"}
         </button>
         {v > 0 && (
           <button type="button" onClick={remove} disabled={busy} className="grid size-6 place-items-center rounded-full hover:bg-white/15" aria-label="Hapus foto">

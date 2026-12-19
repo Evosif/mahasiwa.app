@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { GraduationCap, Mail, Pencil } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -104,76 +103,6 @@ function StatGroup({
   );
 }
 
-/**
- * Cincin progres level (gaya sama dengan bilah "Target harian" di Dashboard, tapi bulat): lintasan abu `--raised`,
- * busur tebal `--flat-orange` berujung bulat dengan garis terang tipis di sisi luar isinya (seperti `.meter-fill::after`),
- * terisi dari atas searah jarum jam lewat `.ring-grow`. Ikon petir flat ada di tengah cincin. Kosong saat 0% (tanpa
- * busur), sama seperti meteran Dashboard; progres kecil tetap terlihat (min 6%).
- */
-function LevelRing({ level, pct, debug = false }: { level: number; pct: number; debug?: boolean }) {
-  const R = 36;
-  const C = 2 * Math.PI * R;
-  // busur highlight di luar isi memakai radius sedikit lebih besar → kelilingnya sendiri supaya sudutnya sama persis
-  const RH = R + 3.2;
-  const CH = 2 * Math.PI * RH;
-  // DEBUG ?debug=true: paksa cincin menyala penuh (100%) apa pun state aslinya; hapus baris `debug ? 100 : ...` untuk bersih.
-  const shown = debug ? 100 : pct > 0 ? Math.max(pct, 6) : 0;
-  const len = (shown / 100) * C;
-  const lenH = (shown / 100) * CH;
-  const style = { "--circ": C } as CSSProperties;
-  const styleH = { "--circ": CH } as CSSProperties;
-  return (
-    <div
-      className="relative shrink-0"
-      role="progressbar"
-      aria-label={`Level ${level}`}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={pct}
-      data-ring-debug={debug ? "true" : undefined}
-      // DEBUG ?debug=true: pendar jingga lembut saat ring dipaksa menyala
-      style={debug ? { filter: "drop-shadow(0 0 6px color-mix(in srgb, var(--flat-orange) 75%, transparent))" } : undefined}
-    >
-      <svg viewBox="0 0 96 96" className="size-[84px] sm:size-[92px]" aria-hidden>
-        <circle cx="48" cy="48" r={R} fill="none" stroke="var(--raised)" strokeWidth="12" />
-        {shown > 0 && (
-          <g transform="rotate(-90 48 48)">
-            <circle
-              cx="48"
-              cy="48"
-              r={R}
-              fill="none"
-              stroke="var(--flat-orange)"
-              strokeWidth="12"
-              strokeLinecap="round"
-              strokeDasharray={`${C} ${C}`}
-              strokeDashoffset={C - len}
-              className="ring-grow"
-              style={style}
-            />
-            {/* garis terang tipis di sisi luar isi cincin (padanan garis terang di bilah Target harian) */}
-            <circle
-              cx="48"
-              cy="48"
-              r={RH}
-              fill="none"
-              stroke="#fff"
-              strokeOpacity=".4"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray={`${CH} ${CH}`}
-              strokeDashoffset={CH - lenH}
-              className="ring-grow"
-              style={styleH}
-            />
-          </g>
-        )}
-      </svg>
-      <FlatIcon name="bolt" className="absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-1/2 sm:size-10" />
-    </div>
-  );
-}
-
 /** DEBUG ?debug=true: apakah query aktif (searchParams Next 16 berupa Promise). Hapus fungsi + pemakaiannya untuk bersih. */
 async function isDebug(searchParams?: Promise<{ debug?: string }>) {
   const sp = searchParams ? await searchParams : {};
@@ -242,13 +171,32 @@ export default async function ProfilPage({ searchParams }: { searchParams?: Prom
           MahaBandSide, adegan `profile`: naik → menoleh ke kamera → dua jepretan kilat + kedip → menatap depan). */}
       <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[214px]">
         <div className="relative z-10 flex flex-col gap-4 px-5 pb-6 pt-6 pr-[7.5rem] sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:pb-8 sm:pt-8 sm:pr-[14.75rem] lg:pr-[17.25rem]">
-          <AvatarPicker id={String(user._id)} name={user.name} v={user.avatarAt ?? 0} />
+          {/* Cincin progres level mengelilingi avatar (lihat AvatarRing di ProfileClient); rasio XP tepat ada di
+              tooltip/aria cincin, bukan ditumpuk jadi satu baris angka di sini */}
+          <AvatarPicker
+            id={String(user._id)}
+            name={user.name}
+            v={user.avatarAt ?? 0}
+            level={lvl.level}
+            pct={levelPct}
+            xpLabel={`${formatNumber(lvl.current)} / ${formatNumber(lvl.needed)} XP`}
+            debug={debug}
+          />
           <div className="min-w-0 flex-1">
             <p className="font-sans text-[11.5px] font-bold uppercase tracking-[0.08em] text-white/85">Bergabung {joined}</p>
             <h1 className="mt-1 truncate text-[23px] font-bold leading-tight text-white sm:text-[26px] lg:text-[30px]">{user.name}</h1>
             <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-white">
               <Mail className="size-4 shrink-0" strokeWidth={2.2} />
               <span className="truncate">{user.email}</span>
+            </p>
+            {/* Level: satu baris tenang — cincin di avatar adalah meterannya; ini hanya level + langkah berikutnya */}
+            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] font-semibold text-white/90">
+              <span className="font-bold text-white">Level {lvl.level}</span>
+              <span aria-hidden className="text-white/50">·</span>
+              <span className="tabular">{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</span>
+              {debug && (
+                <span className="rounded-full bg-white px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-primary">debug</span>
+              )}
             </p>
             {user.university && (
               <p className="mt-2.5 flex">
@@ -263,39 +211,7 @@ export default async function ProfilPage({ searchParams }: { searchParams?: Prom
       </section>
 
       <div className="space-y-7">
-        <StatGroup
-          id="ringkasan"
-          title="Ringkasan"
-          items={overview}
-          cols="lg:grid-cols-4"
-          delay={80}
-        >
-          {/* Progres level di Ringkasan: cincin bulat gaya bilah "Target harian" Dashboard (busur tebal bulat +
-              garis terang di sisi luar isinya, ikon petir flat di tengah cincin) */}
-          <div className={cn(panel, "mt-4 flex items-center gap-4 p-4 sm:gap-5 sm:p-5")}>
-            {/* DEBUG ?debug=true: cincin dipaksa menyala penuh lewat prop debug */}
-            <LevelRing level={lvl.level} pct={levelPct} debug={debug} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="truncate font-display text-[19px] font-bold leading-none">
-                  Level {lvl.level}
-                  {/* DEBUG ?debug=true: penanda kecil bahwa cincin sedang dalam mode debug */}
-                  {debug && (
-                    <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 align-middle font-sans text-[10.5px] font-bold uppercase tracking-wide text-primary">
-                      debug
-                    </span>
-                  )}
-                </p>
-                <p className="tabular shrink-0 text-[13px] font-semibold text-muted">
-                  {formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP
-                </p>
-              </div>
-              <p className="mt-2 truncate text-[12.5px] text-muted">
-                {formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}
-              </p>
-            </div>
-          </div>
-        </StatGroup>
+        <StatGroup id="ringkasan" title="Ringkasan" items={overview} cols="lg:grid-cols-4" delay={80} />
         <StatGroup id="belajar" title="Belajar" items={study} cols="sm:grid-cols-3" delay={120} />
 
         {/* Preferensi AI: label + isi ringkas dalam satu kartu (bukan daftar baris panjang) */}
