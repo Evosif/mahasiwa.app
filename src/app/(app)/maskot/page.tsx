@@ -27,12 +27,12 @@ export default async function MaskotPage() {
 
       <div className="stagger grid gap-5 sm:grid-cols-2">
         <section className="flex flex-col items-center rounded-3xl border-2 border-line bg-card px-6 pb-6 pt-8">
-          {/* Kaki terpisah (revisi 2026-12-19) baru diuji di dua pratinjau ini; pose & animasi lain masih kaki lama */}
-          <MahaFlat title="Maha" legs="float" className="w-[240px] max-w-full sm:w-[280px]" />
+          {/* Kaki kecil tegak (revisi 2026-12-19) baru diuji di dua pratinjau ini; pose & animasi lain masih kaki lama */}
+          <MahaFlat title="Maha" legs="short" className="w-[240px] max-w-full sm:w-[280px]" />
           <p className="mt-4 text-sm text-muted">Di atas kartu</p>
         </section>
         <section className="flex flex-col items-center rounded-3xl bg-primary px-6 pb-6 pt-8 text-on-primary">
-          <MahaFlat legs="float" className="w-[240px] max-w-full sm:w-[280px]" />
+          <MahaFlat legs="short" className="w-[240px] max-w-full sm:w-[280px]" />
           <p className="mt-4 text-sm text-white/90">Di atas pita jingga</p>
         </section>
       </div>
