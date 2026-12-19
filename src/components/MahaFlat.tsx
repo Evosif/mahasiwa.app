@@ -110,6 +110,14 @@ export const ARM_WAVE_CLOSE = limb([52, 128], [24, 120], [20, 78], 28, 25);
 export const ARM_REST = limb([150, 128], [171, 134], [170, 158], 27, 23);
 export const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
 export const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
+/**
+ * Kaki kecil (revisi 2026-12-19, masih diuji di /maskot): dua tabung pendek yang turun hampir tegak lurus dari bawah
+ * badan, masing-masing sedikit miring ke arah & panjang yang berbeda supaya tidak kaku. Kaki lama (`stub`) mengangkang
+ * dan terlihat seperti gumpalan.
+ */
+export type MahaLegs = "stub" | "short";
+export const LEG_SHORT_L = limb([85, 178], [84.5, 187], [83, 195], 19, 18);
+export const LEG_SHORT_R = limb([115, 176], [116, 185], [118, 193], 19, 18);
 // Pose map: kedua lengan turun melengkung ke tepi map, tapaknya menindih map
 const ARM_HUG_L = limb([52, 128], [36, 152], [66, 172], 27, 23);
 const ARM_HUG_R = limb([152, 128], [165, 153], [142, 174], 27, 23);
@@ -335,6 +343,7 @@ export function MahaFigure({
   staticWave,
   headOnly = false,
   level = false,
+  legs = "stub",
 }: {
   pose?: MahaPose;
   crop?: MahaCrop;
@@ -342,6 +351,8 @@ export function MahaFigure({
   staticWave?: boolean;
   headOnly?: boolean;
   level?: boolean;
+  /** bentuk kaki; bawaan `stub` (kaki lama), `short` = kaki kecil tegak yang sedang diuji */
+  legs?: MahaLegs;
 }) {
   const waveArm = crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE;
   const arm = (
@@ -402,8 +413,8 @@ export function MahaFigure({
               <Limb shape={ARM_AKIMBO} fill="var(--maha-shade)" />
             </>
           )}
-          {!headOnly && <Limb shape={LEG_BACK} fill="var(--maha-shade)" />}
-          {!headOnly && <Limb shape={LEG_FRONT} fill="var(--maha-body)" />}
+          {!headOnly && <Limb shape={legs === "short" ? LEG_SHORT_R : LEG_BACK} fill="var(--maha-shade)" />}
+          {!headOnly && <Limb shape={legs === "short" ? LEG_SHORT_L : LEG_FRONT} fill="var(--maha-body)" />}
           <g data-rig="earL">
             <g transform="rotate(-14 56 64)">
               <ellipse cx="56" cy="64" rx="16" ry="17" fill="var(--maha-body)" />
@@ -493,12 +504,14 @@ export function MahaFlat({
   title,
   pose = "wave",
   crop = "full",
+  legs,
 }: {
   pose?: MahaPose;
   crop?: MahaCrop;
   className?: string;
   style?: React.CSSProperties;
   title?: string;
+  legs?: MahaLegs;
 }) {
   return (
     <svg
@@ -510,7 +523,7 @@ export function MahaFlat({
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <MahaFigure pose={pose} crop={crop} staticWave />
+      <MahaFigure pose={pose} crop={crop} staticWave legs={legs} />
     </svg>
   );
 }
