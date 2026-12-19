@@ -1361,11 +1361,19 @@ details[open] > .faq-answer {
   }
 }
 
-/* Area menu sidebar yang bisa di-scroll */
+/* Area menu sidebar yang bisa di-scroll. Tanpa gutter tetap: ruang kosong 10px di kanan membuat baris aktif
+   tidak simetris di sidebar 240px dan tidak di tengah rail 72px saat diciutkan. */
 .sidebar-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+}
+/* Rail ikon: scrollbar disembunyikan supaya baris tetap selebar rail (gulir tetap bisa lewat roda/touchpad) */
+[data-sidebar="collapsed"] .sidebar-scroll {
+  scrollbar-width: none;
+}
+[data-sidebar="collapsed"] .sidebar-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 /* Scrollbar halaman: tipis & tenang (abu, tanpa oranye), menebal & menggelap sedikit saat disentuh kursor; panah segitiga kecil membulat di ujung */

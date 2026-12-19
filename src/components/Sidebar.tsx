@@ -36,7 +36,8 @@ function HotFlame({ className }: { className?: string }) {
 // Laci HP/tablet
 const item = "flex h-[40px] w-full items-center gap-3 whitespace-nowrap rounded-[16px] px-[12px] text-[14px] transition-colors focus-visible:outline-none pointer-coarse:min-h-[44px]";
 // Sidebar desktop: baris 44px, ikon 22px bergaris tebal, pusat ikon di x = 36px (sejajar ☰ di bar atas & di rail 72px)
-const deskItem = "flex h-[44px] w-full items-center gap-[14px] whitespace-nowrap rounded-2xl px-[13px] text-[15px] font-medium transition-colors focus-visible:outline-none";
+// Saat diciutkan jadi rail ikon: ikon di tengah baris (tanpa padding kiri, bukan 13px + ruang sisa di kanan)
+const deskItem = "flex h-[44px] w-full items-center gap-[14px] whitespace-nowrap rounded-2xl px-[13px] text-[15px] font-medium transition-colors focus-visible:outline-none collapsed:justify-center collapsed:px-0";
 // Baris menu: saat ditekan latarnya menyala (baris daftar tidak mengecil seperti tombol). Ikon & teks diam = ink/80
 // (abu "muted" membuat ikon tebal pun terlihat kurus/pudar).
 const idle = "text-ink/80 hover:bg-raised hover:text-ink focus-visible:bg-raised focus-visible:text-ink active:bg-raised active:text-ink";
