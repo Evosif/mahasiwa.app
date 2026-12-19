@@ -1,19 +1,33 @@
 import { cn } from "@/lib/utils";
 
-// Warna lembut untuk avatar huruf (tanpa foto), tetap sama untuk orang yang sama.
-const AVATAR_TONES = ["bg-primary-soft text-primary", "bg-info-soft text-info", "bg-success-soft text-success", "bg-sun-soft text-sun", "bg-accent-soft text-accent"];
-export function avatarTone(id: string) {
-  let sum = 0;
-  for (const ch of id) sum += ch.charCodeAt(0);
-  return AVATAR_TONES[sum % AVATAR_TONES.length];
+/** Versi gambar avatar placeholder (naikkan bila `public/avatar-maha.png` dibuat ulang lewat scripts/build-avatar.tsx). */
+export const AVATAR_VERSION = 1;
+export const AVATAR_PLACEHOLDER = `/avatar-maha.png?v=${AVATAR_VERSION}`;
+
+/**
+ * Dulu warna huruf awal; sekarang avatar tanpa foto selalu memakai gambar Maha terhimpit di bulatan putih
+ * (`AVATAR_PLACEHOLDER`), jadi tidak ada warna teks/latar per pengguna. Fungsi dipertahankan supaya pemanggil lama
+ * (`avatarTone(id)`) tidak perlu diubah; hasilnya kosong.
+ */
+export function avatarTone(_id: string) {
+  void _id;
+  return "";
 }
 
-/** Foto profil; jatuh ke huruf awal nama bila belum ada foto. */
+/** Foto profil; bila belum ada foto, gambar placeholder Maha (close-up terhimpit di lingkaran putih, prerendered). */
 export function Avatar({ id, name, v, className }: { id: string; name: string; v?: number | null; className?: string }) {
   if (v)
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={`/api/avatar/${id}?v=${v}`} alt={name} className={cn("shrink-0 rounded-full object-cover", className)} />
     );
-  return <span className={cn("grid shrink-0 place-items-center rounded-full font-bold", className)}>{name.charAt(0).toUpperCase()}</span>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={AVATAR_PLACEHOLDER}
+      alt={name}
+      draggable={false}
+      className={cn("shrink-0 select-none rounded-full bg-white object-cover", className)}
+    />
+  );
 }

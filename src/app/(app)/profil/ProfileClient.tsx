@@ -239,23 +239,22 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
     }
   }
 
-  // Ditaruh di pita jingga Profil: lingkaran KUNING amber flat (--flat-amber) dengan huruf navy topi toga
-  // (--maha-cap) — cerah & kontras, bukan putih polos ("tumpah") dan bukan krem pucat ("kusam"). Tombol kamera
-  // navy seperti kamera tripod Maha dengan ikon putih.
+  // Ditaruh di pita jingga Profil: bulatan putih dengan gambar Maha close-up terhimpit (placeholder prerendered,
+  // lihat scripts/build-avatar.tsx) — bukan huruf awal. Tombol kamera navy seperti kamera tripod Maha, ikon putih.
   return (
     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
       <button
         type="button"
         onClick={() => input.current?.click()}
         disabled={busy}
-        className="press group relative rounded-full"
+        className="press group relative rounded-full bg-white"
         aria-label="Ganti foto profil"
       >
         <Avatar
           id={id}
           name={name}
           v={v}
-          className="size-20 bg-[var(--flat-amber)] text-3xl font-bold text-[var(--maha-cap)] sm:size-24 sm:text-4xl lg:size-28 lg:text-5xl"
+          className="size-20 ring-4 ring-white/30 sm:size-24 lg:size-28"
         />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
           <Camera className="size-6" />

@@ -1,11 +1,13 @@
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { MahaFlat } from "@/components/MahaFlat";
+import { AVATAR_PLACEHOLDER } from "@/components/Avatar";
 import { RigDemo } from "./RigDemo";
 
 export const metadata = { title: "Maskot", robots: { index: false } };
 
 const SIZES = [160, 96, 64, 40];
+const AVATAR_SIZES = [112, 64, 40, 28];
 const POSES = [
   { pose: "wave", label: "Dashboard · menyapa" },
   { pose: "folder", label: "Mata Kuliah · map" },
@@ -60,6 +62,36 @@ export default async function MaskotPage() {
               <figcaption className="tabular text-xs text-muted">{s}px</figcaption>
             </figure>
           ))}
+        </div>
+      </section>
+
+      {/* Avatar placeholder (dipakai di TopBar, Leaderboard, Profil, admin): Maha close-up terhimpit di bulatan putih */}
+      <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "140ms" }}>
+        <h2 className="font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Avatar placeholder</h2>
+        <p className="mt-2 text-sm text-muted">
+          Pengganti foto profil bila belum memasang foto: Maha close-up terhimpit di bulatan putih, gambar
+          prerendered dari <code className="rounded bg-raised px-1">scripts/build-avatar.tsx</code>.
+        </p>
+        <div className="mt-5 flex flex-wrap items-end gap-8">
+          {AVATAR_SIZES.map((s) => (
+            <figure key={s} className="flex flex-col items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={AVATAR_PLACEHOLDER} alt="" className="shrink-0 rounded-full bg-white" style={{ width: s, height: s }} />
+              <figcaption className="tabular text-xs text-muted">{s}px</figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap items-center gap-6">
+          <figure className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={AVATAR_PLACEHOLDER} alt="" className="size-16 shrink-0 rounded-full bg-white ring-4 ring-white/30" />
+            <figcaption className="text-xs font-semibold text-white">Di atas pita jingga</figcaption>
+          </figure>
+          <figure className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 ring-2 ring-line">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={AVATAR_PLACEHOLDER} alt="" className="size-10 shrink-0 rounded-full bg-white" />
+            <figcaption className="text-xs font-semibold text-muted">Di kartu (TopBar)</figcaption>
+          </figure>
         </div>
       </section>
     </>
