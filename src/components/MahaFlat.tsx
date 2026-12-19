@@ -468,10 +468,17 @@ export function MahaFigure({
             ))}
             {smile === "happy" ? (
               <g>
-                {/* mulut D kecil terbuka (tanpa gigi), semua sudut membulat halus seperti referensi pemilik (bukan sudut
-                    tajam): sisi atas sedikit melengkung, dasar busur bundar; lidah mengikuti lengkung dasar. Lurus, tidak miring */}
-                <path d="M92.6 125.4Q92.4 122.9 95 123.1Q102 124.8 109 123.1Q111.6 122.9 111.4 125.4C110.6 131 106.8 134 102 134C97.2 134 93.4 131 92.6 125.4Z" fill="var(--maha-ink)" />
-                <path d="M96.4 130.4Q102 127 107.6 130.4C106.2 132.8 104.3 134 102 134C99.7 134 97.8 132.8 96.4 130.4Z" fill="var(--flat-red)" />
+                {/* mulut bentuk kacang merah (ginjal) seperti referensi pemilik, tapi simetris & lurus (tidak dimiringkan): tanpa
+                    sudut sama sekali, sisi atas sedikit cekung di tengah (dangkal, bukan bentuk hati), dua ujung cuping bundar,
+                    dasar cembung halus. Rongga merah tua; lidah = kubah bundar yang duduk di dasar mulut (tidak menabrak dinding
+                    mulut, jadi tidak terasa terpotong), bagian bawahnya tertutup bibir bawah lewat clipPath bentuk mulut */}
+                <defs>
+                  <clipPath id="maha-mouth-clip">
+                    <path d="M95.4 123C98.4 123 99.8 125 102 125C104.2 125 105.6 123 108.6 123C111.6 123 113.2 125.4 112.3 128.4C110.8 132.9 106.7 135.2 102 135.2C97.3 135.2 93.2 132.9 91.7 128.4C90.8 125.4 92.4 123 95.4 123Z" />
+                  </clipPath>
+                </defs>
+                <path d="M95.4 123C98.4 123 99.8 125 102 125C104.2 125 105.6 123 108.6 123C111.6 123 113.2 125.4 112.3 128.4C110.8 132.9 106.7 135.2 102 135.2C97.3 135.2 93.2 132.9 91.7 128.4C90.8 125.4 92.4 123 95.4 123Z" fill="var(--maha-mouth)" />
+                <ellipse cx="102" cy="135.6" rx="7" ry="6.2" fill="var(--maha-tongue)" clipPath="url(#maha-mouth-clip)" />
               </g>
             ) : (
               <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />

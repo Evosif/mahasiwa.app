@@ -77,6 +77,8 @@
   --maha-cap: #1f2336;
   --maha-cap-band: #2b3047;
   --maha-paper-line: #d5dae3; /* garis tulisan di kertas yang dipegang Maha (kertas selalu putih) */
+  --maha-mouth: #9c2b33; /* rongga mulut senyum "gemoy" (hero landing), merah tua seperti referensi pemilik */
+  --maha-tongue: #e2565c; /* lidah, merah lebih terang */
 }
 
 /* ---------- Tema gelap ---------- */
