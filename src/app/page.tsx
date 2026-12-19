@@ -253,7 +253,7 @@ export default async function Home() {
           Kenalan (seperti pil suasana hati di aplikasi mood) */}
       <section id="fitur" className={cn(panelWrap, "scroll-mt-24 py-6 sm:py-8")}>
         <div className={cn(panel, "bg-[var(--success-solid)] text-white")}>
-          <div data-reveal className="relative z-10 px-6 pb-[250px] pt-10 sm:px-12 sm:pb-[330px] sm:pt-14 lg:ml-auto lg:max-w-[40rem] lg:pb-20 lg:pr-16 lg:pt-20">
+          <div data-reveal className="relative z-10 px-6 pb-[250px] pt-10 sm:px-12 sm:pb-[330px] sm:pt-14 lg:ml-auto lg:max-w-[36rem] xl:max-w-[40rem] lg:pb-20 lg:pr-16 lg:pt-20">
             <h2 className="poster-title text-balance text-[30px] sm:text-[40px] lg:text-[46px]">AI yang kenal cara belajarmu</h2>
             <p className="mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed sm:text-[17px]">
               Jawab beberapa pertanyaan singkat saat mendaftar. Contoh, gaya penjelasan, dan bentuk soal lalu menyesuaikan jurusan dan caramu belajar.
@@ -269,7 +269,7 @@ export default async function Home() {
               ))}
             </ul>
           </div>
-          <HeadMaha className="-bottom-16 -left-4 w-[250px] sm:w-[330px] lg:bottom-[-90px] lg:left-12 lg:w-[440px]" />
+          <HeadMaha className="-bottom-16 -left-4 w-[250px] sm:w-[330px] lg:bottom-[-90px] lg:left-6 lg:w-[360px] xl:left-12 xl:w-[440px]" />
         </div>
       </section>
 
