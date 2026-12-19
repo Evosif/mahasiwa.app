@@ -44,7 +44,7 @@ export const EYE_Y = 100;
 /** Tabung melengkung & meruncing (lengan/kaki): kurva kuadrat p0 → p1 → p2, tebal w0 di pangkal ke w2 di ujung,
  * kedua ujung bulat. Dihitung sekali saat modul dimuat. */
 type Pt = [number, number];
-function limb(p0: Pt, p1: Pt, p2: Pt, w0: number, w2: number) {
+export function limb(p0: Pt, p1: Pt, p2: Pt, w0: number, w2: number) {
   const left: Pt[] = [];
   const right: Pt[] = [];
   for (let i = 0; i <= 18; i++) {

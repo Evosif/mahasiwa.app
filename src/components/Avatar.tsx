@@ -8,6 +8,8 @@ export const AVATAR_PLACEHOLDER = `/avatar-maha.png?v=${AVATAR_VERSION}`;
 export const AVATAR_PLACEHOLDER_FACE = `/avatar-maha-face.png?v=${AVATAR_VERSION}`;
 /** Varian lama yang disimpan (tidak dipakai halaman): badan penuh terhimpit diagonal. */
 export const AVATAR_PLACEHOLDER_BODY = `/avatar-maha-body.png?v=${AVATAR_VERSION}`;
+/** Varian "terhimpit di dalam lingkaran" (2026-12-19): Maha besar & miring, sedikit penyet, menekan dinding bulatan. */
+export const AVATAR_PLACEHOLDER_SQUISH = `/avatar-maha-squish.png?v=${AVATAR_VERSION}`;
 
 /**
  * Dulu warna huruf awal; sekarang avatar tanpa foto selalu memakai gambar Maha terhimpit di bulatan putih

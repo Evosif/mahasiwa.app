@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { MahaFlat } from "@/components/MahaFlat";
-import { AVATAR_PLACEHOLDER, AVATAR_PLACEHOLDER_BODY, AVATAR_PLACEHOLDER_FACE } from "@/components/Avatar";
+import { AVATAR_PLACEHOLDER, AVATAR_PLACEHOLDER_BODY, AVATAR_PLACEHOLDER_FACE, AVATAR_PLACEHOLDER_SQUISH } from "@/components/Avatar";
 import { RigDemo } from "./RigDemo";
 
 export const metadata = { title: "Maskot", robots: { index: false } };
@@ -93,6 +93,25 @@ export default async function MaskotPage() {
             <img src={AVATAR_PLACEHOLDER} alt="" className="size-10 shrink-0 rounded-full bg-white" />
             <figcaption className="text-xs font-semibold text-muted">Di kartu (TopBar)</figcaption>
           </figure>
+        </div>
+        {/* Varian baru "terhimpit di dalam lingkaran" (referensi pemilik: karakter meringkuk terjepit di kotak) */}
+        <div className="mt-5 border-t-2 border-line pt-5">
+          <p className="text-sm font-semibold">Varian &ldquo;terhimpit&rdquo;</p>
+          <p className="mt-0.5 text-sm text-muted">Maha besar, miring, dan sedikit penyet: topi tertekan dinding atas, tangan & kaki menekan dinding bulatan.</p>
+          <div className="mt-4 flex flex-wrap items-end gap-6">
+            {AVATAR_SIZES.map((s) => (
+              <figure key={s} className="flex flex-col items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={AVATAR_PLACEHOLDER_SQUISH} alt="" className="shrink-0 rounded-full bg-white" style={{ width: s, height: s }} />
+                <figcaption className="tabular text-xs text-muted">{s}px</figcaption>
+              </figure>
+            ))}
+            <figure className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={AVATAR_PLACEHOLDER_SQUISH} alt="" className="size-16 shrink-0 rounded-full bg-white" />
+              <figcaption className="text-xs font-semibold text-white">Di atas pita jingga</figcaption>
+            </figure>
+          </div>
         </div>
         {/* Varian lama yang disimpan (tidak dipakai halaman): close-up wajah miring & badan penuh diagonal */}
         <div className="mt-5 flex flex-wrap items-end gap-6 border-t-2 border-line pt-5">
