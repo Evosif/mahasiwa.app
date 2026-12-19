@@ -115,11 +115,11 @@ export const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
  * pendek, hampir lurus (sedikit miring ke luar, tidak melengkung), TERPISAH dari badan (celah kecil di bawah perut).
  */
 export type MahaLegs = "stub" | "float";
-// pangkal di y 199 (ujung bulat naik setengah tebal ≈ 188) → celah kecil di bawah perut; tetap pendek
-export const LEG_FLOAT_L = limb([82, 199], [79.5, 206.5], [77, 213], 21, 20);
-export const LEG_FLOAT_R = limb([116, 199], [118.5, 206.5], [121, 213], 21, 20);
+// pangkal di y 196 (ujung bulat naik setengah tebal ≈ 187,5) → celah kecil di bawah perut; kecil & pendek
+export const LEG_FLOAT_L = limb([84, 196], [82.5, 200.5], [81, 205], 17, 16);
+export const LEG_FLOAT_R = limb([114, 196], [115.5, 200.5], [117, 205], 17, 16);
 /** Kotak gambar seluruh badan sedikit lebih tinggi untuk kaki terpisah supaya telapaknya tidak terpotong */
-export const FLOAT_EXTRA_H = 9;
+export const FLOAT_EXTRA_H = 3;
 // Pose map: kedua lengan turun melengkung ke tepi map, tapaknya menindih map
 const ARM_HUG_L = limb([52, 128], [36, 152], [66, 172], 27, 23);
 const ARM_HUG_R = limb([152, 128], [165, 153], [142, 174], 27, 23);
