@@ -876,3 +876,19 @@ Quick numbers: box 200×220 · rotate −4° · anchor (120,170) · body tilt pi
 eye centres x=84 / 120, y=100 · spark coords `SPARKS` · `POP_HIDDEN` 150 · `IDLE_AT` hello 4.2 / pop 1.25 / profile 2.8 / painting 2.7 · substep 1/240 s ·
 frame dt cap 0.05 s · `startScale` 1.85 / 1.55 (< 230 px) · band widths: standard 124/170/190, profile & painting 134/212/240,
 podium 112/160/176.
+
+
+---
+
+## 16. Appendix (2026-12-19): Profil ring level & avatar placeholder
+
+- **Level ring** (`LevelRing` in `src/app/(app)/profil/page.tsx`): SVG 96x96, r=36, stroke 12, `--raised` track;
+  `--flat-orange` arc with round caps, starts at top (`rotate(-90 48 48)`), `strokeDasharray = C C`,
+  `strokeDashoffset = C - pct*C`, animated by `.ring-grow` in `globals.css`
+  (`@keyframes ring-grow { from { stroke-dashoffset: var(--circ) } }`, 0.8 s `--ease-soft` 0.15 s backwards — same
+  timing as `.bar-grow`). A second thin white (40% opacity) arc at r = 39.2 copies the highlight inside
+  `.meter-fill::after` of the Dashboard Target-harian bar. Flat `bolt` icon centred on top. 0% = no arc (like the
+  Dashboard meter); > 0 = min 6%. Neat trick: the inline style only sets `--circ: C`; the element keeps its final
+  `stroke-dashoffset` attribute, so "Kurangi animasi" / reduced motion snaps to the final ring automatically.
+- **Avatar placeholder** (`AvatarPicker`, `ProfileClient.tsx`): `--flat-amber` circle + `--maha-cap` (navy) initial,
+  camera badge navy with white icon; white was "tumpah", `--maha-cream` was "kusam".
