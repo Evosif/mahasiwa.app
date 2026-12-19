@@ -239,8 +239,8 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
     }
   }
 
-  // Ditaruh di pita jingga Profil: lingkaran krem jingga hangat (--maha-cream, bukan putih polos yang terasa
-  // tumpah dan bukan krem pucat yang kusam), huruf jingga tua, tombol kamera jingga tua, teks putih
+  // Ditaruh di pita jingga Profil: lingkaran kuning amber cerah (--flat-amber, bukan putih yang terasa tumpah dan
+  // bukan krem yang kusam), huruf cokelat tua (--maha-ink), tombol kamera jingga tua, teks putih
   return (
     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
       <button
@@ -254,7 +254,7 @@ export function AvatarPicker({ id, name, v }: { id: string; name: string; v: num
           id={id}
           name={name}
           v={v}
-          className="size-20 bg-[var(--maha-cream)] text-3xl text-primary-ink ring-4 ring-primary-ink/25 sm:size-24 sm:text-4xl lg:size-28 lg:text-5xl"
+          className="size-20 bg-[var(--flat-amber)] text-3xl text-[var(--maha-ink)] ring-4 ring-white/25 sm:size-24 sm:text-4xl lg:size-28 lg:text-5xl"
         />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
           <Camera className="size-6" />
