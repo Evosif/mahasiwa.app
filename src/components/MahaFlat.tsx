@@ -40,6 +40,13 @@ export const EYES = [
   { cx: 120, px: 115 },
 ];
 export const EYE_Y = 100;
+/**
+ * Kilau "gigitan" putih di pupil = IRISAN lingkaran (pusat −5,2/−9,2, r 4,4 dari pusat pupil) dengan elips pupil
+ * (rx 7,2, ry 10,5), bukan lingkaran putih utuh di atas pupil. Lingkaran utuh tampak sama selama pupil di tengah (sisanya
+ * jatuh di putih mata), tapi saat pupil bergeser (lirikan / mata mengikuti kursor) bagiannya keluar ke kulit sebagai
+ * bulatan putih. Titik potong dihitung sekali: (−0,966, −10,398) & (−6,354, −4,954).
+ */
+const PUPIL_BITE = "M-0.966 -10.398A4.4 4.4 0 0 1 -6.354 -4.954A7.2 10.5 0 0 1 -0.966 -10.398Z";
 
 /** Tabung melengkung & meruncing (lengan/kaki): kurva kuadrat p0 → p1 → p2, tebal w0 di pangkal ke w2 di ujung,
  * kedua ujung bulat. Dihitung sekali saat modul dimuat. */
@@ -459,7 +466,7 @@ export function MahaFigure({
                   <ellipse cx={e.cx} cy={EYE_Y} rx="17" ry="18.5" fill="#fff" />
                   <g data-rig="pupil">
                     <ellipse cx={e.px} cy={EYE_Y + 3} rx="7.2" ry="10.5" fill="var(--maha-ink)" />
-                    <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
+                    <path transform={`translate(${e.px} ${EYE_Y + 3})`} d={PUPIL_BITE} fill="#fff" />
                   </g>
                 </g>
                 <path data-shut visibility="hidden" d={shutPath(e.cx)} fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
