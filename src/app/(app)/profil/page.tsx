@@ -170,7 +170,59 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
   );
 }
 
-export default async function ProfilPage() {
+/**
+ * Panel debug ring level untuk `?debug=true` (hanya tampil bila query `debug=true`): menampilkan cincin pada
+ * beberapa persen (0, 5, 12, 25, 50, 75, 99) + nilai aria & panjang busur yang dihitung server, untuk mengecek
+ * sudut, skala, dan animasi `.ring-grow` tanpa mengubah XP akun.
+ */
+function RingDebug({ account }: { account: { xp: number; level: number; pct: number } }) {
+  const pcts = [0, 5, 12, 25, 50, 75, 99];
+  const R = 36;
+  const C = 2 * Math.PI * R;
+  return (
+    <section className="fade-up mb-6 rounded-3xl border-2 border-dashed border-primary bg-primary-soft p-4 sm:p-5" aria-label="Debug ring level">
+      <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-primary">?debug=true · Ring level</p>
+      <p className="mt-1 text-[12.5px] text-muted">
+        Cincin contoh di beberapa persen; hapus <code className="rounded bg-card px-1">?debug=true</code> dari URL untuk menutup.
+        Cek di DevTools: elemen <code className="rounded bg-card px-1">[role=&quot;progressbar&quot;]</code> → circle ke-2 (oranye) &
+        ke-3 (highlight putih) harus punya <code className="rounded bg-card px-1">fractionPct</code> = persen di bawah + 6 poin (bila &lt; 6).
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        {pcts.map((pct) => {
+          const shown = pct > 0 ? Math.max(pct, 6) : 0;
+          const off = C - (shown / 100) * C;
+          const offH = 2 * Math.PI * (R + 3.2) * (1 - shown / 100);
+          return (
+            <div key={pct} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-line bg-card p-3">
+              <div className="text-[12px] font-bold tabular">pct {pct}%</div>
+              <LevelRing level={pct} pct={pct} />
+              <div className="tabular text-center text-[10.5px] leading-tight text-muted">
+                aria-valuenow={pct}
+                <br />
+                busur {off.toFixed(1)} / {C.toFixed(1)}
+                <br />
+                highlight {offH.toFixed(1)} / {(2 * Math.PI * (R + 3.2)).toFixed(1)}
+                <br />
+                tampil {shown}%
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-4 rounded-2xl border-2 border-line bg-card p-3 text-[12px] tabular text-muted">
+        <b className="text-ink">Data akun:</b> xp={account.xp} · level={account.level} · pct={account.pct} · circumference r36={C.toFixed(3)} · r39.2={(2 * Math.PI * (R + 3.2)).toFixed(3)}
+      </div>
+    </section>
+  );
+}
+
+/** Apakah query `?debug=true` aktif (searchParams Next 16 berupa Promise). */
+async function isDebug(searchParams?: Promise<{ debug?: string }>) {
+  const sp = searchParams ? await searchParams : {};
+  return sp.debug === "true" || sp.debug === "1";
+}
+
+export default async function ProfilPage({ searchParams }: { searchParams?: Promise<{ debug?: string }> }) {
   const user = await requireUser();
   const [materials, quizAgg, cards, mastered, acts, board] = await Promise.all([
     Material.find({ userId: user._id }).select("readChapters").lean(),
@@ -197,6 +249,7 @@ export default async function ProfilPage() {
   const quiz = quizAgg[0];
   const levelPct = Math.round(lvl.progress * 100);
   const joined = new Date(user.createdAt).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+  const debug = await isDebug(searchParams);
 
   const overview: StatProps[] = [
     { icon: "flame", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak([...activeDays, ...(user.frozenDays ?? [])]), streak))} hari`, href: "/streak" },
@@ -227,6 +280,8 @@ export default async function ProfilPage() {
 
   return (
     <div className="mx-auto max-w-[880px]">
+      {/* Debug ring level lewat query URL ?debug=true (tidak tampil di pemakaian normal) */}
+      {debug && <RingDebug account={{ xp: user.xp, level: lvl.level, pct: levelPct }} />}
       {/* Pita jingga: avatar & identitas di kiri, Maha berpose `profile` di depan kamera tripod di kanan (rig gerak
           MahaBandSide, adegan `profile`: naik → menoleh ke kamera → dua jepretan kilat + kedip → menatap depan). */}
       <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[214px]">
