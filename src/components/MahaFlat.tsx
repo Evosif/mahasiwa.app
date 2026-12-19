@@ -349,7 +349,7 @@ export function MahaFigure({
   staticWave?: boolean;
   headOnly?: boolean;
   level?: boolean;
-  /** `happy` = senyum "gemoy" (hero landing): mulut D kecil terbuka + lidah, kilau kedua di pupil */
+  /** `happy` = senyum "gemoy" (hero landing): mulut terbuka bentuk kacang merah + lidah; mata tetap seperti biasa */
   smile?: "happy";
 }) {
   const waveArm = crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE;
@@ -460,7 +460,6 @@ export function MahaFigure({
                   <g data-rig="pupil">
                     <ellipse cx={e.px} cy={EYE_Y + 3} rx="7.2" ry="10.5" fill="var(--maha-ink)" />
                     <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
-                    {smile === "happy" && <circle cx={e.px + 2.6} cy={EYE_Y + 8.4} r="1.9" fill="#fff" />}
                   </g>
                 </g>
                 <path data-shut visibility="hidden" d={shutPath(e.cx)} fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
