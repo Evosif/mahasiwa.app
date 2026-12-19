@@ -111,13 +111,15 @@ export const ARM_REST = limb([150, 128], [171, 134], [170, 158], 27, 23);
 export const LEG_FRONT = limb([86, 172], [82, 183], [76, 192], 26, 23);
 export const LEG_BACK = limb([120, 172], [124, 183], [130, 192], 26, 23);
 /**
- * Kaki kecil (revisi 2026-12-19, masih diuji di /maskot): dua tabung pendek yang turun hampir tegak lurus dari bawah
- * badan, masing-masing sedikit miring ke arah & panjang yang berbeda supaya tidak kaku. Kaki lama (`stub`) mengangkang
- * dan terlihat seperti gumpalan.
+ * Kaki terpisah (revisi 2026-12-19, masih diuji di /maskot; referensi pemilik: beruang flat & burung hantu menari):
+ * pendek, bengkok seperti kacang, TERPISAH dari badan (celah kecil di bawah perut), telapak menekuk ke luar.
  */
-export type MahaLegs = "stub" | "short";
-export const LEG_SHORT_L = limb([85, 178], [84.5, 187], [83, 195], 19, 18);
-export const LEG_SHORT_R = limb([115, 176], [116, 185], [118, 193], 19, 18);
+export type MahaLegs = "stub" | "float";
+// pangkal di y 199 (ujung bulat naik setengah tebal ≈ 188) → celah kecil di bawah perut; tetap pendek
+export const LEG_FLOAT_L = limb([82, 199], [80, 211], [68, 214], 21, 19);
+export const LEG_FLOAT_R = limb([116, 199], [119, 211], [131, 214], 21, 19);
+/** Kotak gambar seluruh badan sedikit lebih tinggi untuk kaki terpisah supaya telapaknya tidak terpotong */
+export const FLOAT_EXTRA_H = 9;
 // Pose map: kedua lengan turun melengkung ke tepi map, tapaknya menindih map
 const ARM_HUG_L = limb([52, 128], [36, 152], [66, 172], 27, 23);
 const ARM_HUG_R = limb([152, 128], [165, 153], [142, 174], 27, 23);
@@ -351,7 +353,7 @@ export function MahaFigure({
   staticWave?: boolean;
   headOnly?: boolean;
   level?: boolean;
-  /** bentuk kaki; bawaan `stub` (kaki lama), `short` = kaki kecil tegak yang sedang diuji */
+  /** bentuk kaki; bawaan `stub` (kaki lama), `float` = kaki terpisah yang sedang diuji */
   legs?: MahaLegs;
 }) {
   const waveArm = crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE;
@@ -413,8 +415,8 @@ export function MahaFigure({
               <Limb shape={ARM_AKIMBO} fill="var(--maha-shade)" />
             </>
           )}
-          {!headOnly && <Limb shape={legs === "short" ? LEG_SHORT_R : LEG_BACK} fill="var(--maha-shade)" />}
-          {!headOnly && <Limb shape={legs === "short" ? LEG_SHORT_L : LEG_FRONT} fill="var(--maha-body)" />}
+          {!headOnly && <Limb shape={legs === "float" ? LEG_FLOAT_R : LEG_BACK} fill="var(--maha-shade)" />}
+          {!headOnly && <Limb shape={legs === "float" ? LEG_FLOAT_L : LEG_FRONT} fill="var(--maha-body)" />}
           <g data-rig="earL">
             <g transform="rotate(-14 56 64)">
               <ellipse cx="56" cy="64" rx="16" ry="17" fill="var(--maha-body)" />
@@ -498,6 +500,11 @@ export function MahaFigure({
 }
 
 /** Maha statis (server-safe). Pose `wave` melambai sekali lewat CSS (.maha-wave). */
+const tallerView = (vb: string) => {
+  const [x, y, w, h] = vb.split(" ").map(Number);
+  return `${x} ${y} ${w} ${h + FLOAT_EXTRA_H}`;
+};
+
 export function MahaFlat({
   className,
   style,
@@ -515,7 +522,7 @@ export function MahaFlat({
 }) {
   return (
     <svg
-      viewBox={VIEW[pose][crop] ?? VIEW[pose].full}
+      viewBox={legs === "float" && crop === "full" ? tallerView(VIEW[pose].full ?? "0 0 200 220") : (VIEW[pose][crop] ?? VIEW[pose].full)}
       overflow="visible"
       className={className}
       style={style}
