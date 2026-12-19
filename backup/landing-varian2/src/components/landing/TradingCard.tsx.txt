@@ -1,0 +1,67 @@
+import { cn } from "@/lib/utils";
+
+/**
+ * Kartu koleksi landing varian 2 ("kartu & awan", 2026-12-19; referensi pemilik: kartu penghargaan berwarna yang
+ * dimiringkan tidak seragam, bingkai lebih muda, potret bundar putih di tengah). Badan = warna flat, bingkai = putih
+ * 42% di atas warna yang sama, alas 3D = warna `-deep` (bahasa tombol & kartu aplikasi). Teks di atas warna selalu
+ * `--ink` (kontras 5,4–9,4:1 pada keempat warna); putih di atas warna flat terlalu pucat.
+ */
+const TONES = {
+  orange: ["var(--flat-orange)", "var(--flat-orange-deep)"],
+  blue: ["var(--flat-blue)", "var(--flat-blue-deep)"],
+  green: ["var(--flat-green)", "var(--flat-green-deep)"],
+  amber: ["var(--flat-amber)", "var(--flat-amber-deep)"],
+} as const;
+export type CardTone = keyof typeof TONES;
+
+/** Kartu HTML (isi bebas). Kemiringan lewat properti `rotate`, jadi animasi muncul (`transform`) tetap bisa jalan. */
+export function TradingCard({ tone, tilt = 0, className, children }: { tone: CardTone; tilt?: number; className?: string; children: React.ReactNode }) {
+  const [c, d] = TONES[tone];
+  return (
+    <div className={cn("trading-card", className)} style={{ "--tc": c, "--tc-deep": d, rotate: `${tilt}deg` } as React.CSSProperties}>
+      <div className="trading-card-in">{children}</div>
+    </div>
+  );
+}
+
+/** Kartu mini di dalam ilustrasi SVG: 120 × 150, potret bundar putih (isi digambar di titik 0,0, ±52 satuan), label. */
+export function MiniCard({ x, y, rot = 0, tone, label, children }: { x: number; y: number; rot?: number; tone: CardTone; label: string; children: React.ReactNode }) {
+  const [c, d] = TONES[tone];
+  const W = 120;
+  const H = 150;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot} ${W / 2} ${H / 2})`}>
+      <rect y="8" width={W} height={H} rx="22" fill={d} />
+      <rect width={W} height={H} rx="22" fill={c} />
+      <rect width={W} height={H} rx="22" fill="#fff" opacity="0.42" />
+      <rect x="6" y="6" width={W - 12} height={H - 12} rx="17" fill={c} />
+      <circle cx={W / 2} cy="61" r="36" fill="#fff" />
+      <g transform={`translate(${W / 2} 61)`}>{children}</g>
+      <text x={W / 2} y="128" textAnchor="middle" fill="var(--ink)" fontSize="17" fontWeight="800" className="font-landing">
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** Mind map kecil untuk potret kartu: simpul jingga + tiga cabang berwarna (berpusat di 0,0). */
+export function MindGlyph() {
+  const node = (x: number, y: number, fill: string, deep: string) => (
+    <g>
+      <rect x={x} y={y + 2.5} width="22" height="11" rx="5.5" fill={deep} />
+      <rect x={x} y={y} width="22" height="11" rx="5.5" fill={fill} />
+    </g>
+  );
+  return (
+    <g>
+      <path stroke="var(--flat-blue)" strokeWidth="3" strokeLinecap="round" fill="none" d="M-8 1C0 1-1-14 6-14" />
+      <path stroke="var(--flat-green)" strokeWidth="3" strokeLinecap="round" fill="none" d="M-8 1H6" />
+      <path stroke="var(--flat-amber)" strokeWidth="3" strokeLinecap="round" fill="none" d="M-8 1C0 1-1 16 6 16" />
+      {node(4, -19.5, "var(--flat-blue)", "var(--flat-blue-deep)")}
+      {node(4, -4.5, "var(--flat-green)", "var(--flat-green-deep)")}
+      {node(4, 10.5, "var(--flat-amber)", "var(--flat-amber-deep)")}
+      <rect x="-27" y="-4" width="22" height="13" rx="6.5" fill="var(--flat-orange-deep)" />
+      <rect x="-27" y="-6.5" width="22" height="13" rx="6.5" fill="var(--flat-orange)" />
+    </g>
+  );
+}

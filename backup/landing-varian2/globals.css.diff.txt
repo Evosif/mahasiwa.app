@@ -1,0 +1,47 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index ad8f370..df66bee 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -77,6 +77,9 @@
+   --maha-cap: #1f2336;
+   --maha-cap-band: #2b3047;
+   --maha-paper-line: #d5dae3; /* garis tulisan di kertas yang dipegang Maha (kertas selalu putih) */
++  /* awan lembut landing varian 2 (badan + alas 3D), di atas latar putih */
++  --cloud: #ffeedf;
++  --cloud-deep: #ffdcbd;
+ }
+ 
+ /* ---------- Tema gelap ---------- */
+@@ -689,6 +692,32 @@ body {
+   letter-spacing: -0.01em;
+ }
+ 
++/* Landing varian 2 "kartu & awan": kartu koleksi berwarna (bingkai lebih muda, alas 3D warna gelapnya) */
++.trading-card {
++  position: relative;
++  border-radius: 28px;
++  padding: 7px;
++  background: var(--tc);
++  box-shadow: 0 7px 0 var(--tc-deep);
++}
++.trading-card::before {
++  content: "";
++  position: absolute;
++  inset: 0;
++  border-radius: inherit;
++  background: rgb(255 255 255 / 0.42);
++}
++.trading-card-in {
++  position: relative;
++  border-radius: 22px;
++  background: var(--tc);
++}
++/* Panggung pegas (useSpringStage): sebelum skrip jalan, kartu & awan yang akan "masuk" disembunyikan supaya tidak
++   berkedip; "still" (HP, Kurangi animasi) = langsung tampil di posisi akhir */
++.spring-stage:not([data-stage]) [data-depth]:not([data-enter="none"]) {
++  opacity: 0;
++}
++
+ /* Avatar jawaban AI (MascotFace): jawaban terbaru muncul memantul, berkedip, sesekali memiringkan kepala;
+    saat AI berpikir (belum ada teks) matanya melirik ke atas, saat menulis mulutnya buka-tutup. */
+ .mascot-face {

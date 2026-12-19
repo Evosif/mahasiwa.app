@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
@@ -15,11 +15,44 @@ const LINKS: NavLink[] = [
   { href: "#faq", label: "FAQ" },
 ];
 
-function subscribe(fn: () => void) {
-  window.addEventListener("scroll", fn, { passive: true });
-  return () => window.removeEventListener("scroll", fn);
+/**
+ * Bilah tipis saat menggulir ke BAWAH, tinggi lagi saat menggulir ke ATAS (dan selalu tinggi di paling atas).
+ * Arah dihitung dari jarak kumulatif > 6px supaya tidak berkedip karena gulir kecil / inersia trackpad.
+ */
+function useShortBar() {
+  const [short, setShort] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const y = window.scrollY;
+      const d = y - last;
+      if (y <= 12) {
+        setShort(false);
+        last = y;
+      } else if (Math.abs(d) > 6) {
+        setShort(d > 0);
+        last = y;
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    // dibuka di tengah halaman (muat ulang / tautan #bagian): langsung tipis
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      last = window.scrollY;
+      if (last > 12) setShort(true);
+    });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return short;
 }
-const scrolled = () => window.scrollY > 12;
 
 // Tombol di kapsul. Tanpa padding: cn() hanya clsx (tanpa tailwind-merge), jadi ditulis di tiap pemakaian.
 // Tinggi 38px + alas 3D 3px; mb-[3px] membuat tombol beserta alasnya tepat di tengah kapsul. after: memperluas area
@@ -38,39 +71,29 @@ type Props = {
   home?: string;
   /** Tombol tema. Landing tanpa tombol ini karena selalu terang (LightOnly); Pusat Bantuan memakainya */
   theme?: boolean;
+  /** Latar bilah = latar halaman supaya menyatu (landing `bg-card`, Pusat Bantuan `bg-paper`) */
+  surface?: string;
 };
 
 /**
- * Header landing page, meniru pelajarin.ai: di paling atas bilah transparan selebar layar; setelah digulir isinya menyusut
- * mulus ke tengah di atas kapsul kaca tembus (`.landing-nav` + `.landing-glass` di globals.css). Tautan tetap di tengah.
- * HP tanpa hamburger. Dipakai juga oleh Pusat Bantuan (HelpHeader) dengan tautan kategori + tombol tema.
+ * Header landing page: bilah selebar layar (baris 82px, isi `max-w-[110rem]`, `lg:px-16`) berlatar kartu, menyatu
+ * dengan halaman seperti bilah atas Dashboard (tanpa garis/bayangan). Saat digulir ke bawah bilahnya MENIPIS dengan
+ * halus (82 → 56px, HP 72 → 54px), saat digulir ke atas tinggi lagi; bentuk, lebar dan isinya tidak berubah
+ * (pemilik 2026-12-19: tampilan atas "sudah bagus, jangan diubah sama sekali", kapsul kaca saat digulir dihapus,
+ * "ketika scroll navbar yang awalnya panjang itu otomatis memendek", "scroll keatas lagi navbarnya jadi tinggi lagi").
+ * Tautan tetap di tengah. HP tanpa hamburger. Dipakai juga oleh Pusat Bantuan (HelpHeader) dengan tautan kategori +
+ * tombol tema.
  */
-export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", home = "/", theme }: Props) {
-  const floating = useSyncExternalStore(subscribe, scrolled, () => false);
+export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", home = "/", theme, surface = "bg-card" }: Props) {
+  const short = useShortBar();
 
   return (
-    // Tinggi tetap supaya isi halaman tidak bergeser saat header berubah bentuk; area di luar kapsul tetap bisa diklik.
-    // flow-root WAJIB: tanpa itu margin atas kapsul "bocor" ke header sticky (margin collapse) sehingga kapsul nempel ke tepi atas.
-    <header className="pointer-events-none sticky top-0 z-30 flow-root h-[72px] sm:h-[82px]">
-      {/* Kaca kapsul: ukuran tetap = ukuran akhir kapsul, hanya memudar (lihat .landing-glass di globals.css) */}
-      <div
-        aria-hidden
-        className={cn(
-          "landing-glass absolute inset-x-0 top-[10px] mx-auto h-[58px] w-[min(60rem,calc(100%-20px))] sm:top-7 sm:h-[62px]",
-          floating && "is-floating",
-        )}
-      />
-      <div
-        className={cn(
-          "landing-nav pointer-events-auto relative mx-auto flex items-center gap-3",
-          // Ukuran dari tangkapan layar pelajarin.ai: atas = baris 82px selebar layar; digulir = kapsul ±60rem × 62px, 28px dari tepi atas
-          floating
-            // Jarak tombol ke tepi kanan = jarak ke tepi atas/bawah (HP 8,5px, desktop 10px) supaya tombol "sejajar" lengkung kapsul
-            ? "mt-[10px] h-[58px] max-w-[min(60rem,calc(100%-20px))] pl-[14px] pr-[7.5px] sm:mt-7 sm:h-[62px] sm:pl-6 sm:pr-[9.5px]"
-            : "mt-0 h-[72px] max-w-[110rem] px-5 sm:h-[82px] lg:px-16",
-        )}
-      >
-        {/* Kiri & kanan sama-sama flex-1 supaya tautan tepat di tengah (tidak bergeser saat berubah jadi kapsul) */}
+    // Kotak header setinggi bilah penuh supaya isi halaman tidak bergeser saat bilah memendek; sisa di bawah bilah
+    // yang sudah pendek transparan & tembus klik.
+    <header className="pointer-events-none sticky top-0 z-30 h-[72px] sm:h-[82px]">
+      <div className={cn("landing-bar pointer-events-auto", surface, short ? "h-[54px] sm:h-[56px]" : "h-[72px] sm:h-[82px]")}>
+      <div className="relative mx-auto flex h-full max-w-[110rem] items-center gap-3 px-5 lg:px-16">
+        {/* Kiri & kanan sama-sama flex-1 supaya tautan tepat di tengah */}
         <div className="flex flex-1 items-center">
           <Logo href={home} />
         </div>
@@ -103,6 +126,7 @@ export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", 
             {signedIn ? "Dashboard" : "Masuk"}
           </Link>
         </div>
+      </div>
       </div>
     </header>
   );

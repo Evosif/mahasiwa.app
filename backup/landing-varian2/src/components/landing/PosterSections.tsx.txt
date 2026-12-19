@@ -1,0 +1,152 @@
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { FORMATS, FormatBadge } from "./Art";
+import { ExamMaha, HeadMaha, HeroMaha } from "./PosterMaha";
+import { ExamCards, PracticeArt, UnderstandArt, UploadArt } from "./TileArt";
+
+/*
+ * Landing v9 (2026-12-19), gaya POSTER dari moodboard pemilik: panel warna solid besar (aplikasi mood oranye/hijau),
+ * karakter raksasa yang memenuhi bingkai (kucing hitam di kuning, rubah Poki), tulisan kapital super tebal, pil pilihan,
+ * ubin bento berwarna (halaman recap), Maha dalam pose berbeda di tiap panel (lembar karakter). Tanpa garis pemisah dan
+ * tanpa tepi awan (v8 ditolak: "terlalu sama dengan Duolingo", "terlalu fokus improve yang lama"). Teks menjelaskan apa
+ * yang dilakukan aplikasi, tanpa janji waktu/hasil ("jangan banyak promise"). Bagian tengah halaman `/` (bawaan);
+ * varian 2 ada di `CardsAndClouds.tsx`.
+ */
+
+// Ubin "Cara kerjanya" (bento pastel ala halaman recap): tiap ubin satu hal yang memang ada di aplikasi.
+const STEPS: { n: string; title: string; desc: string; art: React.ReactNode; tone: string; num: string }[] = [
+  {
+    n: "01",
+    title: "Upload materi",
+    desc: "PDF, Word, PowerPoint, foto catatan, teks, atau tautan YouTube.",
+    art: <UploadArt />,
+    tone: "border-[var(--flat-amber)] bg-[var(--sun-soft)]",
+    num: "text-[var(--flat-amber-deep)]",
+  },
+  {
+    n: "02",
+    title: "Pahami per bab",
+    desc: "Tiap bab menjelaskan istilahnya dulu, lalu contohnya. Lihat gambaran besar di mind map atau tanya AI.",
+    art: <UnderstandArt />,
+    tone: "border-[var(--flat-blue)] bg-[var(--info-soft)]",
+    num: "text-[var(--flat-blue-deep)]",
+  },
+  {
+    n: "03",
+    title: "Latihan & ulangi",
+    desc: "Kuis, flashcard, dan ringkasan kilat dari materi yang sama.",
+    art: <PracticeArt />,
+    tone: "border-[var(--flat-green)] bg-[var(--success-soft)]",
+    num: "text-[var(--flat-green-deep)]",
+  },
+];
+
+// Contoh jawaban Kenalan (pilihan yang memang ada di onboarding), tampil sebagai pil seperti di aplikasi mood.
+const ANSWERS = ["Teknik & IT", "Semester 3–4", "Langkah demi langkah", "Contoh sehari-hari", "Santai kayak teman", "Pilihan ganda"];
+
+/** Panel poster: blok warna solid membulat selebar konten, isinya di atas maskot raksasa yang terpotong tepi panel. */
+const panel = "relative mx-auto max-w-[1320px] overflow-hidden rounded-[32px] sm:rounded-[44px]";
+const panelWrap = "px-3 sm:px-5 lg:px-8";
+
+export function PosterSections({ cta, ctaLabel, signedIn }: { cta: string; ctaLabel: string; signedIn: boolean }) {
+  return (
+    <>
+      {/* Hero = panel jingga besar: judul kapital tebal, dua tombol bertumpuk (JANGAN dijadikan satu: pemilik marah saat
+          "Saya sudah punya akun" dibuang), pil format materi, dan Maha raksasa menyapa dari pojok kanan bawah (adegan
+          `hello`, mata mengikuti kursor). */}
+      <section className={panelWrap}>
+        <div className={cn(panel, "bg-[var(--primary-solid)] text-white lg:min-h-[min(calc(100dvh_-_110px),640px)]")}>
+          <div className="relative z-10 max-w-[40rem] px-6 pb-[230px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:max-w-[38rem] lg:pb-14 lg:pl-16 lg:pt-16 xl:max-w-[42rem]">
+            <h1 className="poster-title fade-up text-balance text-[30px] sm:text-[42px] lg:text-[46px]">
+              <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
+            </h1>
+            <p className="fade-up mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed sm:text-[17px]" style={{ animationDelay: "70ms" }}>
+              Upload slide, PDF, atau foto catatan. AI menyusunnya jadi catatan per bab, lalu kamu berlatih lewat kuis dan flashcard untuk UTS dan UAS.
+            </p>
+            <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "160ms" }}>
+              {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
+              <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-6 py-3 text-base font-bold text-primary-ink">
+                {ctaLabel}
+              </Link>
+              <Link
+                href={signedIn ? "/dashboard" : "/login"}
+                className="press inline-flex items-center justify-center rounded-2xl border-2 border-white/60 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                Saya sudah punya akun
+              </Link>
+            </div>
+            <ul aria-label="Format materi yang didukung" className="mt-8 flex max-w-[34rem] flex-wrap gap-2">
+              {FORMATS.map((f) => (
+                <li key={f.kind} className="inline-flex items-center gap-2 rounded-full bg-black/15 py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold">
+                  <span className="grid size-7 place-items-center rounded-full bg-white">
+                    <FormatBadge kind={f.kind} className="h-[20px] w-[19px]" />
+                  </span>
+                  {f.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <HeroMaha className="-bottom-3 -right-5 w-[240px] sm:w-[330px] lg:-right-2 lg:w-[460px] xl:w-[520px]" />
+        </div>
+      </section>
+
+      {/* Cara kerjanya: tiga ubin bento pastel bernomor besar (ala kartu warna-warni halaman recap) */}
+      <section id="cara-kerja" className={cn(panelWrap, "scroll-mt-24 pb-4 pt-16 sm:pt-20")}>
+        <h2 data-reveal className="poster-title text-center text-[28px] text-primary sm:text-[38px] lg:text-[44px]">
+          Cara kerjanya
+        </h2>
+        <div data-reveal="stagger" className="mx-auto mt-8 grid max-w-[1320px] gap-4 sm:mt-10 md:grid-cols-3">
+          {STEPS.map((s) => (
+            <div key={s.n} className={cn("flex flex-col rounded-[32px] border-2 p-6 sm:p-7", s.tone)}>
+              {s.art}
+              <p className={cn("font-landing mt-6 text-[44px] font-extrabold leading-none tabular-nums", s.num)}>{s.n}</p>
+              <h3 className="poster-title mt-2 text-[24px] text-ink">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Poster Ujian: panel navy (warna topi Maha), Maha raksasa mengangkat lembar ujian naik dari tepi bawah panel */}
+      <section id="ujian" className={cn(panelWrap, "scroll-mt-24 py-6 sm:py-8")}>
+        <div className={cn(panel, "bg-[var(--maha-cap)] text-white")}>
+          <div data-reveal className="relative z-10 max-w-[38rem] px-6 pb-[250px] pt-10 sm:px-12 sm:pb-[330px] sm:pt-14 lg:pb-20 lg:pl-16 lg:pt-20">
+            <h2 className="poster-title text-balance text-[30px] sm:text-[40px] lg:text-[46px]">
+              Siap <span className="text-[var(--flat-amber)]">UTS &amp; UAS</span>
+            </h2>
+            <p className="mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed sm:text-[17px]">
+              Upload soal ujian tahun lalu. AI membaca polanya, lalu menyusun prediksi soal lengkap dengan kunci jawaban untuk kamu latih.
+            </p>
+            <p className="mt-3 max-w-[32rem] text-[13.5px] leading-relaxed text-white/75">Prediksi dibuat dari pola soal dan materimu, bukan bocoran soal.</p>
+          </div>
+          <ExamCards className="pointer-events-none absolute right-[400px] top-12 hidden w-[230px] xl:block" />
+          <ExamMaha className="-bottom-10 right-2 w-[250px] sm:w-[330px] lg:right-12 lg:w-[400px]" />
+        </div>
+      </section>
+
+      {/* Poster "AI yang kenal cara belajarmu": panel hijau, kepala Maha raksasa dari kiri bawah, pil contoh jawaban
+          Kenalan (seperti pil suasana hati di aplikasi mood) */}
+      <section id="fitur" className={cn(panelWrap, "scroll-mt-24 py-6 sm:py-8")}>
+        <div className={cn(panel, "bg-[var(--success-solid)] text-white")}>
+          <div data-reveal className="relative z-10 px-6 pb-[250px] pt-10 sm:px-12 sm:pb-[330px] sm:pt-14 lg:ml-auto lg:max-w-[36rem] xl:max-w-[40rem] lg:pb-20 lg:pr-16 lg:pt-20">
+            <h2 className="poster-title text-balance text-[30px] sm:text-[40px] lg:text-[46px]">AI yang kenal cara belajarmu</h2>
+            <p className="mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed sm:text-[17px]">
+              Jawab beberapa pertanyaan singkat saat mendaftar. Contoh, gaya penjelasan, dan bentuk soal lalu menyesuaikan jurusan dan caramu belajar.
+            </p>
+            <ul aria-label="Contoh jawaban saat mendaftar" className="mt-7 flex max-w-[34rem] flex-wrap gap-2">
+              {ANSWERS.map((a, i) => (
+                <li
+                  key={a}
+                  className={cn("rounded-full px-4 py-2 text-[13.5px] font-bold", i === 2 ? "bg-[var(--flat-amber)] text-[var(--maha-ink)]" : "bg-white/15 text-white")}
+                >
+                  {a}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <HeadMaha className="-bottom-16 -left-4 w-[250px] sm:w-[330px] lg:bottom-[-90px] lg:left-6 lg:w-[360px] xl:left-12 xl:w-[440px]" />
+        </div>
+      </section>
+    </>
+  );
+}

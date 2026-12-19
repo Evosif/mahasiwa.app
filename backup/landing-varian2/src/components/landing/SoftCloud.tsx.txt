@@ -1,0 +1,123 @@
+import { cn } from "@/lib/utils";
+
+/**
+ * Awan lembut landing varian 2 ("kartu & awan", 2026-12-19). Pemilik: awan di referensi "gak kaku dan robotik",
+ * "dimainin transformnya sama kaya pas Maha jadi gak kaku". Jadi tiap awan = beberapa gembungan elips BEDA ukuran
+ * yang menyatu (tanpa garis tepi) di atas alas pil, diberi alas 3D tipis di bawahnya (bahasa kartu & tombol aplikasi),
+ * lalu tiap pemakaian memiringkan (`skew`), memutar (`rot`), membalik (`flip`) dan menskalakan bentuknya sendiri,
+ * seperti badan Maha (skewX(-6) rotate(-4)). Bukan cap awan yang sama diulang berderet (awan bergerigi v8 ditolak).
+ */
+
+type Puff = readonly [cx: number, cy: number, rx: number, ry: number];
+type CloudShape = { w: number; h: number; base: readonly [x: number, y: number, w: number, h: number]; puffs: readonly Puff[] };
+
+export const CLOUD_SHAPES = {
+  // awan sedang: satu kubah besar agak ke kiri, dua kubah kecil di kanan, satu benjolan kecil di kiri
+  puff: {
+    w: 220,
+    h: 120,
+    base: [12, 72, 196, 44],
+    puffs: [
+      [64, 70, 40, 36],
+      [118, 50, 50, 45],
+      [168, 72, 32, 29],
+      [28, 88, 22, 19],
+      [196, 92, 17, 15],
+    ],
+  },
+  // tepian panjang: tempat Maha muncul, kubah naik turun tidak beraturan
+  bank: {
+    w: 500,
+    h: 150,
+    base: [14, 98, 472, 50],
+    puffs: [
+      [52, 106, 36, 31],
+      [112, 84, 50, 45],
+      [186, 66, 60, 55],
+      [268, 84, 46, 42],
+      [334, 68, 58, 53],
+      [404, 90, 44, 40],
+      [452, 108, 26, 22],
+    ],
+  },
+  // gumpalan kecil
+  wisp: {
+    w: 130,
+    h: 70,
+    base: [8, 42, 114, 26],
+    puffs: [
+      [38, 42, 24, 21],
+      [72, 30, 30, 27],
+      [104, 46, 18, 16],
+    ],
+  },
+} as const satisfies Record<string, CloudShape>;
+
+export type CloudShapeName = keyof typeof CLOUD_SHAPES;
+
+export type CloudProps = {
+  shape: CloudShapeName;
+  /** pojok kiri atas kotak awan (sebelum dimiringkan) dalam koordinat adegan */
+  x: number;
+  y: number;
+  s?: number;
+  /** miring (derajat, skewX), negatif = condong ke kanan */
+  skew?: number;
+  /** putar (derajat) di titik tengah awan */
+  rot?: number;
+  flip?: boolean;
+  /** tebal alas 3D (satuan adegan); 0 = tanpa alas (awan jauh) */
+  lip?: number;
+  fill?: string;
+  deep?: string;
+};
+
+function Puffs({ shape }: { shape: CloudShapeName }) {
+  const c = CLOUD_SHAPES[shape];
+  const [bx, by, bw, bh] = c.base;
+  return (
+    <>
+      <rect x={bx} y={by} width={bw} height={bh} rx={bh / 2} />
+      {c.puffs.map(([cx, cy, rx, ry]) => (
+        <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} />
+      ))}
+    </>
+  );
+}
+
+/** Awan di dalam SVG adegan. Alas 3D digeser lurus ke bawah di koordinat adegan (tidak ikut miring). */
+export function Cloud({ shape, x, y, s = 1, skew = -6, rot = 0, flip = false, lip = 7, fill = "var(--cloud)", deep = "var(--cloud-deep)" }: CloudProps) {
+  const c = CLOUD_SHAPES[shape];
+  const t = `translate(${x + (c.w * s) / 2} ${y + (c.h * s) / 2}) scale(${flip ? -s : s} ${s}) rotate(${flip ? -rot : rot}) skewX(${skew}) translate(${-c.w / 2} ${-c.h / 2})`;
+  return (
+    <g>
+      {lip > 0 && (
+        <g transform={`translate(0 ${lip})`}>
+          <g transform={t} fill={deep}>
+            <Puffs shape={shape} />
+          </g>
+        </g>
+      )}
+      <g transform={t} fill={fill}>
+        <Puffs shape={shape} />
+      </g>
+    </g>
+  );
+}
+
+/** Awan berdiri sendiri (SVG sendiri) untuk tata letak HTML; posisi & lebar lewat `className`. */
+export function SoftCloud({ className, ...cloud }: Omit<CloudProps, "x" | "y"> & { className?: string }) {
+  const c = CLOUD_SHAPES[cloud.shape];
+  const s = cloud.s ?? 1;
+  const pad = 26 * s;
+  return (
+    <svg
+      viewBox={`${-pad} ${-pad} ${c.w * s + pad * 2} ${c.h * s + pad * 2}`}
+      fill="none"
+      aria-hidden
+      className={cn("pointer-events-none block h-auto", className)}
+    >
+      <Cloud {...cloud} x={0} y={0} />
+    </svg>
+  );
+}

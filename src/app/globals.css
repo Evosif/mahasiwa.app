@@ -467,40 +467,9 @@ body {
   opacity: 0;
 }
 
-/* Header landing & Pusat Bantuan (LandingNav), meniru pelajarin.ai: di paling atas bilah transparan selebar layar; setelah digulir
-   isinya menyusut mulus (0,35 dtk) ke tengah dan muncul kapsul KACA (putih tembus + blur, seperti pelajarin.ai).
-   Kaca sengaja elemen terpisah berukuran TETAP (`.landing-glass`) yang hanya memudar + sedikit mengecil: blur pada
-   elemen yang ukurannya ditransisikan meninggalkan bekas garis bentuk lama di Chrome. */
-.landing-nav {
-  border: 1px solid transparent;
-  transition:
-    max-width 0.35s var(--ease-soft),
-    height 0.35s var(--ease-soft),
-    margin 0.35s var(--ease-soft),
-    padding 0.35s var(--ease-soft);
-}
-.landing-glass {
-  border: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
-  border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--card) 70%, transparent);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-  box-shadow: 0 8px 30px -6px rgb(15 23 42 / 0.12);
-  opacity: 0;
-  transform: scale(1.04);
-  transition:
-    opacity 0.35s var(--ease-soft),
-    transform 0.35s var(--ease-soft);
-}
-.landing-glass.is-floating {
-  opacity: 1;
-  transform: none;
-}
-/* Landing selalu terang; aturan gelap ini untuk Pusat Bantuan, yang memakai header yang sama */
-[data-theme="dark"] .landing-glass {
-  background-color: color-mix(in oklab, var(--raised) 72%, transparent);
-  border-color: rgb(255 255 255 / 0.07);
-  box-shadow: 0 10px 32px -8px rgb(0 0 0 / 0.55);
+/* Header landing & Pusat Bantuan (LandingNav): bilah berlatar kartu yang hanya memendek saat halaman digulir */
+.landing-bar {
+  transition: height 0.35s var(--ease-soft);
 }
 
 /* Pratinjau aplikasi naik agak jauh saat halaman dibuka */
@@ -682,6 +651,34 @@ body {
   font-weight: 800;
   letter-spacing: -0.012em;
 }
+/* Hero landing (HeroGrow): saat dibuka panel hampir selebar layar (tepi --m0), menyusut ke panel biasa (tepi --m1,
+   lebar maks. 1320px, sudut --r1) seiring --hero-p 0 → 1 selama 260px pertama digulir */
+.hero-grow {
+  --hero-p: 0;
+  --m0: 6px;
+  --m1: 12px;
+  --r0: 24px;
+  --r1: 32px;
+  padding-inline: calc(var(--m0) + (var(--m1) - var(--m0)) * var(--hero-p));
+}
+@media (min-width: 640px) {
+  .hero-grow {
+    --m0: 8px;
+    --m1: 20px;
+    --r0: 28px;
+    --r1: 44px;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-grow {
+    --m1: 32px;
+  }
+}
+.hero-grow > .hero-panel {
+  max-width: calc(1320px + (100vw - 1320px) * (1 - var(--hero-p)));
+  border-radius: calc(var(--r0) + (var(--r1) - var(--r0)) * var(--hero-p));
+}
+
 /* Judul poster landing v9 (moodboard: tulisan kapital super tebal di panel warna solid) */
 .poster-title {
   text-transform: uppercase;

@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect } from "react";
+
+/**
+ * "Panggung pegas" landing varian 2: kartu & awan di dalam `ref` yang bertanda `data-depth` digerakkan pegas teredam
+ * (fisika yang sama dengan rig Maha, src/lib/maha-rig.ts), bukan keyframe CSS yang kaku.
+ * - Masuk: saat panggung pertama kali terlihat, tiap benda naik dari bawah (`data-from-y`, bawaan 44) sambil sedikit
+ *   berputar (`data-spin`, derajat) lalu memantul kecil dan diam, bergantian menurut `data-order`.
+ *   `data-enter="none"` = tidak ikut masuk (mis. grup Maha, yang punya adegannya sendiri).
+ * - Paralaks: di perangkat bermouse, tiap lapisan bergeser berlawanan arah kursor sebanyak `data-depth` (0…1).
+ * - SVG: transform ditulis ke atribut grup (`data-c` = titik putar "x y" dalam koordinat adegan); HTML: style.
+ * - HP (< 640px) & "Kurangi animasi": langsung posisi akhir (`data-stage="still"`). Sebelum skrip jalan, benda yang
+ *   akan masuk disembunyikan lewat CSS (`.spring-stage:not([data-stage])`), jadi tidak berkedip.
+ */
+type Spring = { x: number; v: number; to: number };
+const ENTER = { k: 150, z: 0.56 };
+const DRIFT = { k: 60, z: 0.92 };
+
+function step(s: Spring, k: number, z: number, dt: number) {
+  const a = k * (s.to - s.x) - 2 * Math.sqrt(k) * z * s.v;
+  s.v += a * dt;
+  s.x += s.v * dt;
+}
+const settled = (s: Spring) => Math.abs(s.to - s.x) < 0.01 && Math.abs(s.v) < 0.01;
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+
+export function useSpringStage(ref: React.RefObject<Element | null>, { delay = 0.15, gap = 0.08 }: { delay?: number; gap?: number } = {}) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const still = document.documentElement.dataset.motion === "reduce" || window.innerWidth < 640;
+    root.setAttribute("data-stage", still ? "still" : "on");
+    if (still) return;
+    const svg = root instanceof SVGElement;
+    const items = Array.from(root.querySelectorAll<HTMLElement | SVGElement>("[data-depth]")).map((el, i) => {
+      const d = el.dataset;
+      const enter = d.enter !== "none";
+      const fromY = enter ? Number(d.fromY ?? 44) : 0;
+      const spin = enter ? Number(d.spin ?? 0) : 0;
+      const [cx, cy] = (d.c ?? "0 0").split(" ").map(Number);
+      return {
+        el,
+        enter,
+        depth: Number(d.depth ?? 0),
+        order: Number(d.order ?? i),
+        cx,
+        cy,
+        y: { x: fromY, v: 0, to: fromY },
+        r: { x: spin, v: 0, to: spin },
+        px: { x: 0, v: 0, to: 0 },
+        py: { x: 0, v: 0, to: 0 },
+        begin: Infinity,
+        op: enter ? 0 : 1,
+      };
+    });
+    const write = (it: (typeof items)[number]) => {
+      const tx = it.px.x;
+      const ty = it.py.x + it.y.x;
+      const r = it.r.x;
+      if (svg) it.el.setAttribute("transform", `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${r.toFixed(2)} ${it.cx} ${it.cy})`);
+      else it.el.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) rotate(${r.toFixed(2)}deg)`;
+      if (it.enter) it.el.style.opacity = it.op.toFixed(3);
+    };
+    items.forEach(write);
+
+    let t = 0;
+    let last = 0;
+    let raf = 0;
+    let started = false;
+    let onScreen = false;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+      last = now;
+      t += dt;
+      let busy = false;
+      for (const it of items) {
+        if (t >= it.begin) {
+          it.y.to = 0;
+          it.r.to = 0;
+          it.op = Math.min(1, (t - it.begin) / 0.22);
+        } else if (it.enter) busy = true;
+        for (let n = 0, h = dt / 4; n < 4; n++) {
+          step(it.y, ENTER.k, ENTER.z, h);
+          step(it.r, ENTER.k, ENTER.z, h);
+          step(it.px, DRIFT.k, DRIFT.z, h);
+          step(it.py, DRIFT.k, DRIFT.z, h);
+        }
+        write(it);
+        if (!(settled(it.y) && settled(it.r) && settled(it.px) && settled(it.py) && it.op >= 1)) busy = true;
+      }
+      if (busy) raf = requestAnimationFrame(frame);
+      else {
+        raf = 0;
+        last = 0;
+      }
+    };
+    const kick = () => {
+      if (!raf && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+    };
+    const pause = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = 0;
+    };
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        onScreen = e.isIntersecting;
+        if (onScreen && !started) {
+          started = true;
+          for (const it of items) if (it.enter) it.begin = t + delay + it.order * gap;
+        }
+        if (onScreen) kick();
+        else pause();
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(root);
+    const onVisibility = () => (document.hidden ? pause() : kick());
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const fine = window.matchMedia("(pointer: fine)").matches;
+    const onMove = (e: PointerEvent) => {
+      if (!onScreen) return;
+      const b = root.getBoundingClientRect();
+      const nx = clamp((e.clientX - (b.left + b.width / 2)) / (b.width / 2 + 240));
+      const ny = clamp((e.clientY - (b.top + b.height / 2)) / (b.height / 2 + 240));
+      for (const it of items) {
+        it.px.to = -nx * it.depth * 14;
+        it.py.to = -ny * it.depth * 9;
+      }
+      kick();
+    };
+    const onLeave = () => {
+      for (const it of items) it.px.to = it.py.to = 0;
+      kick();
+    };
+    if (fine) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    }
+    return () => {
+      pause();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (fine) {
+        window.removeEventListener("pointermove", onMove);
+        document.documentElement.removeEventListener("pointerleave", onLeave);
+      }
+    };
+  }, [ref, delay, gap]);
+}

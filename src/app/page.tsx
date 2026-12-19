@@ -8,10 +8,12 @@ import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_E
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { ClosingScene, FormatBadge, type FormatKind } from "@/components/landing/Art";
+import { FormatBadge, type FormatKind } from "@/components/landing/Art";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { LightOnly } from "@/components/landing/LightOnly";
+import { HeroGrow } from "@/components/landing/HeroGrow";
 import { ExamMaha, HeadMaha, HeroMaha } from "@/components/landing/PosterMaha";
+import { ShelfScene, ValleyWall } from "@/components/landing/ShelfScene";
 import { ExamCards, PracticeArt, UnderstandArt, UploadArt } from "@/components/landing/TileArt";
 
 // Judul landing memakai font tebal ala Duolingo (pemilik: "duolingo punya font khusus buat headernya, tidak pake font
@@ -35,40 +37,40 @@ export const metadata: Metadata = {
  */
 
 // Pil format materi di hero (seperti pil pilihan di aplikasi mood); menggantikan pita bergaris ala Duolingo.
-const FORMATS: { kind: FormatKind; label: string }[] = [
+const FORMATS: { kind: FormatKind; label: string; short?: string }[] = [
   { kind: "pdf", label: "PDF" },
   { kind: "word", label: "Word" },
   { kind: "ppt", label: "PowerPoint" },
-  { kind: "foto", label: "Foto catatan" },
+  // HP: "Foto" saja supaya enam pil muat dua baris (dulu "Teks" turun sendirian ke baris ketiga)
+  { kind: "foto", label: "Foto catatan", short: "Foto" },
   { kind: "youtube", label: "YouTube" },
   { kind: "teks", label: "Teks" },
 ];
 
-// Ubin "Cara kerjanya" (bento pastel ala halaman recap): tiap ubin satu hal yang memang ada di aplikasi.
-const STEPS: { n: string; title: string; desc: string; art: React.ReactNode; tone: string; num: string }[] = [
+// "Cara kerjanya": ilustrasi langsung di latar halaman, tanpa kotak atau latar (pemilik 2026-12-19: ubin pastel bergaris
+// tegas, ubin putih bertepi warna, dan gumpalan warna di belakang ilustrasi kurang disukai). Warna nomor beragam seperti
+// ubin "Jenis ujian". Tiap langkah satu hal yang memang ada di aplikasi.
+const STEPS: { n: string; title: string; desc: string; art: React.ReactNode; deep: string }[] = [
   {
-    n: "01",
+    n: "1",
     title: "Upload materi",
     desc: "PDF, Word, PowerPoint, foto catatan, teks, atau tautan YouTube.",
     art: <UploadArt />,
-    tone: "border-[var(--flat-amber)] bg-[var(--sun-soft)]",
-    num: "text-[var(--flat-amber-deep)]",
+    deep: "var(--flat-blue-deep)",
   },
   {
-    n: "02",
+    n: "2",
     title: "Pahami per bab",
     desc: "Tiap bab menjelaskan istilahnya dulu, lalu contohnya. Lihat gambaran besar di mind map atau tanya AI.",
     art: <UnderstandArt />,
-    tone: "border-[var(--flat-blue)] bg-[var(--info-soft)]",
-    num: "text-[var(--flat-blue-deep)]",
+    deep: "var(--flat-amber-deep)",
   },
   {
-    n: "03",
+    n: "3",
     title: "Latihan & ulangi",
     desc: "Kuis, flashcard, dan ringkasan kilat dari materi yang sama.",
     art: <PracticeArt />,
-    tone: "border-[var(--flat-green)] bg-[var(--success-soft)]",
-    num: "text-[var(--flat-green-deep)]",
+    deep: "var(--flat-green-deep)",
   },
 ];
 
@@ -176,19 +178,17 @@ export default async function Home() {
 
       <LandingNav signedIn={!!session} />
 
-      {/* Hero = panel jingga besar: judul kapital tebal, dua tombol bertumpuk (JANGAN dijadikan satu: pemilik marah saat
+      {/* Hero = panel jingga besar (hampir selebar layar saat dibuka, menyusut saat digulir: HeroGrow): judul kapital tebal
+          tanpa paragraf sub-judul, dua tombol bertumpuk (JANGAN dijadikan satu: pemilik marah saat
           "Saya sudah punya akun" dibuang), pil format materi, dan Maha raksasa menyapa dari pojok kanan bawah (adegan
           `hello`, mata mengikuti kursor). */}
-      <section className={panelWrap}>
-        <div className={cn(panel, "bg-[var(--primary-solid)] text-white lg:min-h-[min(calc(100dvh_-_110px),640px)]")}>
-          <div className="relative z-10 max-w-[40rem] px-6 pb-[230px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:max-w-[38rem] lg:pb-14 lg:pl-16 lg:pt-16 xl:max-w-[42rem]">
+      <HeroGrow className="hero-grow">
+        <div className="hero-panel relative mx-auto overflow-hidden bg-[var(--primary-solid)] text-white lg:min-h-[min(calc(100dvh_-_110px),640px)]">
+          <div className="relative z-10 max-w-[40rem] px-6 pb-[250px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:max-w-[38rem] lg:pb-14 lg:pl-16 lg:pt-16 xl:max-w-[42rem]">
             <h1 className="poster-title fade-up text-balance text-[30px] sm:text-[42px] lg:text-[46px]">
               <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
             </h1>
-            <p className="fade-up mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed sm:text-[17px]" style={{ animationDelay: "70ms" }}>
-              Upload slide, PDF, atau foto catatan. AI menyusunnya jadi catatan per bab, lalu kamu berlatih lewat kuis dan flashcard untuk UTS dan UAS.
-            </p>
-            <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "160ms" }}>
+            <div className="pop-in mt-8 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "160ms" }}>
               {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
               <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-6 py-3 text-base font-bold text-primary-ink">
                 {ctaLabel}
@@ -206,30 +206,49 @@ export default async function Home() {
                   <span className="grid size-7 place-items-center rounded-full bg-white">
                     <FormatBadge kind={f.kind} className="h-[20px] w-[19px]" />
                   </span>
-                  {f.label}
+                  {f.short ? (
+                    <>
+                      <span className="sm:hidden">{f.short}</span>
+                      <span className="max-sm:hidden">{f.label}</span>
+                    </>
+                  ) : (
+                    f.label
+                  )}
                 </li>
               ))}
             </ul>
           </div>
-          <HeroMaha className="-bottom-3 -right-5 w-[240px] sm:w-[330px] lg:-right-2 lg:w-[460px] xl:w-[520px]" />
+          <HeroMaha className="-bottom-3 -right-6 w-[290px] sm:-right-5 sm:w-[330px] lg:-right-2 lg:w-[460px] xl:w-[520px]" />
         </div>
-      </section>
+      </HeroGrow>
 
-      {/* Cara kerjanya: tiga ubin bento pastel bernomor besar (ala kartu warna-warni halaman recap) */}
-      <section id="cara-kerja" className={cn(panelWrap, "scroll-mt-24 pb-4 pt-16 sm:pt-20")}>
+      {/* Cara kerjanya: tiga langkah (ilustrasi + nomor & judul + satu baris). Desktop berjajar; HP & tablet kecil satu baris
+          per langkah dengan ilustrasi kecil di kiri, supaya tidak memakan beberapa layar */}
+      <section id="cara-kerja" className={cn(panelWrap, "scroll-mt-24 pb-6 pt-16 sm:pt-20")}>
         <h2 data-reveal className="poster-title text-center text-[28px] text-primary sm:text-[38px] lg:text-[44px]">
-          Cara kerjanya
+          Ubah Materi Jadi Nilai A+
         </h2>
-        <div data-reveal="stagger" className="mx-auto mt-8 grid max-w-[1320px] gap-4 sm:mt-10 md:grid-cols-3">
+        <ol data-reveal="stagger" className="mx-auto mt-8 grid max-w-[1180px] gap-7 px-2 sm:mt-12 sm:gap-8 md:grid-cols-3 md:gap-8 lg:gap-14">
           {STEPS.map((s) => (
-            <div key={s.n} className={cn("flex flex-col rounded-[32px] border-2 p-6 sm:p-7", s.tone)}>
-              {s.art}
-              <p className={cn("font-landing mt-6 text-[44px] font-extrabold leading-none tabular-nums", s.num)}>{s.n}</p>
-              <h3 className="poster-title mt-2 text-[24px] text-ink">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">{s.desc}</p>
-            </div>
+            <li key={s.n} className="flex items-center gap-5 sm:gap-7 md:flex-col md:items-stretch md:gap-0 md:text-center">
+              <div className="w-[132px] shrink-0 sm:w-[190px] md:mx-auto md:w-full md:max-w-[300px]">{s.art}</div>
+              <div className="min-w-0 md:mt-6">
+                <h3 className="poster-title flex items-center gap-2.5 text-[19px] text-ink sm:text-[22px] md:justify-center md:text-[24px]">
+                  <span
+                    aria-hidden
+                    className="font-landing grid size-8 shrink-0 place-items-center rounded-full border-[3px] bg-card text-[15px] font-extrabold sm:size-9 sm:text-[17px]"
+                    style={{ color: s.deep, borderColor: s.deep, boxShadow: `0 3px 0 ${s.deep}` }}
+                  >
+                    {s.n}
+                  </span>
+                  <span className="sr-only">Langkah {s.n}: </span>
+                  {s.title}
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted sm:text-[15px] md:mx-auto md:max-w-[19rem]">{s.desc}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       {/* Poster Ujian: panel navy (warna topi Maha), Maha raksasa mengangkat lembar ujian naik dari tepi bawah panel */}
@@ -244,8 +263,8 @@ export default async function Home() {
             </p>
             <p className="mt-3 max-w-[32rem] text-[13.5px] leading-relaxed text-white/75">Prediksi dibuat dari pola soal dan materimu, bukan bocoran soal.</p>
           </div>
-          <ExamCards className="pointer-events-none absolute right-[400px] top-12 hidden w-[230px] xl:block" />
-          <ExamMaha className="-bottom-10 right-2 w-[250px] sm:w-[330px] lg:right-12 lg:w-[400px]" />
+          <ExamCards className="pointer-events-none absolute bottom-5 left-1 w-[150px] sm:bottom-8 sm:left-8 sm:w-[220px] lg:hidden xl:bottom-auto xl:left-auto xl:right-[400px] xl:top-12 xl:block xl:w-[230px]" />
+          <ExamMaha className="-bottom-10 -right-4 w-[240px] sm:right-2 sm:w-[330px] lg:right-12 lg:w-[400px]" />
         </div>
       </section>
 
@@ -269,7 +288,7 @@ export default async function Home() {
               ))}
             </ul>
           </div>
-          <HeadMaha className="-bottom-16 -left-4 w-[250px] sm:w-[330px] lg:bottom-[-90px] lg:left-6 lg:w-[360px] xl:left-12 xl:w-[440px]" />
+          <HeadMaha className="-bottom-16 left-1/2 w-[250px] -translate-x-1/2 sm:w-[330px] lg:bottom-[-90px] lg:left-6 lg:w-[360px] lg:translate-x-0 xl:left-12 xl:w-[440px]" />
         </div>
       </section>
 
@@ -306,7 +325,8 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Ajakan terakhir di atas latar halaman, lalu cekungan jingga (ClosingScene, Maha v7) dan kaki halaman jingga */}
+      {/* Ajakan terakhir di atas latar halaman, lalu kaki halaman = panel jingga membulat (seperti panel poster) dengan
+          Maha mengintip dari tepi atasnya dan benda belajar berdiri di tepi (ShelfScene). Pengganti cekungan ala Duolingo. */}
       <section className="px-5 text-center">
         <div data-reveal className="mx-auto max-w-2xl">
           <h2 className="poster-title text-balance text-[28px] text-primary sm:text-[36px] xl:text-[42px]">Mulai dari satu materi hari ini.</h2>
@@ -318,13 +338,18 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-      <ClosingScene />
-      <div className="relative -mt-0.5 bg-primary text-on-primary [&_:focus-visible]:outline-on-primary">
-      {/* Selebar bilah nav paling atas (max-w-[110rem], lg:px-16) supaya logo footer sejajar logo nav; 4 kolom sama lebar.
-          HP: Produk & Legal berdampingan */}
+      {/* --s = skala adegan rak per lebar layar. Panel selebar bilah nav dikurangi tepi halaman (110rem − 2 × 2rem) dan
+          padding dalam lg:px-8, jadi logo footer tetap sejajar logo nav (lg:px-16). */}
+      <div className="overflow-x-clip px-3 pb-3 pt-[calc(230px*var(--s))] [--s:0.55] [--vs:0.8] sm:px-5 sm:pb-5 sm:[--s:0.75] lg:px-8 lg:pb-8 lg:[--s:0.9] xl:[--s:1] xl:[--vs:1]">
+      <div className="relative mx-auto max-w-[calc(110rem-4rem)] rounded-[32px] bg-primary text-on-primary sm:rounded-[44px] lg:rounded-t-none [&_:focus-visible]:outline-on-primary">
+      {/* Dinding lembah (laptop ke atas; HP & tablet tidak cukup ruang): menempel 3px ke panel supaya tanpa garis sambungan */}
+      <ValleyWall side="left" className="pointer-events-none absolute bottom-[calc(100%-3px)] left-0 hidden h-[calc(520px*var(--vs))] w-auto lg:block" />
+      <ValleyWall side="right" className="pointer-events-none absolute bottom-[calc(100%-3px)] right-0 hidden h-[calc(520px*var(--vs))] w-auto lg:block" />
+      <ShelfScene className="pointer-events-none absolute bottom-[calc(100%-30px*var(--s))] left-1/2 block h-auto w-[calc(960px*var(--s))] max-w-none -translate-x-1/2 select-none" />
+      {/* 4 kolom sama lebar. HP: Produk & Legal berdampingan */}
       <footer>
-        <div className="mx-auto max-w-[110rem] px-5 pb-8 lg:px-16">
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 pt-6 sm:pt-8 lg:grid-cols-4">
+        <div className="px-5 pb-8 sm:px-7 lg:px-8">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 pt-14 sm:pt-16 lg:grid-cols-4">
             <div className="col-span-2 lg:col-span-1">
               <Logo inverse />
               <p className="mt-3 max-w-xs text-[14px] leading-relaxed">Teman belajar AI untuk mahasiswa Indonesia.</p>
@@ -383,6 +408,7 @@ export default async function Home() {
           </p>
         </div>
       </footer>
+      </div>
       </div>
     </div>
   );

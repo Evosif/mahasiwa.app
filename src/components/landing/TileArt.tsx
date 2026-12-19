@@ -1,24 +1,35 @@
-import { MahaFlat } from "@/components/MahaFlat";
+import { FlatIcon } from "@/components/FlatIcon";
 import { cn } from "@/lib/utils";
 import { FormatBadge } from "./Art";
 import { Card, ChapterCard, FlashPair, Line, MindMapCard, PdfSheet, QuizCard } from "./SceneParts";
 
 /**
- * Ilustrasi ubin "Cara kerjanya" & kartu poster Ujian di landing page v9 (flat, warna token, alas 3D tipis).
+ * Ilustrasi langkah "Cara kerjanya" & kartu poster Ujian di landing page v9 (flat, warna token, alas 3D tipis).
  * Tiap ubin satu hal yang memang ada di aplikasi: unggah materi, pahami per bab (catatan + mind map), latihan
  * (flashcard + kuis). Diam; muncul lewat `data-reveal`.
  */
 
-/** Ubin 01: Maha memeluk map, lencana format materi melayang di sekitarnya (bagian dari "lembar karakter" Maha). */
+/**
+ * Langkah 1: kotak unggah putih bertepi putus-putus (seperti kotak unggah di popup Materi Baru) dan lencana format
+ * materi yang meluncur masuk dari atas; satu sudah setengah masuk. Tanpa Maha (versi Maha memeluk map dinilai pemilik
+ * "Mahanya terasa aneh": kecil, melayang, badan tertutup map).
+ */
 export function UploadArt({ className }: { className?: string }) {
-  const badge = "absolute h-[46px] w-[44px] drop-shadow-none";
+  // lencana selebar 15% gambar (bukan px tetap) supaya tetap seimbang saat gambar mengecil di HP
+  const badge = "absolute h-auto w-[15%]";
   return (
     <div aria-hidden className={cn("relative mx-auto aspect-[4/3] w-full max-w-[250px] sm:max-w-[300px]", className)}>
-      <MahaFlat pose="folder" className="absolute bottom-0 left-1/2 w-[62%] -translate-x-1/2" />
-      <FormatBadge kind="pdf" className={cn(badge, "left-[4%] top-[18%] -rotate-12")} />
-      <FormatBadge kind="word" className={cn(badge, "left-[13%] top-[56%] rotate-6")} />
-      <FormatBadge kind="ppt" className={cn(badge, "right-[6%] top-[14%] rotate-12")} />
-      <FormatBadge kind="youtube" className={cn(badge, "right-[12%] top-[54%] -rotate-6")} />
+      <div className="absolute inset-x-[17%] bottom-[7%] top-[40%] rounded-2xl border-2 border-[var(--maha-paper-line)] bg-white shadow-[0_5px_0_var(--maha-paper-line)]">
+        <div className="absolute inset-[8%] flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--maha-paper-line)]">
+          <FlatIcon name="upload" className="h-auto w-[26%]" />
+          <span className="mt-[7%] block h-[7%] w-[44%] rounded-full bg-[var(--maha-paper-line)]" />
+        </div>
+      </div>
+      <FormatBadge kind="pdf" className={cn(badge, "left-[7%] top-[17%] -rotate-[14deg]")} />
+      <FormatBadge kind="word" className={cn(badge, "left-[27%] top-[2%] rotate-[8deg]")} />
+      <FormatBadge kind="ppt" className={cn(badge, "right-[27%] top-[4%] -rotate-[6deg]")} />
+      <FormatBadge kind="youtube" className={cn(badge, "right-[7%] top-[19%] rotate-[12deg]")} />
+      <FormatBadge kind="foto" className={cn(badge, "left-[42.5%] top-[27%] -rotate-[4deg]")} />
     </div>
   );
 }

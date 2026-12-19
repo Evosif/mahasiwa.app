@@ -1,0 +1,212 @@
+"use client";
+
+import { useRef } from "react";
+import { BOOK_SETUP, rigStartPose } from "@/lib/maha-rig";
+import { cn } from "@/lib/utils";
+import { FlatGlyph } from "@/components/FlatIcon";
+import { MahaFigure } from "@/components/MahaFlat";
+import { rigSetup, useMahaRig } from "@/components/MahaRig";
+import { Line } from "./SceneParts";
+import { Cloud } from "./SoftCloud";
+import { MindGlyph, MiniCard } from "./TradingCard";
+import { useSpringStage } from "./useSpringStage";
+
+/**
+ * Adegan landing varian 2 ("kartu & awan"). Satu SVG per adegan: Maha di-rig (`useMahaRig`, mata mengikuti kursor)
+ * dan kartu/awan di grup `data-depth` digerakkan panggung pegas (`useSpringStage`). Maha muncul dari BALIK awan:
+ * badannya dipotong (`clipPath`) sedikit di bawah puncak awan depan yang digambar sesudahnya, jadi tepi potongannya
+ * tertutup awan. HP: semuanya diam di pose akhir.
+ */
+
+const glyph = (name: Parameters<typeof FlatGlyph>[0]["name"], s = 1.7) => (
+  <g transform={`translate(${-16 * s} ${-16 * s}) scale(${s})`}>
+    <FlatGlyph name={name} />
+  </g>
+);
+
+/** Satu lapisan panggung: grup luar milik pegas (masuk & paralaks), isi diposisikan sendiri di dalamnya. */
+function Layer({ depth, order, spin, c, enter = true, children }: { depth: number; order?: number; spin?: number; c?: string; enter?: boolean; children: React.ReactNode }) {
+  return (
+    <g data-depth={depth} data-order={order} data-spin={spin} data-c={c} data-enter={enter ? undefined : "none"}>
+      {children}
+    </g>
+  );
+}
+
+// Hero: adegan 640 × 590. Maha (koordinat 200 × 220) diskalakan K, garis munculnya di CLIP_Y (tertutup awan depan).
+const K = 1.62;
+const MAHA_X = 320;
+const MAHA_T = `translate(${MAHA_X - 102 * K} ${452 - 170 * K}) scale(${K})`;
+const CLIP_Y = 484;
+
+export function SkyHero({ className }: { className?: string }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  // wajah Maha (102, 105) → (320, ±348) di adegan 640 × 590
+  useMahaRig(svgRef, BOOK_SETUP, { stillOnPhone: true, startScale: 1, follow: { x: 0.5, y: 0.59 } });
+  useSpringStage(svgRef);
+  return (
+    <svg ref={svgRef} viewBox="0 0 640 590" fill="none" aria-hidden className={cn("spring-stage block h-auto w-full", className)}>
+      <defs>
+        <clipPath id="sky-hero-clip">
+          <rect x="-200" y="-200" width="1040" height={CLIP_Y + 200} />
+        </clipPath>
+      </defs>
+
+      {/* awan jauh di belakang Maha & gumpalan kecil */}
+      <Layer depth={0.12} order={0} c="320 270">
+        <Cloud shape="puff" x={96} y={150} s={2.05} skew={-8} rot={-2} lip={0} />
+      </Layer>
+      <Layer depth={0.22} order={1} c="210 75">
+        <Cloud shape="wisp" x={150} y={40} s={0.95} skew={9} flip lip={5} />
+      </Layer>
+      <Layer depth={0.25} order={2} c="40 290">
+        <Cloud shape="puff" x={-8} y={252} s={0.5} skew={7} rot={3} lip={4} />
+      </Layer>
+
+      {/* dua kartu yang terselip di balik awan depan */}
+      <Layer depth={0.5} order={5} spin={-9} c="104 393">
+        <MiniCard x={44} y={318} rot={-7} tone="green" label="Flashcard">
+          {glyph("cards")}
+        </MiniCard>
+      </Layer>
+      <Layer depth={0.55} order={6} spin={9} c="534 405">
+        <MiniCard x={474} y={330} rot={8} tone="amber" label="Mind map">
+          <g transform="scale(1.18)">
+            <MindGlyph />
+          </g>
+        </MiniCard>
+      </Layer>
+
+      {/* Maha naik dari balik awan lalu melambai (rig adegan `book`) */}
+      <Layer depth={0.3} enter={false}>
+        <g clipPath="url(#sky-hero-clip)">
+          <g transform={MAHA_T}>
+            <MahaFigure pose="wave" start={rigStartPose(1, BOOK_SETUP)} />
+          </g>
+        </g>
+      </Layer>
+
+      {/* awan depan (tempat Maha muncul) */}
+      <Layer depth={0.38} enter={false}>
+        <Cloud shape="bank" x={30} y={412} s={1.16} skew={-5} rot={-1} />
+      </Layer>
+
+      {/* dua kartu di depan, di atas */}
+      <Layer depth={0.62} order={3} spin={-10} c="96 171">
+        <MiniCard x={36} y={96} rot={-11} tone="orange" label="Catatan">
+          {glyph("book")}
+        </MiniCard>
+      </Layer>
+      <Layer depth={0.72} order={4} spin={10} c="546 139">
+        <MiniCard x={486} y={64} rot={10} tone="blue" label="Kuis">
+          {glyph("kuis")}
+        </MiniCard>
+      </Layer>
+      <Layer depth={0.85} order={7} c="575 245">
+        <Cloud shape="wisp" x={516} y={216} s={0.8} skew={-10} rot={-3} lip={5} />
+      </Layer>
+    </svg>
+  );
+}
+
+/* ---------- Siap UTS & UAS: tumpukan kartu soal yang berserakan, Maha mengangkat lembar ujian dari balik awan ---------- */
+
+/** Kartu soal mendatar 150 × 100 (alas 3D), isi berbeda tiap kartu. */
+function QCard({ x, y, rot, fill, deep, children }: { x: number; y: number; rot: number; fill: string; deep: string; children: React.ReactNode }) {
+  const white = fill === "#fff";
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot} 75 50)`}>
+      <rect y="6" width="150" height="100" rx="18" fill={deep} />
+      <rect width="150" height="100" rx="18" fill={fill} stroke={white ? "var(--maha-paper-line)" : undefined} strokeWidth="2.5" />
+      {children}
+    </g>
+  );
+}
+
+const tag = (label: string, fill: string, w = 44) => (
+  <>
+    <rect x="14" y="14" width={w} height="20" rx="10" fill={fill} />
+    <text x={14 + w / 2} y="28.5" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="800" className="font-landing">
+      {label}
+    </text>
+  </>
+);
+
+const PILE_K = 1.36;
+const PILE_Y = 372; // garis muncul Maha (perut bawah) di adegan 600 × 500
+const PILE_T = `translate(${404 - 102 * PILE_K} ${PILE_Y - 170 * PILE_K}) scale(${PILE_K})`;
+const EXAM_SETUP = rigSetup("exam");
+
+export function ExamPile({ className }: { className?: string }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  // wajah (102, 105) → (404, ±283) di adegan 600 × 500
+  useMahaRig(svgRef, EXAM_SETUP, { stillOnPhone: true, follow: { x: 0.67, y: 0.57 } });
+  useSpringStage(svgRef, { delay: 0.25, gap: 0.09 });
+  return (
+    <svg ref={svgRef} viewBox="0 0 600 500" fill="none" aria-hidden className={cn("spring-stage block h-auto w-full", className)}>
+      <defs>
+        <clipPath id="exam-pile-clip">
+          <rect x="-200" y="-200" width="1000" height={PILE_Y + 34 + 200} />
+        </clipPath>
+      </defs>
+      <Layer depth={0.12} order={0} c="410 190">
+        <Cloud shape="puff" x={236} y={84} s={1.62} skew={7} rot={2} flip lip={0} />
+      </Layer>
+      <Layer depth={0.22} order={1} c="90 70">
+        <Cloud shape="wisp" x={26} y={40} s={1} skew={-9} rot={-2} lip={5} />
+      </Layer>
+
+      <Layer depth={0.3} enter={false}>
+        <g clipPath="url(#exam-pile-clip)">
+          <g transform={PILE_T}>
+            <MahaFigure pose="exam" start={rigStartPose(1, EXAM_SETUP)} />
+          </g>
+        </g>
+      </Layer>
+
+      <Layer depth={0.38} enter={false}>
+        <Cloud shape="bank" x={70} y={348} s={1.04} skew={6} rot={1} flip />
+      </Layer>
+
+      {/* tumpukan kartu soal (seperti surat-surat yang dilempar ke meja) */}
+      <Layer depth={0.5} order={2} spin={-12} c="105 300">
+        <QCard x={30} y={250} rot={-16} fill="#fff" deep="var(--maha-paper-line)">
+          {tag("UTS", "var(--flat-blue)")}
+          <Line x={14} y={48} w={112} />
+          <Line x={14} y={62} w={92} />
+          <Line x={14} y={76} w={64} />
+        </QCard>
+      </Layer>
+      <Layer depth={0.58} order={3} spin={10} c="205 250">
+        <QCard x={130} y={200} rot={9} fill="var(--flat-amber)" deep="var(--flat-amber-deep)">
+          <text x="44" y="74" textAnchor="middle" fill="#fff" fontSize="58" fontWeight="800" className="font-landing">
+            ?
+          </text>
+          <Line x={82} y={36} w={52} h={7} fill="#fff" opacity={0.85} />
+          <Line x={82} y={50} w={40} h={7} fill="#fff" opacity={0.85} />
+          <Line x={82} y={64} w={46} h={7} fill="#fff" opacity={0.85} />
+        </QCard>
+      </Layer>
+      <Layer depth={0.66} order={4} spin={-8} c="150 375">
+        <QCard x={75} y={325} rot={-5} fill="var(--flat-green)" deep="var(--flat-green-deep)">
+          {[0, 1, 2].map((i) => (
+            <g key={i}>
+              <circle cx="26" cy={26 + i * 24} r="8.5" fill="#fff" />
+              <path transform={`translate(26 ${26 + i * 24}) scale(0.78)`} d="M-5 0.5l3.4 3.4L5.5-4" fill="none" stroke="var(--flat-green-deep)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <Line x={42} y={22.5 + i * 24} w={i === 1 ? 62 : 84} h={7} fill="#fff" opacity={0.9} />
+            </g>
+          ))}
+        </QCard>
+      </Layer>
+      <Layer depth={0.74} order={5} spin={12} c="300 400">
+        <QCard x={225} y={350} rot={11} fill="#fff" deep="var(--maha-paper-line)">
+          {tag("UAS", "var(--flat-orange-deep)")}
+          <circle cx="24" cy="58" r="6" fill="var(--flat-blue)" />
+          <Line x={38} y={54.5} w={84} />
+          <circle cx="24" cy="80" r="6" fill="var(--maha-paper-line)" />
+          <Line x={38} y={76.5} w={62} />
+        </QCard>
+      </Layer>
+    </svg>
+  );
+}

@@ -8,10 +8,10 @@ const NAV = [
 ];
 
 /**
- * Kepala Pusat Bantuan = header landing page (LandingNav: bilah transparan di puncak, kapsul kaca saat digulir), hanya
- * tautannya kategori bantuan dan ada tombol tema. Sengaja satu komponen: header buatan sendiri yang lama "ngebug"
- * (margin kapsul bocor ke header sticky dan blur dipasang di elemen yang ukurannya ditransisikan).
+ * Kepala Pusat Bantuan = header landing page (LandingNav: bilah selebar layar yang menipis saat digulir ke bawah),
+ * hanya tautannya kategori bantuan, ada tombol tema, dan latarnya `bg-paper` seperti halaman bantuan. Sengaja satu
+ * komponen supaya keduanya selalu sama.
  */
 export function HelpHeader({ signedIn }: { signedIn: boolean }) {
-  return <LandingNav signedIn={signedIn} links={NAV} label="Kategori bantuan" home={signedIn ? "/dashboard" : "/"} theme />;
+  return <LandingNav signedIn={signedIn} links={NAV} label="Kategori bantuan" home={signedIn ? "/dashboard" : "/"} theme surface="bg-paper" />;
 }

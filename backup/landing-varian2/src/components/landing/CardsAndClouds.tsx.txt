@@ -1,0 +1,158 @@
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
+import { FORMATS, FormatBadge } from "./Art";
+import { HeadMaha } from "./PosterMaha";
+import { ExamPile, SkyHero } from "./SkyScene";
+import { SoftCloud } from "./SoftCloud";
+import { PracticeArt, UnderstandArt, UploadArt } from "./TileArt";
+import { TradingCard, type CardTone } from "./TradingCard";
+
+/*
+ * Landing varian 2 "kartu & awan" (2026-12-19, `/?varian=2`). Pemilik tentang v9: "bagus tapi berasa bukan seperti
+ * mahasiswa.app", "gak usah satu section full warna", "mainin card card seperti ini" (kartu penghargaan berwarna yang
+ * dimiringkan, ref Chzzk) "atau shape awan yang gak kaku dan robotik, dimainin transformnya". Jadi: latar putih seperti
+ * aplikasi, warna datang dari kartu & awan, bukan dari blok bagian. Kartu koleksi bermiring beda-beda, awan organik
+ * (SoftCloud), Maha muncul dari balik awan dan mengintip dari balik kartu. Isi & teks sama dengan v9 (tanpa janji).
+ */
+
+const STEPS: { n: string; title: string; desc: string; art: React.ReactNode; tone: CardTone; tilt: number }[] = [
+  { n: "1", title: "Upload materi", desc: "PDF, Word, PowerPoint, foto catatan, teks, atau tautan YouTube.", art: <UploadArt />, tone: "orange", tilt: -3 },
+  {
+    n: "2",
+    title: "Pahami per bab",
+    desc: "Tiap bab menjelaskan istilahnya dulu, lalu contohnya. Lihat gambaran besar di mind map atau tanya AI.",
+    art: <UnderstandArt />,
+    tone: "blue",
+    tilt: 2,
+  },
+  { n: "3", title: "Latihan & ulangi", desc: "Kuis, flashcard, dan ringkasan kilat dari materi yang sama.", art: <PracticeArt />, tone: "green", tilt: -2 },
+];
+
+// Contoh jawaban Kenalan (pilihan yang memang ada di onboarding) + apa yang AI lakukan dengannya (preferencesPrompt)
+const PREFS: { q: string; a: string; does: string; icon: FlatIconName }[] = [
+  { q: "Jurusan", a: "Teknik & IT", does: "Contoh dari bidangmu, kalau materinya pas.", icon: "cap" },
+  { q: "Cara menjelaskan", a: "Langkah demi langkah", does: "Proses diuraikan jadi langkah bernomor.", icon: "book" },
+  { q: "Gaya bahasa", a: "Santai kayak teman", does: "\u201COke, jadi gini lho\u2026\u201D", icon: "chat" },
+  { q: "Bentuk ujian", a: "Pilihan ganda", does: "Latihan membedakan konsep yang mirip.", icon: "kuis" },
+  { q: "Yang menghambat", a: "Cepat lupa setelah belajar", does: "Tiap bagian ditutup dengan intinya.", icon: "target" },
+  { q: "Waktu belajar", a: "20 menit / hari", does: "Panjang catatan menyesuaikan.", icon: "calendar" },
+];
+
+const h2 = "text-balance text-[28px] leading-[1.1] text-primary sm:text-[36px] lg:text-[42px]";
+
+export function CardsAndClouds({ cta, ctaLabel, signedIn }: { cta: string; ctaLabel: string; signedIn: boolean }) {
+  return (
+    <>
+      {/* Hero di latar putih: judul + dua tombol bertumpuk (JANGAN dijadikan satu) + pil format, Maha muncul dari balik
+          awan dikelilingi kartu fitur */}
+      <section className="overflow-x-clip px-5">
+        <div className="mx-auto grid max-w-6xl items-center gap-4 pb-6 pt-6 sm:pt-10 lg:min-h-[min(calc(100dvh_-_110px),660px)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-6 lg:pb-12 lg:pt-4">
+          <div className="relative z-10 text-center lg:text-left">
+            <h1 className="fade-up text-balance text-[32px] leading-[1.08] text-ink sm:text-[42px] lg:text-[46px]">
+              <span className="text-primary">Pahami</span> materi kuliahmu, bukan sekadar hafal.
+            </h1>
+            <p className="fade-up mx-auto mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed text-muted sm:text-[17px] lg:mx-0" style={{ animationDelay: "70ms" }}>
+              Upload slide, PDF, atau foto catatan. AI menyusunnya jadi catatan per bab, lalu kamu berlatih lewat kuis dan flashcard untuk UTS dan UAS.
+            </p>
+            <div className="pop-in mx-auto mt-7 flex w-full max-w-[330px] flex-col gap-3 lg:mx-0" style={{ animationDelay: "160ms" }}>
+              {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
+              <Link href={cta} className="btn-3d inline-flex items-center justify-center rounded-2xl bg-primary px-6 py-3 text-base font-semibold text-on-primary transition hover:brightness-105">
+                {ctaLabel}
+              </Link>
+              <Link
+                href={signedIn ? "/dashboard" : "/login"}
+                className="btn-3d-line inline-flex items-center justify-center rounded-2xl border-2 border-line bg-card px-5 py-3 text-base font-semibold transition-colors hover:border-primary/50"
+              >
+                Saya sudah punya akun
+              </Link>
+            </div>
+            <ul aria-label="Format materi yang didukung" className="mt-8 flex flex-wrap justify-center gap-2 lg:max-w-[30rem] lg:justify-start">
+              {FORMATS.map((f) => (
+                <li key={f.kind} className="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-card py-1 pl-1.5 pr-3 text-[13px] font-bold text-ink">
+                  <FormatBadge kind={f.kind} className="h-[22px] w-[21px]" />
+                  {f.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <SkyHero className="mx-auto max-w-[620px] lg:-mr-4" />
+        </div>
+      </section>
+
+      {/* Cara kerjanya: tiga kartu koleksi berwarna, miring beda-beda, nomor seperti medali di pojoknya */}
+      <section id="cara-kerja" className="scroll-mt-24 overflow-x-clip px-5 pb-12 pt-14 sm:pt-20">
+        <div className="relative mx-auto max-w-6xl">
+          <SoftCloud shape="puff" s={1} skew={8} rot={-3} flip className="absolute -left-16 top-24 hidden w-[260px] md:block" />
+          <SoftCloud shape="bank" s={0.7} skew={-7} rot={2} className="absolute -right-24 bottom-[-40px] hidden w-[420px] md:block" />
+          <h2 data-reveal className={cn(h2, "relative text-center")}>
+            Cara kerjanya
+          </h2>
+          <ol data-reveal="stagger" className="relative mt-12 grid gap-12 md:grid-cols-3 md:gap-6 lg:gap-10">
+            {STEPS.map((s, i) => (
+              <li key={s.n} className={cn("mx-auto w-full max-w-[360px]", i === 1 && "md:translate-y-8")}>
+                <TradingCard tone={s.tone} tilt={s.tilt}>
+                  <div className="relative px-3.5 pb-6 pt-3.5">
+                    <span
+                      aria-hidden
+                      className="font-landing absolute -left-5 -top-5 z-10 grid size-12 place-items-center rounded-full border-[3px] border-[var(--tc-deep)] bg-card text-[20px] font-extrabold text-ink shadow-[0_3px_0_var(--tc-deep)]"
+                    >
+                      {s.n}
+                    </span>
+                    <div className="rounded-[18px] bg-card px-3 py-4">{s.art}</div>
+                    <h3 className="mt-5 px-1.5 text-[22px] leading-tight text-ink">
+                      <span className="sr-only">Langkah {s.n}: </span>
+                      {s.title}
+                    </h3>
+                    <p className="mt-1.5 px-1.5 text-[15px] leading-relaxed text-ink">{s.desc}</p>
+                  </div>
+                </TradingCard>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Siap UTS & UAS: tumpukan kartu soal + Maha mengangkat lembar ujian dari balik awan */}
+      <section id="ujian" className="scroll-mt-24 overflow-x-clip px-5 py-14 sm:py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+          <div data-reveal className="text-center lg:order-last lg:text-left">
+            <h2 className={h2}>Siap UTS &amp; UAS</h2>
+            <p className="mx-auto mt-4 max-w-[32rem] text-pretty text-[16px] leading-relaxed text-muted sm:text-[17px] lg:mx-0">
+              Upload soal ujian tahun lalu. AI membaca polanya, lalu menyusun prediksi soal lengkap dengan kunci jawaban untuk kamu latih.
+            </p>
+            <p className="mx-auto mt-3 max-w-[32rem] text-[14px] leading-relaxed text-muted lg:mx-0">Prediksi dibuat dari pola soal dan materimu, bukan bocoran soal.</p>
+          </div>
+          <ExamPile className="mx-auto max-w-[560px]" />
+        </div>
+      </section>
+
+      {/* AI yang kenal cara belajarmu: kartu bento putih (seperti kartu aplikasi) dengan ikon yang menindih pojoknya,
+          Maha mengintip dari balik kartu pertama */}
+      <section id="fitur" className="scroll-mt-24 overflow-x-clip px-5 pb-8 pt-14 sm:pt-20">
+        <div className="relative mx-auto max-w-6xl">
+          <SoftCloud shape="puff" s={0.9} skew={-8} rot={2} className="absolute -right-14 top-4 hidden w-[240px] lg:block" />
+          <div data-reveal className="relative mx-auto max-w-2xl text-center">
+            <h2 className={h2}>AI yang kenal cara belajarmu</h2>
+            <p className="mx-auto mt-4 max-w-[34rem] text-pretty text-[16px] leading-relaxed text-muted sm:text-[17px]">
+              Jawab beberapa pertanyaan singkat saat mendaftar. Contoh, gaya penjelasan, dan bentuk soal lalu menyesuaikan jurusan dan caramu belajar.
+            </p>
+          </div>
+          <ul data-reveal="stagger" aria-label="Contoh jawaban saat mendaftar" className="relative mt-28 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+            {PREFS.map((p, i) => (
+              <li key={p.q} className="relative">
+                {i === 0 && <HeadMaha className="-top-[118px] left-[18%] w-[150px]" />}
+                <div className="relative h-full rounded-3xl border-2 border-line bg-card px-5 pb-5 pt-4 pr-14 shadow-[0_4px_0_var(--line)]">
+                  <FlatIcon name={p.icon} className={cn("absolute -right-3 -top-4 size-12", i % 2 ? "-rotate-[8deg]" : "rotate-[10deg]")} />
+                  <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-muted">{p.q}</p>
+                  <p className="font-landing mt-1.5 text-[19px] font-extrabold leading-snug text-ink">{p.a}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-muted">{p.does}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
+  );
+}

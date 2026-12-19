@@ -1,0 +1,254 @@
+import type { Metadata } from "next";
+import { Rubik } from "next/font/google";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { ChevronDown, Mail, MapPin } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_EMAIL, siteUrl } from "@/lib/site";
+import { cn } from "@/lib/utils";
+import { Logo } from "@/components/Logo";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { ClosingScene } from "@/components/landing/Art";
+import { CardsAndClouds } from "@/components/landing/CardsAndClouds";
+import { LandingNav } from "@/components/landing/LandingNav";
+import { LightOnly } from "@/components/landing/LightOnly";
+import { PosterSections } from "@/components/landing/PosterSections";
+
+// Judul landing memakai font tebal ala Duolingo (pemilik: "duolingo punya font khusus buat headernya, tidak pake font
+// rounded itu full"). Feather Bold milik Duolingo berbayar; padanan gratis terdekat = Rubik 800. Dimuat HANYA di landing.
+const landingFont = Rubik({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-landing-face" });
+
+export const metadata: Metadata = {
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
+  // Next selalu merender canonical root tanpa garis miring ("https://mahasiswa.app") apa pun nilainya;
+  // Google menganggapnya sama dengan "https://mahasiswa.app/", jadi biarkan relatif seperti halaman lain.
+  alternates: { canonical: "/" },
+};
+
+/*
+ * Landing: header, FAQ, ajakan penutup, cekungan jingga & footer sama untuk semua varian. Bagian tengah:
+ * - v9 "poster" (bawaan, `PosterSections.tsx`): panel warna solid, Maha raksasa, judul kapital.
+ * - varian 2 "kartu & awan" (`/?varian=2`, `CardsAndClouds.tsx`): latar putih seperti aplikasi, kartu koleksi
+ *   berwarna yang dimiringkan, awan organik, Maha muncul dari balik awan. Pemilik memilih setelah melihat keduanya.
+ */
+
+const FAQS: { q: string; a: string; link?: { href: string; label: string } }[] = [
+  {
+    q: `Apa itu ${SITE_NAME}?`,
+    a: `${SITE_NAME} adalah aplikasi belajar berbasis AI untuk mahasiswa semua jurusan. Kamu mengunggah materi kuliah, lalu AI menyusun catatan per bab, kuis, flashcard, dan prediksi soal ujian untuk persiapan UTS dan UAS.`,
+  },
+  { q: "Apakah gratis?", a: "Ya, kamu bisa mendaftar dan memakai semua fitur tanpa kartu kredit." },
+  {
+    q: "Format file apa saja yang didukung?",
+    a: "PDF, Word (DOCX), PowerPoint (PPTX), teks (TXT/MD), dan foto/scan (JPG, PNG) hingga 100 MB. Tulisan di foto dan PDF hasil scan juga bisa dibaca. Kamu juga bisa menempel tautan video YouTube yang punya subtitle.",
+  },
+  // Menggantikan "Apa bedanya dengan chatbot AI biasa?" (pemilik: "tidak relevan"). FAQ landing = mendorong pendaftaran:
+  // tiap jawaban menghilangkan keraguan, jangan memasang pertanyaan yang membuat ragu ("Apakah catatan AI selalu benar?" ditolak keras)
+  {
+    q: "Bagaimana cara mulainya?",
+    a: "Daftar gratis, lalu upload satu materi kuliahmu. AI menyusun catatan per bab, kuis, dan flashcard dari materi itu. Tidak perlu menginstal apa pun.",
+  },
+  { q: "Bisa dipakai di HP?", a: "Bisa. Tampilannya menyesuaikan HP, tablet, dan laptop, dan bisa ditambahkan ke layar utama seperti aplikasi." },
+  {
+    q: "Apakah data saya aman?",
+    a: "Materimu hanya bisa dilihat akunmu sendiri, kecuali kamu membagikannya lewat tautan. Isinya diproses penyedia AI hanya untuk membuat catatan & soalmu, tidak dijual, dan bisa kamu hapus kapan saja (termasuk hapus akun).",
+    link: { href: "/privasi", label: "Baca Kebijakan Privasi" },
+  },
+];
+
+function SectionHead({ title, desc, poster }: { title: string; desc?: string; poster: boolean }) {
+  return (
+    // HP & tablet: di tengah; desktop: rata kiri di kolomnya
+    <div data-reveal className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
+      <h2 className={cn(poster && "poster-title", "text-balance text-[28px] text-primary sm:text-[34px] lg:text-[38px]")}>{title}</h2>
+      {desc && <p className="mt-3 text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">{desc}</p>}
+    </div>
+  );
+}
+
+// Kaki halaman (di dalam blok penutup oranye, teks putih): judul kolom kapital kecil, tautan bergaris bawah saat disorot
+const footHead = "text-[13px] font-bold uppercase tracking-[0.06em]";
+const footList = "mt-4 space-y-2.5 text-[14px]";
+const footLink = "underline-offset-4 hover:underline";
+
+/** Ikon Instagram (lucide tidak lagi menyediakan ikon merek). */
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <rect x="3" y="3" width="18" height="18" rx="5.5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const session = await getSession();
+  const variant = (await searchParams).varian === "2";
+  // Halaman sama persis untuk yang sudah & belum masuk (permintaan pemilik): versi belum masuk (DUA tombol di hero) jadi
+  // patokan, yang beda hanya tombol di header dan TUJUAN tombol.
+  const cta = session ? "/dashboard" : "/register";
+  const ctaLabel = "Mulai Belajar Gratis";
+  const nonce = (await headers()).get("x-nonce"); // skrip inline JSON-LD butuh nonce CSP (src/proxy.ts)
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      // WebSite = sumber "nama situs" yang ditampilkan Google di atas judul hasil pencarian.
+      { "@type": "WebSite", name: SITE_NAME, alternateName: ["mahasiswa.app", "Mahasiswa App"], url: siteUrl(), inLanguage: "id" },
+      {
+        "@type": "SoftwareApplication",
+        name: SITE_NAME,
+        url: siteUrl(),
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Web",
+        inLanguage: "id",
+        description: "Platform belajar AI untuk mahasiswa semua jurusan: catatan per bab, kuis, flashcard, mind map, dan prediksi soal ujian dari materimu sendiri.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "IDR" },
+      },
+      {
+        "@type": "Organization",
+        name: SITE_NAME,
+        url: siteUrl(),
+        logo: `${siteUrl()}/icon-512.png`,
+        email: SUPPORT_EMAIL,
+        address: { "@type": "PostalAddress", addressLocality: LOCATION.city, addressRegion: LOCATION.region, addressCountry: "ID" },
+        sameAs: [INSTAGRAM.url],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ],
+  };
+
+  return (
+    <div className={cn("landing-type min-h-dvh bg-card", landingFont.variable)}>
+      <LightOnly />
+      <ScrollReveal />
+      <script type="application/ld+json" nonce={nonce ?? undefined} dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+
+      <LandingNav signedIn={!!session} />
+
+      {/* Bagian tengah: v9 "poster" (bawaan) atau varian 2 "kartu & awan" (`/?varian=2`), FAQ & penutup sama */}
+      {variant ? (
+        <CardsAndClouds cta={cta} ctaLabel={ctaLabel} signedIn={!!session} />
+      ) : (
+        <PosterSections cta={cta} ctaLabel={ctaLabel} signedIn={!!session} />
+      )}
+
+      {/* FAQ. Dua kolom (judul kiri, kartu kanan), tata letak yang sudah disetujui pemilik */}
+      <section id="faq" className="scroll-mt-24 pb-16 pt-16 sm:pb-24 sm:pt-20">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <SectionHead title="Pertanyaan yang sering ditanyakan" desc="Hal-hal yang biasanya ditanyakan pengguna baru." poster={!variant} />
+          </div>
+          <div>
+            <div data-reveal="stagger" className="space-y-3">
+              {FAQS.map((f) => (
+                <details key={f.q} className="group rounded-2xl border-2 border-line bg-paper px-5 py-4 open:border-primary/40">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="size-5 shrink-0 text-muted transition group-open:rotate-180" />
+                  </summary>
+                  <div className="faq-answer">
+                    <p className="mt-3 leading-relaxed text-muted">{f.a}</p>
+                    {f.link && (
+                      <Link href={f.link.href} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
+                        {f.link.label}
+                      </Link>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+            <p data-reveal className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-primary-soft px-5 py-3.5 text-sm">
+              <span className="text-muted">Pertanyaan lain?</span>
+              <Link href="/bantuan" className="font-semibold text-primary hover:underline">Buka Pusat Bantuan</Link>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Ajakan terakhir di atas latar halaman, lalu cekungan jingga (ClosingScene, Maha v7) dan kaki halaman jingga */}
+      <section className="px-5 text-center">
+        <div data-reveal className="mx-auto max-w-2xl">
+          <h2 className={cn(!variant && "poster-title", "text-balance text-[28px] text-primary sm:text-[36px] xl:text-[42px]")}>Mulai dari satu materi hari ini.</h2>
+          <p className="mx-auto mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">
+            Pilih materi yang paling bikin pusing, lalu baca catatan per babnya pelan-pelan.
+          </p>
+          <Link href={cta} className="btn-3d mt-7 inline-flex items-center rounded-2xl bg-primary px-8 py-4 text-lg font-semibold text-on-primary transition hover:brightness-105">
+            {ctaLabel}
+          </Link>
+        </div>
+      </section>
+      <ClosingScene />
+      <div className="relative -mt-0.5 bg-primary text-on-primary [&_:focus-visible]:outline-on-primary">
+      {/* Selebar bilah nav paling atas (max-w-[110rem], lg:px-16) supaya logo footer sejajar logo nav; 4 kolom sama lebar.
+          HP: Produk & Legal berdampingan */}
+      <footer>
+        <div className="mx-auto max-w-[110rem] px-5 pb-8 lg:px-16">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 pt-6 sm:pt-8 lg:grid-cols-4">
+            <div className="col-span-2 lg:col-span-1">
+              <Logo inverse />
+              <p className="mt-3 max-w-xs text-[14px] leading-relaxed">Teman belajar AI untuk mahasiswa Indonesia.</p>
+              <a
+                href={INSTAGRAM.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center gap-2 rounded-full border-2 border-on-primary/45 px-3.5 py-1.5 text-sm font-semibold transition-colors hover:bg-on-primary/15"
+              >
+                <InstagramIcon className="size-[18px]" />
+                <span className="sr-only">Instagram</span>
+                {INSTAGRAM.handle}
+              </a>
+            </div>
+            <nav aria-label="Produk">
+              <p className={footHead}>Produk</p>
+              <ul className={footList}>
+                <li><a href="#cara-kerja" className={footLink}>Cara Kerja</a></li>
+                <li><a href="#fitur" className={footLink}>Fitur</a></li>
+                <li><a href="#ujian" className={footLink}>Soal Ujian</a></li>
+                <li><a href="#faq" className={footLink}>FAQ</a></li>
+                <li><Link href="/bantuan" className={footLink}>Pusat Bantuan</Link></li>
+                <li><Link href="/tentang" className={footLink}>Tentang</Link></li>
+              </ul>
+            </nav>
+            <nav aria-label="Legal">
+              <p className={footHead}>Legal</p>
+              <ul className={footList}>
+                <li><Link href="/ketentuan" className={footLink}>Ketentuan Layanan</Link></li>
+                <li><Link href="/privasi" className={footLink}>Kebijakan Privasi</Link></li>
+              </ul>
+            </nav>
+            <div className="col-span-2 lg:col-span-1">
+              <p className={footHead}>Hubungi Kami</p>
+              <ul className={footList}>
+                <li>
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className={cn(footLink, "inline-flex items-center gap-2.5")}>
+                    <Mail className="size-4 shrink-0" strokeWidth={1.8} />
+                    {SUPPORT_EMAIL}
+                  </a>
+                </li>
+                {/* Dua baris seperti alamat (kota / provinsi) supaya tidak terlipat sembarangan di kolom sempit */}
+                <li className="flex items-start gap-2.5">
+                  <MapPin className="mt-[3px] size-4 shrink-0" strokeWidth={1.8} />
+                  <span>
+                    {LOCATION.city},
+                    <br />
+                    {LOCATION.region}
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p className="mt-12 border-t border-on-primary/25 pt-6 text-center text-[13.5px]">
+            © {new Date().getFullYear()} mahasiswa.app. Seluruh hak cipta dilindungi.
+          </p>
+        </div>
+      </footer>
+      </div>
+    </div>
+  );
+}
