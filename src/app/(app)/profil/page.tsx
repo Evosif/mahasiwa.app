@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GraduationCap, Mail, Pencil } from "lucide-react";
+import { GraduationCap, Pencil } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { bestStreak, levelFromXp, liveStreak, xpRank } from "@/lib/xp";
 import { MASTERED_DAYS, STUDY_CARDS } from "@/lib/flashcards";
@@ -183,19 +183,17 @@ export default async function ProfilPage({ searchParams }: { searchParams?: Prom
             debug={debug}
           />
           <div className="min-w-0 flex-1">
-            <p className="font-sans text-[11.5px] font-bold uppercase tracking-[0.08em] text-white/85">Bergabung {joined}</p>
-            <h1 className="mt-1 truncate text-[23px] font-bold leading-tight text-white sm:text-[26px] lg:text-[30px]">{user.name}</h1>
-            <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-white">
-              <Mail className="size-4 shrink-0" strokeWidth={2.2} />
-              <span className="truncate">{user.email}</span>
-            </p>
-            {/* Level: satu baris tenang — cincin di avatar adalah meterannya; ini hanya level + langkah berikutnya */}
-            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] font-semibold text-white/90">
-              <span className="font-bold text-white">Level {lvl.level}</span>
-              <span aria-hidden className="text-white/50">·</span>
-              <span className="tabular">{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</span>
+            {/* Identitas dirapikan: nama (terkuat) → email → satu baris level tenang → pil kampus. Label "Bergabung"
+                atas dihapus (tanggal sudah ada di sub "Hari aktif"), ikon surat dihapus supaya tidak berisik. */}
+            <h1 className="truncate text-[23px] font-bold leading-tight text-white sm:text-[26px] lg:text-[30px]">{user.name}</h1>
+            <p className="mt-0.5 truncate text-[13.5px] text-white/85" title={`${user.email} · Bergabung ${joined}`}>{user.email}</p>
+            {/* Level: satu baris tenang — cincin putih di avatar adalah meterannya; ini hanya level + langkah berikutnya */}
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12.5px] font-semibold">
+              <span className="text-white">Level {lvl.level}</span>
+              <span aria-hidden className="text-white/40">·</span>
+              <span className="tabular text-white/85">{formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}</span>
               {debug && (
-                <span className="rounded-full bg-white px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-primary">debug</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-primary">debug</span>
               )}
             </p>
             {user.university && (

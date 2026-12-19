@@ -201,26 +201,22 @@ async function toSquareJpeg(file: File) {
 }
 
 /**
- * Cincin progres level di sekeliling avatar (di atas pita jingga solid `--primary-solid`).
- * Kenapa warnanya begini: cincin putih di atas avatar putih "luluh" (tak terbaca); jadi lintasan = alur gelap
- * `--primary-ink` (groove), busur = kuning amber `--flat-amber` yang sama dengan rumbai topi & kilau kamera Maha
- * (kontras ±3:1 di atas pita), plus garis terang tipis di tepi luar isi (padanan highlight bilah "Target harian").
- * Ada celah ±3–5 px antara avatar dan cincin supaya cincin terbaca sebagai meteran, bukan pinggiran avatar.
- * Kotak SVG 100×100 = avatar + 22 px (11 px tiap sisi); r 47 → cincin pas di tepi kotak, avatar r = ±39–42.
- * Terisi dari atas searah jarum jam lewat `.ring-grow`; 0% = tanpa busur (sama seperti meteran Dashboard), min 6%.
+ * Cincin progres level di sekeliling avatar (di atas pita jingga solid `--primary-solid`): PUTIH bersih di atas
+ * pita jingga — lintasan `rgb(255 255 255 / 0.22)` (alur samar), busur `#fff` berujung bulat. Bukan warna jingga/
+ * amber karena di atas latar jingga jadi menyatu ("jangan kombinasikan warna orange ring dengan background jingga").
+ * Cincin punya celah ±5 px dari lingkaran putih avatar (kotak 106/122/138 px; avatar 80/96/112 px) sehingga tidak
+ * "luluh" dengan avatar — terbaca sebagai meteran tersendiri. Terisi dari atas searah jarum jam lewat `.ring-grow`;
+ * 0% = tanpa busur (sama seperti meteran Dashboard), min 6%.
  * @debug paksa busur penuh 100% (query `?debug=true`), tanpa glow.
  */
 function AvatarRing({ pct, debug = false }: { pct: number; debug?: boolean }) {
-  const R = 47;
+  const R = 46;
   const C = 2 * Math.PI * R;
-  const RH = 49;
-  const CH = 2 * Math.PI * RH;
   const shown = debug ? 100 : pct > 0 ? Math.max(pct, 6) : 0;
   const len = (shown / 100) * C;
-  const lenH = (shown / 100) * CH;
   return (
     <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 size-full">
-      <circle cx="50" cy="50" r={R} fill="none" stroke="var(--primary-ink)" strokeWidth="6" />
+      <circle cx="50" cy="50" r={R} fill="none" stroke="rgb(255 255 255 / 0.22)" strokeWidth="5.5" />
       {shown > 0 && (
         <g transform="rotate(-90 50 50)">
           <circle
@@ -228,28 +224,13 @@ function AvatarRing({ pct, debug = false }: { pct: number; debug?: boolean }) {
             cy="50"
             r={R}
             fill="none"
-            stroke="var(--flat-amber)"
-            strokeWidth="6"
+            stroke="#ffffff"
+            strokeWidth="5.5"
             strokeLinecap="round"
             strokeDasharray={`${C} ${C}`}
             strokeDashoffset={C - len}
             className="ring-grow"
             style={{ "--circ": C } as React.CSSProperties}
-          />
-          {/* garis terang tipis di tepi luar isi cincin (padanan highlight bilah Target harian) */}
-          <circle
-            cx="50"
-            cy="50"
-            r={RH}
-            fill="none"
-            stroke="#ffffff"
-            strokeOpacity=".42"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeDasharray={`${CH} ${CH}`}
-            strokeDashoffset={CH - lenH}
-            className="ring-grow"
-            style={{ "--circ": CH } as React.CSSProperties}
           />
         </g>
       )}
@@ -314,13 +295,13 @@ export function AvatarPicker({
   }
 
   // Ditaruh di pita jingga Profil: bulatan putih dengan gambar Maha close-up terhimpit (placeholder prerendered,
-  // lihat scripts/build-avatar.tsx) — bukan huruf awal. Cincin progres level mengelilingi avatar (AvatarRing).
-  // Tidak ada lagi badge kamera mengambang: dulu menutupi cincin; aksi ganti foto ada di tautan berikon kamera di
-  // bawah avatar (+ overlay hover di desktop).
+  // lihat scripts/build-avatar.tsx) — bukan huruf awal. Cincin progres level PUTIH mengelilingi avatar (AvatarRing)
+  // dengan celah dari avatar. Tanpa badge kamera mengambang (dulu menutupi cincin); aksi ganti foto ada di tautan
+  // berikon kamera di bawah avatar (+ overlay hover di desktop).
   return (
     <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-center">
       <div
-        className="relative grid size-[102px] place-items-center rounded-full sm:size-[118px] lg:size-[134px]"
+        className="relative grid size-[106px] place-items-center rounded-full sm:size-[122px] lg:size-[138px]"
         role="progressbar"
         aria-label={`Level ${level}, ${xpLabel}`}
         aria-valuemin={0}
