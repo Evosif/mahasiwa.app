@@ -668,7 +668,7 @@ body {
    lebar maks. 1320px, sudut --r1) seiring --hero-p 0 → 1 selama 260px pertama digulir */
 .hero-grow {
   --hero-p: 0;
-  --m0: 6px;
+  --m0: 10px;
   --m1: 12px;
   --r0: 24px;
   --r1: 32px;
@@ -676,7 +676,7 @@ body {
 }
 @media (min-width: 640px) {
   .hero-grow {
-    --m0: 8px;
+    --m0: 14px;
     --m1: 20px;
     --r0: 28px;
     --r1: 44px;
