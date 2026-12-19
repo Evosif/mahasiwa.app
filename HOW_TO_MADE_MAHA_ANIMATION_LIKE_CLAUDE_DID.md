@@ -37,15 +37,18 @@ distinct silhouette.
    - Streak → a **small flame** kept alive on the raised palm (fragile thing being protected).
    - Ujian → a **graded exam sheet** raised high (the thing being predicted/handed in).
    - Mata Kuliah → a **folder** hugged in front.
-   - Profil → an **easel with an abstract painting** ("profil/identity" = self-expression; Maha is making art),
-     brush in one paw, palette in the other. The easel is the stage; the abstract composition (leaf, sun, arc) is the
-     meaning. Abstract art also survives the tiny 130 px phone size far better than a detailed portrait.
+   - Profil → **a camera on a tripod taking a profile photo** (a "profil" is literally a profile picture; Maha poses
+     in front of the camera — one paw akimbo on the hip — and small sparkles pop around the camera on two shots while
+     Maha blinks). The
+     tripod camera is the stage. (Earlier: an easel painting a picture — kept as the backup pose `painting`, but a
+     tester said painting doesn't fit Profil.)
    - Future ideas: Flashcard → a giant study card on an easel/stand being flipped; Kuis → a buzzer/desk with answer
      plates; Beranda/landing → something environmental (not another palm-held object).
 3. **Does the stage change the body pose (not only the object)?** The owner has rejected "standing still + object"
    more than once. Good poses alter at least two of: arm silhouette, tilt/lean, what is hidden behind a prop, the
    forearm contact point. In Leaderboard both forearms rest on the block; in exam one arm is high + one on the hip;
-   in Profil the right arm reaches sideways to the canvas while the left cradles the palette.
+   in Profil the left paw is akimbo on the hip and the right arm is `ARM_REST` (posing), body turns toward the
+   camera and leans slightly twice.
 4. **Where is the contrast?** A held/leaning object must overlap the orange body, the cream belly, or a band edge —
    never float on white. White paper gets a thin grey backing (`--maha-paper-line`). Flat two-tone fills only
    (`--flat-*` + a `-deep` shade). No outlines, gradients, shadows, glass.
@@ -53,12 +56,15 @@ distinct silhouette.
    tells the story), and a **calm idle**. Not a celebration, not a loop of random squats.
    - hello: cap peek → rise → glance → double blink → jump + wave ×2 → idle.
    - pop (folder/exam/podium/flame): rise with tilt → arm/object swings into place → one blink → idle.
-   - profile (easel): rise → turn/gaze to canvas → paint three small strokes with the brush → face front → blink →
-     idle.
+   - profile (kamera tripod): rise with akimbo paw swinging in → turn/gaze to camera → shot 1: **3 small sparkles pop
+     one after another + blink** → tilt a bit the other way → shot 2: **3 different sparkles + blink** → face front →
+     small blink → idle.
+   - painting (cadangan easel): rise → turn/gaze to canvas → paint three small strokes with the brush → face front →
+     blink → idle.
 6. **Does it repeat an earlier page's choreography?** If the previous page already used "holds X in front of
    belly", the next must not. Check the pose table (§3.4) and deliberately pick a different composition:
-   *in front* (folder), *raised side* (exam), *behind a block* (podium), *palm up* (flame), *beside an easel*
-   (profile), *corner close-up* (wave).
+   *in front* (folder), *raised side* (exam), *behind a block* (podium), *palm up* (flame), *in front of a tripod
+   camera, posing* (profile), *beside an easel* (backup `painting`), *corner close-up* (wave).
 7. **Will it read at the real size and crop?** Check 390 px phone band (mascot ≈ 112–132 px wide) and desktop
    (≈ 190–236 px). Thin details disappear; the big silhouette (ears + cap + prop) must read first. Headline text in
    the band needs right padding to clear it. Also check the cap is not clipped by `VIEW[pose].band`.
@@ -72,7 +78,9 @@ distinct silhouette.
 | Avatar placeholder white circle | Looked like white spilled on orange | Colour belongs to the theme: warm `--maha-cream` on the band. |
 | Holding a horizontal ID card in both paws at the belly (`IdCard`) | Felt like a generic "person holds a card" clip-art; same "held object at belly" composition as folder; paws covered the card | A card in front of the belly is not a *stage*; it's a sticker. |
 | Lanyard name badge on chest (`NameBadge`) | Still a "thing on the belly" variant; the lanyard crossed the face/chest and looked like decoration | Changing object ≠ changing pose/composition. |
-| Easel + brush + palette (`Easel`, `Brush`, `Palette`) + self-portrait canvas | Pose direction accepted ("oke good"); canvas art then rejected as too literal/detailed and swapped to an abstract composition (owner asked for "lukisan abstrak… gak usah detail banget", Gestalt Closure) | The winning move was giving Maha a **place and an action** (painting at an easel) instead of holding a symbol; the painting itself should be **simple flat shapes the eye completes**, not a literal picture. |
+| Easel + brush + palette (`Easel`, `Brush`, `Palette`) + abstract canvas | Pose direction accepted ("oke good") after the canvas art was swapped twice (literal portrait → abstract Gestalt closure). Then tester Adi Yaksa said painting doesn't fit the Profil page; owner: "simpan aja animasi lukisan kita" → kept as backup pose `painting` (still on `/maskot`), replaced on Profil by the camera tripod | The pose and its motion were good craft, but the **page meaning** must match: Profil = your profile photo, not art class. Keep rejected-but-good work as a named backup pose instead of deleting it. |
+| Camera on a tripod + akimbo pose (`CameraStage`, `ARM_AKIMBO`, `data-spark` sparkles) | Chosen for Profil (2026-12-19, waiting for owner review) | A "profil" is literally a photo: stage = camera tripod, action = posing while small sparkles pop around the camera. |
+| One big flash star that swells (`data-rig="flash"`) | Rejected by owner: "gak suka sama animasi kilauannya, mending dibuat sparkling aja hilang hilang kecil" | Camera flash = several tiny sparkles that appear/disappear in sequence, not one big shape scaling up. |
 
 ### 0.4 Checklist before you call a pose "done"
 
@@ -85,7 +93,43 @@ distinct silhouette.
 - [ ] Previewed offline (`poses` + `frames`) and checked in the real band at 1280 px and 390 px, light & dark.
 - [ ] `/maskot` updated, tests added, docs (`maskot-logo.md`, `halaman-akun.md`, this file) updated.
 
-### 0.5 The easel canvas: from literal portrait to abstract (Gestalt Closure)
+### 0.5 Profil pose: easel → camera tripod (the current `profile`)
+
+After the abstract canvas was approved ("oke good"), a tester (Adi Yaksa) said the painting doesn't fit the Profil
+page. The owner asked to **keep the painting animation** and to think of a Maha variant that fits Profil. Chosen
+concept: **a profile photo shoot**.
+
+- **Stage**: `CameraStage` — a flat navy camera (same navy as the graduation cap: `--maha-cap` / `--maha-cap-band`)
+  on an amber tripod at the right of Maha, inside `data-rig="root"` before the `rotate(-4)` body wrapper (upright,
+  behind Maha's arm layer). Camera body `188,84 52×44 r11` tilted `-4°`; top reel `204,76 20×12`; shutter button
+  `227,77 10×7` amber; side grip `226,92 8×28`; lens: `--flat-blue-deep` circle r15 + `--flat-blue` r10 + white
+  specular dot r3.2 at `192,102` facing Maha; tripod legs + neck in `--flat-amber-deep` / `--flat-amber`. Six small
+  4-point **sparkles** around the camera (`data-spark="0..5"`, hidden by default) at the coordinates in `SPARKS`
+  (maha-rig.ts): `(244,50) (250,74) (232,40) (247,44) (240,78) (228,36)`, alternating `--flat-cream` / `--flat-amber`,
+  base scales `0.85 0.6 0.7 0.75 0.55 0.65`. (The first version used one big flash star that swelled — owner
+  rejected it: "gak suka sama animasi kilauannya, mending dibuat sparkling aja hilang hilang kecil".)
+- **Pose**: `ARM_AKIMBO = limb([54,124],[18,140],[48,164],27,22)` (mirror of `ARM_HIP`, drawn *behind* the body in
+  shade so only the elbow bump shows on the left — clean like `exam`), plus `ARM_REST` (shade) for the right arm and
+  no paw in front of the belly. `ARM_SETUP.profile = { armPivot: {54,124}, armFrom: -48 }`: the akimbo paw swings
+  down/hangs during the rise, then tucks to the hip.
+- **Scene `profile`** (`IDLE_AT.profile = 2.8`): rise (0.12) → arm to hip (0.38) → turn toward camera: `lookX 2.6,
+  lookY -0.4, body 1.4°` (0.75) → **shot 1** at 0.95: blink 0.96 + `spark1` pops, `spark2` at 1.05, `spark3` at 1.15
+  (each switched back off 0.2 s later: 1.15 / 1.25 / 1.35) → tilt the other way `body -1.5°, lookX 1.8` (1.38) →
+  **shot 2** at 1.60: blink 1.61 + `spark4` pops, `spark5` at 1.70, `spark6` at 1.80 (off at 1.8 / 1.9 / 2.0) → face
+  front (2.2) → small blink (2.42) → idle.
+- **Sparkle rig parts** (`spark1..spark6`): `SPARK_PARTS`, `SparkPart`, `SPARKS` exported from `maha-rig.ts`. Each has
+  a spring `(0, 420, 0.7)` (fast pop, calm). `pose()` emits `translate(x y) scale(v) translate(-x -y)` when `v > 0.06`,
+  else `""`, and `RigPose.sparks: boolean[]` (`v > 0.06`) drives `visibility` of the `[data-spark]` elements in
+  `MahaRig` (collected next to `[data-shut]`; under `data-motion="reduce"` all are hidden). A new moving part is picked
+  up automatically by `MahaRig` because it queries every `[data-rig]` in the SVG; visibility toggles like `sparks`
+  need one extra line in `apply()`.
+- **Sizes**: `VIEW.profile` full `-4 0 256 220`, band `-6 6 260 188`; `MahaBandSide` profile/painting width
+  `134 / 212 / 240`; band text `pr-[7.5rem] sm:pr-[14.75rem] lg:pr-[17.25rem]`; preview mock width 240.
+- **Backup**: the whole easel + brush + palette + abstract canvas remains as pose `painting`, scene `painting`,
+  `ARM_SETUP.painting = { armPivot: {150,128}, armFrom: 42 }`, `VIEW.painting` full `-4 0 252 220`, band
+  `-6 6 256 188`; shown on `/maskot` (not used by any page).
+
+### 0.6 The easel canvas (backup `painting`): from literal portrait to abstract (Gestalt Closure)
 
 History (2026-12-19):
 1. **Mini-Maha portrait v1** (simple rounded rect + dots + floating hat) → "lukisan yang dibikin maha coba di
@@ -122,8 +166,8 @@ History (2026-12-19):
   four flat colour shapes still read as "a painting". It also keeps the canvas from competing with Maha's own face.
 - Canvas/easel non-painting parts unchanged: white canvas with `--maha-paper-line` backing, clamp block, amber
   ledge, amber-deep A-frame legs. Easel group is inside `data-rig="root"` before the `rotate(-4)` body wrapper.
-- `VIEW.profile`: full `-4 0 252 220`, band `-6 6 256 188`; `MahaBandSide` width for profile `132 / 208 / 236`;
-  `maha-preview.tsx` frame mock width for profile 236.
+- `VIEW.painting`: full `-4 0 252 220`, band `-6 6 256 188`; `MahaBandSide` width for painting `134 / 212 / 240`;
+  `maha-preview.tsx` frame mock width for painting 240.
 
 **Design rule for illustrations made *by* Maha**: prefer 3–5 flat, open forms the viewer completes (a circle cut by
 a stroke, an arc, a leaf-shape, a dot) over literal objects with faces/details. It must look like art (composition,
@@ -135,9 +179,9 @@ negative space, a brush touch), not like an icon set or a diagram.
 
 | File | Role |
 | --- | --- |
-| `src/components/MahaFlat.tsx` | **The drawing.** `MahaFigure` = shared SVG body (with `data-rig` markers), helpers (`limb`, `Limb`, `softRect`, `BODY_PATH`, `EYES`, `EYE_Y`, `VIEW`, `ARM_SETUP`, `MahaPose`, `MahaCrop`; exports are `Limb`, `BODY_PATH`, `EYES`, `EYE_Y`, `VIEW`, `ARM_SETUP`, `MahaFigure`, `MahaFlat`, types), pose props (`Folder`, `PodiumBlock`, `Flame`, `ExamSheet`, `Easel`, `Brush`, `Palette`), and the static server-safe `<MahaFlat>`. |
+| `src/components/MahaFlat.tsx` | **The drawing.** `MahaFigure` = shared SVG body (with `data-rig` markers), helpers (`limb`, `Limb`, `softRect`, `BODY_PATH`, `EYES`, `EYE_Y`, `VIEW`, `ARM_SETUP`, `MahaPose`, `MahaCrop`; exports are `Limb`, `BODY_PATH`, `EYES`, `EYE_Y`, `VIEW`, `ARM_SETUP`, `MahaFigure`, `MahaFlat`, types), pose props (`Folder`, `PodiumBlock`, `Flame`, `ExamSheet`, `CameraStage`, `Easel`, `Brush`, `Palette`), and the static server-safe `<MahaFlat>`. |
 | `src/lib/maha-rig.ts` | **The motion engine (pure, no DOM).** Spring solver, `RigPose`, `RigSetup`, `createMahaRig()`, `rigStartPose()`, scenes and cue lists, idle behaviour, `BLINK_Y`, `SHOULDER`. Unit-tested. |
-| `src/lib/maha-rig.test.ts` | Vitest tests for the engine (start pose, hello stages, blink shape, rest pose, 60 s stability, pop scene, profile scene). |
+| `src/lib/maha-rig.test.ts` | Vitest tests for the engine (start pose, hello stages, blink shape, rest pose, 60 s stability, pop scene, profile camera scene with sparkles, painting backup scene) — 8 tests. |
 | `src/components/MahaRig.tsx` | **The browser loop.** `<MahaRig pose>`, `rigSetup(pose)`, `MahaBandCorner` (Dashboard close-up), `MahaBandSide` (page-band poses). Collects `[data-rig]` groups, writes `transform` attributes each frame, pauses off-screen / hidden tab, honours `data-motion="reduce"`. |
 | `src/components/PageBand.tsx` | Orange page header used by Mata Kuliah / Ujian (passes `pose` to `MahaBandSide`). |
 | `scripts/maha-preview.tsx` | Offline renderer (sharp) — `poses` contact sheet and `frames` timeline of any rig scene. Does **not** use a browser. |
@@ -224,17 +268,21 @@ Colours come **only** from tokens: `--maha-body`, `--maha-shade`, `--maha-cream`
 
 ### 3.3 Draw order (inside `data-rig="body"`)
 
-1. Back arm for `wave` (`ARM_REST`) or hip arm for `exam` (`ARM_HIP`) — shade colour.
+1. Back arm / behind-body arms — all shade colour: `ARM_REST` for `wave`; `ARM_HIP` for `exam`; for `profile` both
+   `ARM_REST` and `ARM_AKIMBO` (the akimbo arm sits behind the body so only its elbow bump shows on the left); none
+   for the others.
 2. `LEG_BACK` (shade), `LEG_FRONT` (body).
 3. `earL` group, `earR` group.
 4. Body path.
 5. Belly + held object + arm(s), according to pose:
    - `folder`: belly → arm group (folder + right arm + left arm) — folder covers the belly.
-   - `profile`: arm group (brush + right arm `ARM_BRUSH`) → belly → `Palette` + left arm `ARM_PALETTE` (palette sits
-     over the lower-left belly); the `Easel` (with the abstract canvas) is drawn earlier in `root`, before the
+   - `painting`: arm group (brush + right arm `ARM_BRUSH`) → belly → `Palette` + left arm `ARM_PALETTE` (palette
+     sits over the lower-left belly); the `Easel` (with the abstract canvas) is drawn earlier in `root`, before the
      rotated body wrapper, so the easel stays upright and Maha + brush are in front of the canvas.
+   - `profile`: arm group is empty of props; the `CameraStage` (camera + tripod + six hidden `data-spark` sparkles) is drawn earlier in
+     `root`, before the rotated body wrapper, so the tripod stays upright; then the usual `arm → belly` order runs.
    - `flame`: arm group (flame + raised arm) → belly → back arm `ARM_BELLY`.
-   - default (`wave`, `exam`): arm group → belly.
+   - default (`wave`, `exam`, `profile`): arm group → belly.
    - `podium`: **skip** belly here; the podium block is drawn *outside* the body group after it, then the arm
      group is drawn again inside a second `<g data-rig="body">` so it tilts/squashes with the body while the block
      stays upright.
@@ -253,14 +301,14 @@ the podium arms (or any future overlay) works automatically.
 | `exam` | Ujian | raised arm `ARM_RAISE` holds a graded `ExamSheet` (red score dot, green check rows, grey backing); other arm `ARM_HIP` on the hip | `-28 2 220 188` | `(54,124)` / `-72` | `pop` |
 | `podium` | Leaderboard | both forearms `ARM_LEAN_L/R` rest on the blue `PodiumBlock` with a white "1"; block drawn after body and arms re-drawn in second `data-rig="body"` | `20 8 168 202` | `(104,150)` / `7` | `pop` |
 | `flame` | Streak | raised palm `ARM_FLAME` holds an amber `Flame` with cream core (amber so it reads against orange); back arm `ARM_BELLY` on the belly, drawn after belly | `-14 14 204 180` | `(54,128)` / `-58` | `pop` |
-| `profile` | Profil (2026-12-19) | stands beside a wooden **easel** (`Easel`) carrying a white canvas with a cream backdrop and an **abstract flat painting** (green leaf, amber sun half-covered by a curved blue stroke, curved red accent touched by the brush; Gestalt closure); right arm `ARM_BRUSH` `limb([150,128],[172,140],[183,136],27,23)` holds the `Brush` (amber-deep handle, red bristles) touching the canvas; left arm `ARM_PALETTE` `limb([52,128],[34,148],[54,162],27,23)` holds the `Palette` (amber wood, four paint dots, thumb hole) over the lower-left belly | `-6 6 256 188` (full `-4 0 252 220`) | `(150,128)` / `42` | `profile` |
+| `profile` | Profil (2026-12-19) | poses for a profile photo beside a **camera on a tripod** (`CameraStage`): navy camera (cap colours) with blue lens facing Maha, amber tripod, six small sparkles (`data-spark="0..5"` at `SPARKS` coords, hidden at rest, pop in sequence on the two shots); left paw akimbo `ARM_AKIMBO` `limb([54,124],[18,140],[48,164],27,22)` behind the body in shade, right arm `ARM_REST` in shade; nothing held in front | `-6 6 260 188` (full `-4 0 256 220`) | `(54,124)` / `-48` (akimbo arm) | `profile` |
+| `painting` (backup, not used on a page) | `/maskot` only (`painting`) | stands beside a wooden **easel** (`Easel`) with a white canvas, cream backdrop and an **abstract flat painting** (green leaf, amber sun half-covered by a curved blue stroke, curved red accent touched by the brush; Gestalt closure); right arm `ARM_BRUSH` `limb([150,128],[172,140],[183,136],27,23)` holds the `Brush` (amber-deep handle, red bristles) touching the canvas; left arm `ARM_PALETTE` `limb([52,128],[34,148],[54,162],27,23)` holds the `Palette` (amber wood, four paint dots, thumb hole) over the lower-left belly | `-6 6 256 188` (full `-4 0 252 220`) | `(150,128)` / `42` | `painting` |
 
 Notes:
-- The first two `profile` versions (holding a horizontal ID card in front of the belly with both arms, `IdCard` +
-  `ARM_CARD_L/R`; then a lanyard name badge on the chest, `NameBadge` + `ARM_BADGE`) were rejected by the owner
-  ("gak suka sama pose nya"). Both are gone; don't bring them back. The accepted easel pose then had its canvas art
-  redone twice — first a redesigned literal mini-Maha portrait, then (current, owner request) an **abstract painting**
-  based on Gestalt closure — see §0.5.
+- History of the Profil pose (2026-12-19): horizontal ID card in both paws (`IdCard`, rejected) → lanyard name badge
+  (`NameBadge`, rejected) → easel + abstract painting (`painting`, accepted as craft, then tester Adi Yaksa said
+  painting doesn't fit Profil → kept as backup pose) → **camera tripod (`profile`, current)**. Don't bring the first
+  two back; the easel stays as `painting` only. Details in §0.5 and §0.6.
 - `VIEW[pose]` must contain `full` and `band` (and `closeup` for `wave`). `MahaRig` uses `closeup` for `wave`,
   `band` for everything else; `MahaFlat` defaults to `full`.
 - `ARM_SETUP` is `Record<Exclude<MahaPose, "wave">, { armPivot: {x,y}; armFrom: number }>` — every new non-wave pose
@@ -275,7 +323,8 @@ Notes:
 ```ts
 export type RigPart =
   | "root" | "body" | "face" | "pupil" | "eyeL" | "eyeR"
-  | "arm" | "earL" | "earR" | "cap" | "tassel";
+  | "arm" | "earL" | "earR" | "cap" | "tassel"
+  | "spark1" | "spark2" | "spark3" | "spark4" | "spark5" | "spark6";
 ```
 
 | Part | What it is in the SVG | Transform emitted (final rest = identity) |
@@ -290,6 +339,7 @@ export type RigPart =
 | `earR` | right ear group | `rotate(deg 142 73)` |
 | `cap` | graduation cap group | `translate(0 capDy) rotate(deg 104 50)` |
 | `tassel` | tassel group inside cap | `rotate(deg 140 40)` — pendulum lag, clamped ±16° |
+| `spark1..6` | six small sparkles around the camera (only in `profile`'s `CameraStage`, `data-spark="0..5"`) | `translate(x y) scale(v) translate(-x -y)` around `SPARKS[i]` when the spark spring `v > 0.06`, else `""`; `RigPose.sparks[i]` toggles `visibility` in `MahaRig` |
 | `shut` (not a part) | boolean in `RigPose` | React toggles `visibility` of `[data-shut]` paths |
 
 `RigPose = Record<RigPart, string> & { shut: boolean }`.
@@ -326,6 +376,7 @@ function tick(s: Spring, h: number) {
 | `cap` | 0 | 140 | 0.62 | cap lag |
 | `capY` | hidden | 200 | 0.7 | cap vertical lag |
 | `tassel` | 0 | 90 | 0.38 | pendulum follow-through |
+| `spark1..6` | 0 | 420 | 0.7 | sparkle scale 0 → 1 (× base scale, visible while `x > 0.06`) |
 
 ### 5.2 Stepping
 
@@ -421,7 +472,7 @@ edge, then a curved "∪" line replaces it while closed.
 
 ## 6. Scenes — full timelines
 
-`IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.7 }`. A cue is `[timeSeconds, () => { ... }]`, executed once
+`IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7 }`. A cue is `[timeSeconds, () => { ... }]`, executed once
 when `t` reaches it. Cues only change spring targets (`to`) or push blink times.
 
 ### 6.1 `hello` (Dashboard, pose `wave`, `startScale` 1.85 desktop / 1.55 when SVG width < 230 px)
@@ -462,7 +513,34 @@ the start pose.
 Per-pose `armFrom` values (see table §3.4): folder `8`, exam `-72`, podium `7`, flame `-58`. The held object
 lives inside the `data-rig="arm"` group, so it swings with the arm automatically.
 
-### 6.3 `profile` (Profil band, 2026-12-19)
+### 6.3 `profile` (Profil band, 2026-12-19 — posing for the camera tripod)
+
+| Time | Cue |
+| --- | --- |
+| 0.12 | rise: `rootY.to = 0, k=150, z=0.72`, `body.to = -3` |
+| 0.38 | `arm.to = 0, k=150, z=0.72` (akimbo arm swings from hanging at `-48°` to the hip) |
+| 0.55 | `body.to = 0` |
+| 0.75 | turn to the camera: `lookX.to = 2.6`, `lookY.to = -0.4`, `body.to = 1.4` |
+| 0.95 | **shot 1**: `spark1.to = 1`; blink `0.96` |
+| 1.05 | `spark2.to = 1` |
+| 1.15 | `spark1.to = 0`; `spark3.to = 1` |
+| 1.25 | `spark2.to = 0` |
+| 1.35 | `spark3.to = 0` |
+| 1.38 | tilt the other way: `body.to = -1.5`, `lookX.to = 1.8` |
+| 1.60 | **shot 2**: `spark4.to = 1`; blink `1.61` |
+| 1.70 | `spark5.to = 1` |
+| 1.80 | `spark4.to = 0`; `spark6.to = 1` |
+| 1.90 | `spark5.to = 0` |
+| 2.00 | `spark6.to = 0` |
+| 2.20 | face forward: `lookX.to = 0`, `lookY.to = 0`, `body.to = 0` |
+| 2.42 | small blink `2.42` |
+| 2.80 | idle starts |
+
+The akimbo arm pivot is the left shoulder `(54,124)`; `armFrom = -48°` makes it hang down during the rise, then
+tuck to the hip. The camera/tripod (`CameraStage`) are not rigged; only the six sparkles move (visibility + scale),
+and the tripod stays upright on the band.
+
+### 6.4 `painting` (backup easel pose, 2026-12-19 — not used on a page)
 
 | Time | Cue |
 | --- | --- |
@@ -483,7 +561,7 @@ The brush arm pivot is the right shoulder `(150,128)`; `armFrom = 42°` makes th
 body during the rise, then swing up to the canvas. The left arm + palette are not in the `data-rig="arm"` group —
 they stay still relative to the body (the palette rests over the belly).
 
-Selection: `const cues = setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : popCues;`
+Selection: `const cues = setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : setup.scene === "painting" ? paintingCues : popCues;`
 
 ---
 
@@ -491,7 +569,9 @@ Selection: `const cues = setup.scene === "hello" ? helloCues : setup.scene === "
 
 ```ts
 export const rigSetup = (pose: MahaPose): RigSetup =>
-  pose === "wave" ? HELLO_SETUP : { scene: pose === "profile" ? "profile" : "pop", ...ARM_SETUP[pose] };
+  pose === "wave"
+    ? HELLO_SETUP
+    : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : "pop", ...ARM_SETUP[pose] };
 ```
 
 On mount (`useEffect([pose])`):
@@ -522,8 +602,8 @@ Wrappers (inside an orange band that **must** be `relative overflow-hidden`):
 - `<MahaBandCorner />` — Dashboard: absolute bottom-right, `-rotate-6` wrapper, widths `185 → 250 → 320 px` by
   breakpoint, `pointer-events-none`, `aria-hidden`. Uses the default `wave` pose.
 - `<MahaBandSide pose="..." />` — page bands: absolute `-bottom-3 right-1 sm:right-4 lg:right-8`; widths:
-  podium `112 / 160 / 176`, profile `132 / 208 / 236`, others `124 / 170 / 190`. Profil band text has
-  `pr-[7.25rem] sm:pr-[14.5rem] lg:pr-[17rem]`.
+  podium `112 / 160 / 176`, profile & painting `134 / 212 / 240`, others `124 / 170 / 190`. Profil band text has
+  `pr-[7.5rem] sm:pr-[14.75rem] lg:pr-[17.25rem]`.
 - Text in the band must keep `pr-[8rem]`-ish padding on phone and `pr-[13.5rem] lg:pr-[16rem]` on desktop (see
   `PageBand.tsx` / `profil/page.tsx`) so the mascot never covers text.
 
@@ -547,7 +627,7 @@ on purpose — only the in-app "Kurangi animasi" switch (`data-motion="reduce"` 
 | Follow-through defaults | ear/cap/capY/tassel lines in `stepOnce` | `maha-rig.ts` |
 | Idle breathing/sway/blink/glance | `idle()` | `maha-rig.ts` |
 | Figure drawing & parts | `MahaFigure`, `limb`, `Limb`, `softRect`, `BODY_PATH`, `EYES` | `MahaFlat.tsx` |
-| Held-object / stage helpers | `Folder`, `ExamSheet`, `Flame`, `PodiumBlock`, `Easel`, `Brush`, `Palette` (pattern for new objects and "stages") | `MahaFlat.tsx` |
+| Held-object / stage helpers | `Folder`, `ExamSheet`, `Flame`, `PodiumBlock`, `CameraStage`, `Easel`, `Brush`, `Palette` (pattern for new objects / "stages", incl. `data-spark` hidden sparkles and behind-body arm) | `MahaFlat.tsx` |
 | Band scale/tilt wrappers | `MahaBandCorner`, `MahaBandSide` | `MahaRig.tsx` |
 | Loop/observer/reduce logic | `MahaRig` + `rigSetup` | `MahaRig.tsx` |
 | Pose → scene mapping | `rigSetup` + `IDLE_AT` + `RigSetup` | both |
@@ -741,7 +821,7 @@ this session — if it comes back, rename it again before running `npm test`.
    lanyard name badge on the chest; literal mini-Maha self-portrait canvas) were rejected by the owner and replaced.
 6. **Review tooling**: `/maskot` page with all poses, band entrances (`RigDemo` with "Putar ulang"), sizes; and
    `scripts/maha-preview.tsx` to render poses/frames offline with sharp.
-7. **Tests**: `maha-rig.test.ts` (7 tests at the time of writing) and the offline frame previews used to validate
+7. **Tests**: `maha-rig.test.ts` (8 tests at the time of writing) and the offline frame previews used to validate
    every pose/scene visually before handing over.
 
 Per-page pose history: Dashboard = `wave` close-up (corner, `MahaBandCorner`); Mata Kuliah = `folder`; Ujian =
@@ -793,6 +873,6 @@ cmd /c "npx tsx scripts/maha-preview.tsx frames C:\Users\Administrator\AppData\L
 ```
 
 Quick numbers: box 200×220 · rotate −4° · anchor (120,170) · body tilt pivot (102,184) · blink bottom line y=109 ·
-eye centres x=84 / 120, y=100 · `POP_HIDDEN` 150 · `IDLE_AT` hello 4.2 / pop 1.25 / profile 2.7 · substep 1/240 s ·
-frame dt cap 0.05 s · `startScale` 1.85 / 1.55 (< 230 px) · band widths: standard 124/170/190, profile 112/170/190,
+eye centres x=84 / 120, y=100 · spark coords `SPARKS` · `POP_HIDDEN` 150 · `IDLE_AT` hello 4.2 / pop 1.25 / profile 2.8 / painting 2.7 · substep 1/240 s ·
+frame dt cap 0.05 s · `startScale` 1.85 / 1.55 (< 230 px) · band widths: standard 124/170/190, profile & painting 134/212/240,
 podium 112/160/176.

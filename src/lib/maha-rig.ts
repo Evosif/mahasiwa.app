@@ -13,7 +13,16 @@
  *   2,80  melompat ke ukuran normal (squash & stretch tipis) sambil tangan terangkat dari bawah lalu melambai 2×
  *   4,20  diam-hidup: napas & goyang kepala sangat halus, sesekali kedip & melirik
  *
- * Adegan masuk Profil (pose `profile`, detik):
+ * Adegan masuk Profil (pose `profile`, detik — berpose untuk foto profil di depan kamera tripod):
+ *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, tapak kiri (di pinggang) ikut terayun dari bawah
+ *   0,55  badan tegak, lalu menoleh ke kamera di kanan (mata melirik kanan, badan sedikit miring ke kamera)
+ *   0,95  jepretan pertama: Maha berkedip (0,96) + tiga kilau kecil (`spark1..3`) muncul-hilang bergantian di sekitar
+ *         kamera (0,95 / 1,05 / 1,15, masing-masing padam 0,2 dtk kemudian) — sparkling kecil, bukan kilat besar
+ *   1,38  badan miring sedikit ke sisi lain, tetap melihat kamera
+ *   1,60  jepretan kedua: kedip (1,61) + tiga kilau kecil lain (`spark4..6`) di posisi berbeda (1,60 / 1,70 / 1,80)
+ *   2,20  menatap depan lagi, 2,42 kedip kecil, 2,80 diam-hidup
+ *
+ * Adegan Lukis (pose `painting`, cadangan yang disimpan — easel + lukisan abstrak):
  *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, kuas cat (lengan kanan) ikut terangkat dari sudut awal
  *   0,55  badan tegak, lalu menoleh ke kanvas easel di kanan (mata melirik kanan, badan sedikit miring ke kanvas)
  *   0,95  kedip sekali
@@ -34,11 +43,19 @@ function tick(s: Spring, h: number) {
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const r2 = (n: number) => (Math.round(n * 100) / 100).toString();
 
+/** Bagian kilau kecil (sparkle) kamera — 3 untuk jepretan pertama, 3 untuk jepretan kedua. */
+export const SPARK_PARTS = ["spark1", "spark2", "spark3", "spark4", "spark5", "spark6"] as const;
+export type SparkPart = (typeof SPARK_PARTS)[number];
 /** Bagian yang digerakkan (atribut `data-rig` di SVG). */
-export type RigPart = "root" | "body" | "face" | "pupil" | "eyeL" | "eyeR" | "arm" | "earL" | "earR" | "cap" | "tassel";
+export type RigPart =
+  | "root" | "body" | "face" | "pupil" | "eyeL" | "eyeR"
+  | "arm" | "earL" | "earR" | "cap" | "tassel"
+  | SparkPart;
 export type RigPose = Record<RigPart, string> & {
   /** mata tertutup penuh: bola mata disembunyikan & garis "∪" ditampilkan */
   shut: boolean;
+  /** tiap kilau kecil tampil (`true`) atau tersembunyi (`false`) — elemen `[data-spark]` di SVG */
+  sparks: boolean[];
 };
 
 /** Titik jangkar skala (koordinat maskot): tengah-kanan bawah, supaya kepala membesar ke arah kiri-atas. */
@@ -50,8 +67,17 @@ const ARM_HANG = -147.4;
 /** Pusat mata (sama dengan EYES di MahaFlat) & titik memipih saat kedip (sedikit di bawah pusat = kelopak atas turun). */
 const EYE_CX = { eyeL: 84, eyeR: 120 } as const;
 export const BLINK_Y = 109;
+/** Posisi enam kilau kecil (sparkle) di sekitar kamera, koordinat maskot; sama dengan `CameraStage` di MahaFlat. */
+export const SPARKS = [
+  { x: 244, y: 50 },
+  { x: 250, y: 74 },
+  { x: 232, y: 40 },
+  { x: 247, y: 44 },
+  { x: 240, y: 78 },
+  { x: 228, y: 36 },
+] as const;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.7 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
@@ -59,8 +85,11 @@ const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.7 } as const;
  * - `pop` (pita halaman lain, pose `folder` / `exam` / `podium` / `flame`): naik dari tepi bawah pita dengan
  *   sedikit squash, "tangan" (lengan + benda yang dipegang) bergerak ke tempatnya dari sudut `armFrom`, kedip
  *   sekali, lalu diam-hidup.
- * - `profile` (halaman Profil, pose `profile`): naik seperti `pop`, menoleh ke kanvas easel, mengecat beberapa
- *   goresan dengan kuas (lengan kanan berayun kecil), lalu kembali menatap depan dan diam-hidup.
+ * - `profile` (halaman Profil, pose `profile`): naik seperti `pop` (tapak kiri masuk ke pinggang), menoleh ke
+ *   kamera tripod, dua jepretan dengan kilau kecil `spark1..6` yang muncul-hilang + kedip, miring sedikit ke sisi
+ *   lain di antara jepretan, lalu kembali menatap depan dan diam-hidup.
+ * - `painting` (cadangan yang disimpan, pose `painting`): naik seperti `pop`, menoleh ke kanvas easel, mengecat
+ *   beberapa goresan dengan kuas (lengan kanan berayun kecil), lalu kembali menatap depan dan diam-hidup.
  */
 export type RigScene = keyof typeof IDLE_AT;
 export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; armFrom: number };
@@ -92,7 +121,14 @@ export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP):
     earR: "",
     cap: "",
     tassel: "",
+    spark1: "",
+    spark2: "",
+    spark3: "",
+    spark4: "",
+    spark5: "",
+    spark6: "",
     shut: false,
+    sparks: SPARK_PARTS.map(() => false),
   };
 }
 
@@ -133,6 +169,12 @@ export function createMahaRig({
     cap: spring(0, 140, 0.62),
     capY: spring(st.hidden, 200, 0.7),
     tassel: spring(0, 90, 0.38),
+    spark1: spring(0, 420, 0.7),
+    spark2: spring(0, 420, 0.7),
+    spark3: spring(0, 420, 0.7),
+    spark4: spring(0, 420, 0.7),
+    spark5: spring(0, 420, 0.7),
+    spark6: spring(0, 420, 0.7),
   };
   const blinks: number[] = [];
   let t = 0;
@@ -148,8 +190,32 @@ export function createMahaRig({
     [0.95, () => { blinks.push(0.95); }],
   ];
 
-  // [waktu, aksi] — adegan Profil: naik, menoleh ke kanvas easel & mengecat tiga goresan, lalu menatap depan
+  // [waktu, aksi] — adegan Profil: naik, berpose menghadap kamera tripod, dua jepretan (kilau kecil muncul-hilang +
+  // kedip), lalu tenang. Tiap kilau menyala ~0,2 dtk lalu padam (target 0), jadi terlihat sparkling kecil.
   const profileCues: [number, () => void][] = [
+    [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
+    [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
+    [0.55, () => { s.body.to = 0; }],
+    [0.75, () => { s.lookX.to = 2.6; s.lookY.to = -0.4; s.body.to = 1.4; }],
+    // jepretan 1: spark1..3 muncul bergiliran di sekitar kamera
+    [0.95, () => { s.spark1.to = 1; blinks.push(0.96); }],
+    [1.05, () => { s.spark2.to = 1; }],
+    [1.15, () => { s.spark1.to = 0; s.spark3.to = 1; }],
+    [1.25, () => { s.spark2.to = 0; }],
+    [1.35, () => { s.spark3.to = 0; }],
+    [1.38, () => { s.body.to = -1.5; s.lookX.to = 1.8; }],
+    // jepretan 2: spark4..6 di posisi berbeda
+    [1.6, () => { s.spark4.to = 1; blinks.push(1.61); }],
+    [1.7, () => { s.spark5.to = 1; }],
+    [1.8, () => { s.spark4.to = 0; s.spark6.to = 1; }],
+    [1.9, () => { s.spark5.to = 0; }],
+    [2.0, () => { s.spark6.to = 0; }],
+    [2.2, () => { s.lookX.to = 0; s.lookY.to = 0; s.body.to = 0; }],
+    [2.42, () => { blinks.push(2.42); }],
+  ];
+
+  // [waktu, aksi] — adegan Lukis (cadangan): naik, menoleh ke kanvas easel & mengecat tiga goresan, lalu menatap depan
+  const paintingCues: [number, () => void][] = [
     [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
     [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
     [0.55, () => { s.body.to = 0; }],
@@ -182,7 +248,8 @@ export function createMahaRig({
     [3.9, () => { s.arm.to = 8; }],
     [4.1, () => { s.arm.to = 0; }],
   ];
-  const cues = setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : popCues;
+  const cues =
+    setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : setup.scene === "painting" ? paintingCues : popCues;
   let ci = 0;
 
   function idle() {
@@ -244,6 +311,13 @@ export function createMahaRig({
       const earRel = (s.ear.x - s.body.x) * 1.2;
       const capRel = s.cap.x - s.body.x;
       const capDy = clamp((s.capY.x - s.rootY.x) * 0.05, -4, 4);
+      const sparkVals = SPARK_PARTS.map((k) => s[k].x);
+      const sparkT = (i: number) => {
+        const v = sparkVals[i];
+        if (v <= 0.06) return "";
+        const { x, y } = SPARKS[i];
+        return `translate(${x} ${y}) scale(${r2(Math.max(0.01, v))}) translate(${-x} ${-y})`;
+      };
       return {
         root: rootT(s.rootY.x, s.scale.x),
         body: `translate(102 184) rotate(${r2(s.body.x)}) scale(${r2(sx)} ${r2(sy)}) translate(-102 -184)`,
@@ -256,7 +330,15 @@ export function createMahaRig({
         earR: `rotate(${r2(earRel + stretch * 25)} 142 73)`,
         cap: `translate(0 ${r2(capDy)}) rotate(${r2(capRel)} 104 50)`,
         tassel: `rotate(${r2(s.tassel.x)} 140 40)`,
+        // kilau kecil kamera: muncul (skala membesar dari 0) lalu menghilang; rest = kosong & tersembunyi
+        spark1: sparkT(0),
+        spark2: sparkT(1),
+        spark3: sparkT(2),
+        spark4: sparkT(3),
+        spark5: sparkT(4),
+        spark6: sparkT(5),
         shut,
+        sparks: sparkVals.map((v) => v > 0.06),
       };
     },
   };

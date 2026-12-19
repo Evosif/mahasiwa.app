@@ -8,13 +8,15 @@ import { ARM_SETUP, MahaFigure, VIEW, type MahaPose } from "./MahaFlat";
 /**
  * Maha yang "di-rig": bentuk sama persis dengan `MahaFlat`, tapi tiap bagian (`data-rig`) digerakkan per frame oleh
  * `createMahaRig` (src/lib/maha-rig.ts) lewat atribut `transform` SVG. Pose `wave` (Dashboard) memainkan adegan
- * `hello`; pose `profile` (Profil) adegan `profile` (naik, melirik kartu identitas, kembali menatap); pose lain
- * (`folder`, `exam`, `podium`, `flame`) adegan `pop` yang singkat. Tanpa transform = pose akhir, jadi "Kurangi animasi"
- * (data-motion="reduce") cukup mengosongkan transform (aturan CSS `[data-rig]` di globals.css). Loop berhenti saat
- * maskot tak terlihat / tab disembunyikan.
+ * `hello`; pose `profile` (Profil) adegan `profile` (naik, berpose di depan kamera tripod, dua kilat + kedip);
+ * pose `painting` (cadangan easel) adegan `painting`; pose lain (`folder`, `exam`, `podium`, `flame`) adegan `pop`
+ * yang singkat. Tanpa transform = pose akhir, jadi "Kurangi animasi" (data-motion="reduce") cukup mengosongkan
+ * transform (aturan CSS `[data-rig]` di globals.css). Loop berhenti saat maskot tak terlihat / tab disembunyikan.
  */
 export const rigSetup = (pose: MahaPose): RigSetup =>
-  pose === "wave" ? HELLO_SETUP : { scene: pose === "profile" ? "profile" : "pop", ...ARM_SETUP[pose] };
+  pose === "wave"
+    ? HELLO_SETUP
+    : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : "pop", ...ARM_SETUP[pose] };
 const setupOf = rigSetup;
 
 export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; className?: string }) {
@@ -26,6 +28,7 @@ export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; classNa
     const parts: [RigPart, Element][] = [];
     svg.querySelectorAll<SVGGElement>("[data-rig]").forEach((el) => parts.push([el.dataset.rig as RigPart, el]));
     const shutLines = svg.querySelectorAll("[data-shut]");
+    const sparkEls = Array.from(svg.querySelectorAll("[data-spark]"));
     let wasShut = false;
     const apply = (p: Partial<RigPose>) => {
       for (const [k, el] of parts) {
@@ -37,6 +40,8 @@ export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; classNa
         wasShut = !!p.shut;
         shutLines.forEach((el) => el.setAttribute("visibility", wasShut ? "visible" : "hidden"));
       }
+      // kilau kecil (sparkle): tampil hanya saat spring-nya aktif; reduce (tanpa sparks) = semua tersembunyi
+      sparkEls.forEach((el, i) => el.setAttribute("visibility", p.sparks?.[i] ? "visible" : "hidden"));
     };
     if (document.documentElement.dataset.motion === "reduce") {
       apply({});
@@ -106,11 +111,11 @@ export function MahaBandSide({ pose }: { pose: Exclude<MahaPose, "wave"> }) {
       className={cn(
         "pointer-events-none absolute -bottom-3 right-1 sm:right-4 lg:right-8",
         // podium lebih tinggi (balok di bawah), jadi sedikit lebih sempit supaya topinya tidak terpotong tepi atas pita.
-        // Profil lebih sempit di HP supaya nama & email di kiri pita tetap dapat ruang.
+        // Profil (kamera tripod) & lukis (easel) lebih lebar: panggung di samping badan.
         pose === "podium"
           ? "w-[112px] sm:w-[160px] lg:w-[176px]"
-          : pose === "profile"
-            ? "w-[132px] sm:w-[208px] lg:w-[236px]"
+          : pose === "profile" || pose === "painting"
+            ? "w-[134px] sm:w-[212px] lg:w-[240px]"
             : "w-[124px] sm:w-[170px] lg:w-[190px]",
       )}
     >

@@ -12,7 +12,8 @@ const POSES = [
   { pose: "exam", label: "Ujian · lembar ujian" },
   { pose: "podium", label: "Leaderboard · podium" },
   { pose: "flame", label: "Streak · menjaga api" },
-  { pose: "profile", label: "Profil · memegang kartu identitas" },
+  { pose: "profile", label: "Profil · berpose di depan kamera" },
+  { pose: "painting", label: "Lukis (cadangan) · easel" },
 ] as const;
 
 /** Pratinjau maskot Maha v7 seluruh badan (tidak ada di menu; untuk meninjau desain maskot). */

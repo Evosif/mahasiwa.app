@@ -16,19 +16,22 @@
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
  * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
  * - `flame`  Streak: "menjaga api" — api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
- * - `profile` Profil: berdiri di samping kanvas kayu (easel) dan melukis lukisan ABSTRAK (daun hijau, matahari
- *   amber yang separuh tertutup goresan biru, aksen merah di ujung kuas — prinsip Gestalt Closure) — satu tangan
- *   memegang kuas, tangan lain memegang palet cat di depan perut. Adegan `profile` di rig: naik, menoleh ke kanvas,
- *   mengecat beberapa goresan, lalu menatap depan lagi. (Versi kartu identitas di perut, kartu nama lanyard, dan
- *   potret mini-Maha yang literal ditolak pemilik; easel adalah "panggung" khas halaman ini seperti podium di
- *   Leaderboard.)
+ * - `profile` Profil: berpose untuk foto profil — satu tapak di pinggang, berdiri di samping kamera di atas tripod
+ *   yang memotretnya; kilat kamera menyala dua kali dan Maha berkedip tiap kilatan, kepalanya menoleh sedikit ke
+ *   kamera lalu menatap depan lagi. Adegan `profile` di rig: naik (tangan masuk ke pinggang), menoleh ke kamera,
+ *   kilat + kedip, miring sedikit ke sisi lain, kilat + kedip lagi, lalu tenang. ("Panggung" khas halaman Profil =
+ *   kamera tripod, seperti podium di Leaderboard.)
+ * - `painting` (cadangan, disimpan): Maha di samping easel kayu melukis lukisan abstrak "daun & matahari" dengan
+ *   kuas + palet (prinsip Gestalt Closure). Tidak dipakai di halaman (Adi Yaksa: lukisan tidak cocok untuk Profil);
+ *   adegannya di rig tetap sama: naik, menoleh ke kanvas, mengecat tiga goresan, menatap depan. Tersedia di /maskot.
+ *   (Versi kartu identitas di perut, kartu nama lanyard, dan potret mini-Maha yang literal sudah ditolak pemilik.)
  *
  * Warna dari token `--maha-*` / `--flat-*` (globals.css), sama di kedua tema. `MahaFigure` = isi gambar bersama
  * (dengan penanda `data-rig` untuk rig gerak MahaRig.tsx); `MahaFlat` = versi statis (tidak berkedip).
  * Pratinjau semua pose & ukuran: /maskot.
  */
 
-import { BLINK_Y, type RigPose } from "@/lib/maha-rig";
+import { BLINK_Y, SPARKS, type RigPose } from "@/lib/maha-rig";
 
 /** Mata (moodboard beruang flat): bola putih besar yang hampir bersentuhan, pupil lonjong tegak condong ke tengah
  * (ke arah hidung), dan kilau berupa "gigitan" putih di sudut kiri atas pupil. */
@@ -119,12 +122,15 @@ const ARM_LEAN_R = limb([150, 128], [167, 150], [134, 152], 27, 24);
 // Pose streak: lengan depan menengadah ke samping (telapak di bawah api), lengan belakang melingkar ke perut
 const ARM_FLAME = limb([54, 128], [26, 140], [20, 114], 28, 24);
 const ARM_BELLY = limb([150, 128], [163, 154], [134, 160], 26, 22);
-// Pose profil: lengan kanan memegang kuas ke arah kanvas (di dalam grup arm), lengan kiri melengkung memegang palet
-// cat di depan perut kiri (digambar setelah perut, statis terhadap badan)
+// Pose lukis (`painting`): lengan kanan memegang kuas ke arah kanvas (di dalam grup arm), lengan kiri melengkung
+// memegang palet cat di depan perut kiri (digambar setelah perut, statis terhadap badan)
 const ARM_BRUSH = limb([150, 128], [172, 140], [183, 136], 27, 23);
 const ARM_PALETTE = limb([52, 128], [34, 148], [54, 162], 27, 23);
+// Pose profil (`profile`): tapak kiri bertolak pinggang — cermin ARM_HIP (ujian) di sisi kiri; digambar DI BELAKANG
+// badan dengan warna shade, jadi yang terlihat hanya siku yang menonjol keluar kiri (sama bersihnya dengan ujian)
+const ARM_AKIMBO = limb([54, 124], [18, 140], [48, 164], 27, 22);
 
-export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile";
+export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile" | "painting";
 export type MahaCrop = "full" | "closeup" | "band";
 
 /** full = seluruh badan; closeup = kepala sampai dada (Dashboard); band = kepala sampai perut (pita halaman lain). */
@@ -134,8 +140,9 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   exam: { full: "-30 0 230 220", band: "-28 2 220 188" },
   podium: { full: "16 0 174 236", band: "20 8 168 202" },
   flame: { full: "-16 0 216 220", band: "-14 14 204 180" },
-  // profil lebih lebar ke kanan karena ada easel di samping badan
-  profile: { full: "-4 0 252 220", band: "-6 6 256 188" },
+  // profil: kanan ada kamera tripod; lukis: kanan ada easel — keduanya lebih lebar ke kanan dari badan
+  profile: { full: "-4 0 256 220", band: "-6 6 260 188" },
+  painting: { full: "-4 0 252 220", band: "-6 6 256 188" },
 };
 
 /** Titik putar & sudut awal "tangan" saat adegan masuk rig (`pop`), per pose selain wave. */
@@ -144,8 +151,10 @@ export const ARM_SETUP: Record<Exclude<MahaPose, "wave">, { armPivot: { x: numbe
   exam: { armPivot: { x: 54, y: 124 }, armFrom: -72 },
   podium: { armPivot: { x: 104, y: 150 }, armFrom: 7 },
   flame: { armPivot: { x: 54, y: 128 }, armFrom: -58 },
+  // tapak kiri berputar di bahu kiri: armFrom -48° = lengan menggantung ke bawah saat naik, lalu menekuk ke pinggang
+  profile: { armPivot: { x: 54, y: 124 }, armFrom: -48 },
   // kuas berputar di bahu kanan Maha; armFrom 42° = kuas tergantung ke bawah saat naik, lalu terangkat ke kanvas
-  profile: { armPivot: { x: 150, y: 128 }, armFrom: 42 },
+  painting: { armPivot: { x: 150, y: 128 }, armFrom: 42 },
 };
 
 /**
@@ -272,6 +281,47 @@ function Palette() {
   );
 }
 
+/** Kilau kecil 4 sudut (sparkle) berpusat di (0,0), ukuran dasar ±8 unit. */
+const SPARK_PATH = "M0 -8c1 4.2 3.8 7 8 8-4.2 1-7 3.8-8 8-1-4.2-3.8-7-8-8 4.2-1 7-3.8 8-8Z";
+/** Skala tiap kilau (spark1..6) supaya ukurannya beda-beda & terasa alami. */
+const SPARK_SCALE = [0.85, 0.6, 0.7, 0.75, 0.55, 0.65];
+/** Warna tiap kilau berselang krem & amber (kontras di pita jingga maupun dekat kamera navy). */
+const SPARK_FILL = ["var(--flat-cream)", "var(--flat-amber)", "var(--flat-cream)", "var(--flat-amber)", "var(--flat-cream)", "var(--flat-amber)"];
+
+/**
+ * "Panggung" Profil: kamera flat warna topi toga di atas tripod kayu, di kanan Maha, sedang memotret.
+ * Kamera = badan navy (`--maha-cap`) dengan gelendong atas + tombol jepret amber, lensa bundar biru di kiri
+ * (menghadap Maha), strip pegangan; tripod = tiga kaki amber tua + leher amber. Enam kilau kecil (sparkle) di
+ * sekitar kamera adalah elemen `data-spark="0..6"` yang tersembunyi secara default dan muncul-hilang saat jepretan
+ * (rig menyetel `visibility` + transform skala; lihat `SPARKS` di maha-rig.ts). Digambar di dalam root sebelum badan
+ * supaya Maha di depan, dan tidak ikut miring -4° badan.
+ */
+function CameraStage() {
+  return (
+    <g>
+      {/* tripod: kaki kiri, kanan, dan belakang + leher */}
+      <path d="M208 136 190 198M220 136 238 198M214 148v46" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="7" strokeLinecap="round" />
+      <rect x="207" y="125" width="14" height="12" rx="3.5" fill="var(--flat-amber)" />
+      {/* badan kamera (sedikit miring) */}
+      <g transform="rotate(-4 214 106)">
+        <rect x="204" y="76" width="20" height="12" rx="4" fill="var(--maha-cap-band)" />
+        <rect x="188" y="84" width="52" height="44" rx="11" fill="var(--maha-cap)" />
+        <rect x="226" y="92" width="8" height="28" rx="4" fill="var(--maha-cap-band)" />
+        <rect x="227" y="77" width="10" height="7" rx="2.5" fill="var(--flat-amber)" />
+        <circle cx="196" cy="106" r="15" fill="var(--flat-blue-deep)" />
+        <circle cx="196" cy="106" r="10" fill="var(--flat-blue)" />
+        <circle cx="192" cy="102" r="3.2" fill="#fff" />
+      </g>
+      {/* kilau kecil (sparkle) di sekitar kamera: tersembunyi saat diam, muncul-hilang bergantian saat jepret */}
+      {SPARKS.map((sp, i) => (
+        <g key={i} data-spark={i} visibility="hidden">
+          <path d={SPARK_PATH} transform={`translate(${sp.x} ${sp.y}) scale(${SPARK_SCALE[i]})`} fill={SPARK_FILL[i]} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /**
  * Isi gambar Maha (tanpa <svg>). Bagian ber-`data-rig` digerakkan MahaRig; `start` = transform awal adegan rig
  * (kosong = pose akhir, juga untuk versi statis).
@@ -311,7 +361,7 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           <Limb shape={ARM_FLAME} fill="var(--maha-body)" />
         </>
       )}
-      {pose === "profile" && (
+      {pose === "painting" && (
         <>
           <Brush />
           <Limb shape={ARM_BRUSH} fill="var(--maha-body)" />
@@ -323,12 +373,19 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
   const belly = <ellipse cx="103" cy="160" rx="30" ry="18" transform="rotate(-3 103 160)" fill="var(--maha-cream)" />;
   return (
     <g data-rig="root" transform={start?.root || undefined}>
-      {/* easel berdiri tegak di belakang Maha (tidak ikut miring -4° badan) */}
-      {pose === "profile" && <Easel />}
+      {/* kamera tripod (profile) / easel (painting) berdiri tegak di samping Maha, tidak ikut miring -4° badan */}
+      {pose === "profile" && <CameraStage />}
+      {pose === "painting" && <Easel />}
       <g transform="rotate(-4 102 200)">
         <g data-rig="body">
           {pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
           {pose === "exam" && <Limb shape={ARM_HIP} fill="var(--maha-shade)" />}
+          {pose === "profile" && (
+            <>
+              <Limb shape={ARM_REST} fill="var(--maha-shade)" />
+              <Limb shape={ARM_AKIMBO} fill="var(--maha-shade)" />
+            </>
+          )}
           <Limb shape={LEG_BACK} fill="var(--maha-shade)" />
           <Limb shape={LEG_FRONT} fill="var(--maha-body)" />
           <g data-rig="earL">
@@ -351,7 +408,7 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
               {belly}
               {arm}
             </>
-          ) : pose === "profile" ? (
+          ) : pose === "painting" ? (
             <>
               {arm}
               {belly}

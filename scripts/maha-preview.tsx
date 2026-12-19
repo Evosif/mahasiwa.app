@@ -27,7 +27,15 @@ const paint = (svg: string) => svg.replace(/var\((--[a-z0-9-]+)\)/g, (_, v: stri
 
 // Semua pita = jingga solid (--primary-solid); pita pastel per halaman ditolak pemilik
 const BAND_BG = tokens.get("--primary-solid") ?? "#c04a0e";
-const BAND: Record<MahaPose, string> = { wave: BAND_BG, folder: BAND_BG, exam: BAND_BG, podium: BAND_BG, flame: BAND_BG, profile: BAND_BG };
+const BAND: Record<MahaPose, string> = {
+  wave: BAND_BG,
+  folder: BAND_BG,
+  exam: BAND_BG,
+  podium: BAND_BG,
+  flame: BAND_BG,
+  profile: BAND_BG,
+  painting: BAND_BG,
+};
 const POSES = Object.keys(VIEW) as MahaPose[];
 
 async function png(svg: string) {
@@ -50,12 +58,13 @@ function frame(pose: MahaPose, p: RigPose) {
     .replace(/^<svg[^>]*>/, "")
     .replace(/<\/svg>$/, "")
     .replace(/data-rig="(\w+)"( transform="[^"]*")?/g, (_, k: keyof RigPose) => `data-rig="${k}"${p[k] ? ` transform="${p[k]}"` : ""}`)
-    .replace(/visibility="hidden"/g, p.shut ? 'visibility="visible"' : 'visibility="hidden"');
+    .replace(/visibility="hidden"/g, p.shut ? 'visibility="visible"' : 'visibility="hidden"')
+    .replace(/data-spark="(\d+)"( visibility="[^"]*")?/g, (_, i: string) => `data-spark="${i}" visibility="${p.sparks?.[Number(i)] ? "visible" : "hidden"}"`);
   const crop: MahaCrop = pose === "wave" ? "closeup" : "band";
   const vb = VIEW[pose][crop]!.split(" ").map(Number);
   const W = 460, H = 250;
   // Dashboard: lebar 320, miring −6° di pojok; pita lain: lebar 190, kanan 32 (lihat MahaBandCorner/MahaBandSide)
-  const w = pose === "wave" ? 320 : pose === "podium" ? 176 : pose === "profile" ? 236 : 190;
+  const w = pose === "wave" ? 320 : pose === "podium" ? 176 : pose === "profile" || pose === "painting" ? 240 : 190;
   const s = w / vb[2], h = vb[3] * s;
   const x = W - (pose === "wave" ? 4 : 32) - w, y = H - h + 12;
   const place = pose === "wave"
@@ -93,8 +102,10 @@ async function main() {
       (pose === "wave"
         ? "0.3,0.85,1.6,2.27,2.31,2.9,3.4,4.5"
         : pose === "profile"
-          ? "0.1,0.3,0.5,0.8,1.0,1.45,2.1,3.0"
-          : "0.1,0.3,0.5,0.8,1.0,1.02,2.5")
+          ? "0.1,0.3,0.5,0.8,1.0,1.22,1.4,1.62,1.9,2.4,3.0"
+          : pose === "painting"
+            ? "0.1,0.3,0.5,0.8,1.0,1.45,2.1,3.0"
+            : "0.1,0.3,0.5,0.8,1.0,1.02,2.5")
     ).split(",").map(Number);
     const setup = rigSetup(pose);
     const rig = createMahaRig({ startScale: 1.85, random: () => 0.5, setup });

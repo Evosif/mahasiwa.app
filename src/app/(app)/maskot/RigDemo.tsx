@@ -45,7 +45,13 @@ export function RigDemo() {
           <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
             <MahaBandSide key={run} pose="profile" />
           </div>
-          <figcaption className="mt-2 text-sm text-muted">Profil · memegang kartu identitas</figcaption>
+          <figcaption className="mt-2 text-sm text-muted">Profil · berpose di depan kamera tripod</figcaption>
+        </figure>
+        <figure>
+          <div className="relative h-[236px] overflow-hidden rounded-[28px] bg-primary sm:h-[250px]">
+            <MahaBandSide key={run} pose="painting" />
+          </div>
+          <figcaption className="mt-2 text-sm text-muted">Lukis (cadangan) · easel & lukisan abstrak</figcaption>
         </figure>
       </div>
       <Button variant="secondary" className="mt-3" onClick={() => setRun((n) => n + 1)}>

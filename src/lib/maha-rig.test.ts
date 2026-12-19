@@ -66,8 +66,44 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(nums(pose.body)[2])).toBeLessThan(3); // goyang kepala halus
   });
 
-  it("adegan profil: naik dengan kuas, kedip, menoleh ke kanvas & mengecat, lalu kembali tenang di pose akhir", () => {
-    const setup: RigSetup = { scene: "profile", armPivot: { x: 150, y: 128 }, armFrom: 42 };
+  it("adegan profil: naik, berpose di depan kamera tripod, dua jepretan dengan kilau kecil muncul-hilang + kedip, lalu tenang", () => {
+    const setup: RigSetup = { scene: "profile", armPivot: { x: 54, y: 124 }, armFrom: -48 };
+    const start = rigStartPose(1.85, setup);
+    expect(rootYS(start.root)[0]).toBeGreaterThan(100);
+    expect(rootYS(start.root)[1]).toBe(1);
+    expect(start.arm).toContain("rotate(-48 54 124)");
+    expect(start.sparks.every((v) => !v)).toBe(true);
+    const rig = createMahaRig({ startScale: 1.85, random: () => 0.5, setup });
+    run(rig, 1.02);
+    const first = rig.pose();
+    expect(first.shut).toBe(true); // kedip di jepretan pertama
+    expect(first.sparks[0]).toBe(true); // kilau kecil pertama muncul
+    expect(first.sparks[1]).toBe(false); // kilau berikut belum muncul
+    expect(nums(first.pupil)[0]).toBeGreaterThan(1); // menoleh ke kamera di kanan
+    run(rig, 1.12);
+    expect(rig.pose().sparks[0]).toBe(true); // masih menyala (target padam di 1.15)
+    expect(rig.pose().sparks[1]).toBe(true); // kilau kedua menyusul
+    run(rig, 1.58);
+    expect(rig.pose().sparks.slice(0, 3).every((v) => !v)).toBe(true); // ketiga kilau jepretan 1 sudah padam
+    run(rig, 1.67);
+    const second = rig.pose();
+    expect(second.shut).toBe(true); // kedip di jepretan kedua
+    expect(second.sparks[3]).toBe(true); // kilau jepretan kedua (posisi berbeda)
+    expect(second.sparks[0]).toBe(false); // kilau jepretan pertama tidak ikut menyala lagi
+    run(rig, 3.6);
+    const end = rig.pose();
+    const [y, s] = rootYS(end.root);
+    expect(Math.abs(y)).toBeLessThan(1);
+    expect(s).toBe(1);
+    expect(Math.abs(nums(end.arm)[0])).toBeLessThan(1);
+    expect(Math.abs(nums(end.body)[2])).toBeLessThan(1);
+    expect(Math.abs(nums(end.pupil)[0])).toBeLessThan(1);
+    expect(end.sparks.every((v) => !v)).toBe(true);
+    expect(end.spark1).toBe("");
+  });
+
+  it("adegan lukis (cadangan): naik dengan kuas, menoleh ke kanvas & mengecat, lalu kembali tenang di pose akhir", () => {
+    const setup: RigSetup = { scene: "painting", armPivot: { x: 150, y: 128 }, armFrom: 42 };
     const start = rigStartPose(1.85, setup);
     expect(rootYS(start.root)[0]).toBeGreaterThan(100);
     expect(rootYS(start.root)[1]).toBe(1);
