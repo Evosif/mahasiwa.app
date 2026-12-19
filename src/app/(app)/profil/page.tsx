@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { GraduationCap, Mail, Pencil } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -103,6 +104,67 @@ function StatGroup({
   );
 }
 
+/**
+ * Cincin progres level (gaya sama dengan bilah "Target harian" di Dashboard, tapi bulat): lintasan abu `--raised`,
+ * busur tebal `--flat-orange` berujung bulat dengan garis terang tipis di sisi luar isinya (seperti `.meter-fill::after`),
+ * terisi dari atas searah jarum jam lewat `.ring-grow`. Ikon petir flat ada di tengah cincin. Kosong saat 0% (tanpa
+ * busur), sama seperti meteran Dashboard; progres kecil tetap terlihat (min 6%).
+ */
+function LevelRing({ level, pct }: { level: number; pct: number }) {
+  const R = 36;
+  const C = 2 * Math.PI * R;
+  const shown = pct > 0 ? Math.max(pct, 6) : 0;
+  const len = (shown / 100) * C;
+  const style = { "--circ": C } as CSSProperties;
+  return (
+    <div
+      className="relative shrink-0"
+      role="progressbar"
+      aria-label={`Level ${level}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+    >
+      <svg viewBox="0 0 96 96" className="size-[84px] sm:size-[92px]" aria-hidden>
+        <circle cx="48" cy="48" r={R} fill="none" stroke="var(--raised)" strokeWidth="12" />
+        {shown > 0 && (
+          <g transform="rotate(-90 48 48)">
+            <circle
+              cx="48"
+              cy="48"
+              r={R}
+              fill="none"
+              stroke="var(--flat-orange)"
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeDasharray={`${C} ${C}`}
+              strokeDashoffset={C - len}
+              className="ring-grow"
+              style={style}
+            />
+            {/* garis terang tipis di sisi luar isi cincin (padanan garis terang di bilah Target harian) */}
+            <circle
+              cx="48"
+              cy="48"
+              r={R + 3.2}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity=".4"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray={`${C} ${C}`}
+              strokeDashoffset={C - len}
+              className="ring-grow"
+              style={style}
+            />
+          </g>
+        )}
+      </svg>
+      <FlatIcon name="bolt" className="absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-1/2 sm:size-10" />
+    </div>
+  );
+}
+
 export default async function ProfilPage() {
   const user = await requireUser();
   const [materials, quizAgg, cards, mastered, acts, board] = await Promise.all([
@@ -192,32 +254,18 @@ export default async function ProfilPage() {
           cols="lg:grid-cols-4"
           delay={80}
         >
-          {/* Progres level dipindah dari pita ke Ringkasan: meteran tebal ala Dashboard (ikon flat + angka + bilah) */}
-          <div className={cn(panel, "mt-4 flex items-center gap-4 px-4 py-4 sm:px-5")}>
-            <FlatIcon name="bolt" className="size-10" />
+          {/* Progres level di Ringkasan: cincin bulat gaya bilah "Target harian" Dashboard (busur tebal bulat +
+              garis terang di sisi luar isinya, ikon petir flat di tengah cincin) */}
+          <div className={cn(panel, "mt-4 flex items-center gap-4 p-4 sm:gap-5 sm:p-5")}>
+            <LevelRing level={lvl.level} pct={levelPct} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="truncate font-bold">Level {lvl.level}</p>
+                <p className="truncate font-display text-[19px] font-bold leading-none">Level {lvl.level}</p>
                 <p className="tabular shrink-0 text-[13px] font-semibold text-muted">
                   {formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP
                 </p>
               </div>
-              <div
-                role="progressbar"
-                aria-label={`Level ${lvl.level}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={levelPct}
-                className="mt-2 h-4 overflow-hidden rounded-full bg-raised"
-              >
-                {levelPct > 0 && (
-                  <div
-                    className="meter-fill bar-grow relative h-full rounded-full"
-                    style={{ width: `${Math.max(levelPct, 6)}%`, background: "var(--flat-orange)" }}
-                  />
-                )}
-              </div>
-              <p className="mt-1.5 truncate text-[12.5px] text-muted">
+              <p className="mt-2 truncate text-[12.5px] text-muted">
                 {formatNumber(lvl.needed - lvl.current)} XP lagi ke Level {lvl.level + 1}
               </p>
             </div>

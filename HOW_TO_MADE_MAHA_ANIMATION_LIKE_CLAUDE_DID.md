@@ -75,7 +75,7 @@ distinct silhouette.
 
 | Version | Why it failed | Lesson |
 | --- | --- | --- |
-| Avatar placeholder white circle, then `--maha-cream` | White looked like it spilled on orange; `--maha-cream` then looked "kusam" (dull) | A placeholder on the orange band needs a **vivid** flat colour: bright `--flat-amber` circle with dark brown `--maha-ink` initial (vivid lemon-yellow on orange). |
+| Avatar placeholder white circle | Looked like white spilled on orange | Colour belongs to the theme: warm `--maha-cream` on the band. |
 | Holding a horizontal ID card in both paws at the belly (`IdCard`) | Felt like a generic "person holds a card" clip-art; same "held object at belly" composition as folder; paws covered the card | A card in front of the belly is not a *stage*; it's a sticker. |
 | Lanyard name badge on chest (`NameBadge`) | Still a "thing on the belly" variant; the lanyard crossed the face/chest and looked like decoration | Changing object ≠ changing pose/composition. |
 | Easel + brush + palette (`Easel`, `Brush`, `Palette`) + abstract canvas | Pose direction accepted ("oke good") after the canvas art was swapped twice (literal portrait → abstract Gestalt closure). Then tester Adi Yaksa said painting doesn't fit the Profil page; owner: "simpan aja animasi lukisan kita" → kept as backup pose `painting` (still on `/maskot`), replaced on Profil by the camera tripod | The pose and its motion were good craft, but the **page meaning** must match: Profil = your profile photo, not art class. Keep rejected-but-good work as a named backup pose instead of deleting it. |

@@ -408,6 +408,16 @@ body {
 .bar-grow {
   animation: bar-grow 0.8s var(--ease-soft) 0.15s backwards;
 }
+/* Cincin progres (ring level di Profil): busur terisi dari atas searah jarum jam, gaya sama dengan .bar-grow.
+   Elemen menyimpan nilai akhir di atribut stroke-dashoffset; keyframe hanya menentukan titik awalnya (--circ). */
+@keyframes ring-grow {
+  from {
+    stroke-dashoffset: var(--circ);
+  }
+}
+.ring-grow {
+  animation: ring-grow 0.8s var(--ease-soft) 0.15s backwards;
+}
 /* Versi tegak (batang grafik XP mingguan di halaman Streak) */
 @keyframes bar-rise {
   from {
