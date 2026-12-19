@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Ikon garis **UTS** (khusus pilihan Jenis ujian di popup Buat Prediksi): lingkaran yang separuh kanannya terisi —
+ * Ikon garis **UTS** (khusus pilihan Jenis ujian di popup Buat Prediksi): lingkaran yang separuh kanannya terisi,
  * "baru separuh jalan" / tengah semester. Memakai `currentColor`: redup (`text-muted`) saat belum dipilih, biru
  * saat kartunya aktif. (Latihan, Kuis, dan UAS memakai ikon flat di `FlatIcon`.)
  */

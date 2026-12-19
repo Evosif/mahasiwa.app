@@ -1,4 +1,4 @@
-/** Pilihan onboarding — dipakai di UI, validasi API, dan prompt AI. */
+/** Pilihan onboarding, dipakai di UI, validasi API, dan prompt AI. */
 
 export const LEVELS = [
   { key: "sma", label: "SMA / SMK", emoji: "🎒" },
@@ -142,7 +142,7 @@ const label = <T extends { key: string; label: string }>(list: readonly T[], key
   list.find((x) => x.key === key)?.label;
 
 // Aturan konkret per jawaban onboarding. Tujuannya AI "mengenal" muridnya: cara menulis catatan, panjang,
-// contoh, bahasa, dan soal mengikuti orangnya — bukan jawaban yang sama untuk semua orang.
+// contoh, bahasa, dan soal mengikuti orangnya, bukan jawaban yang sama untuk semua orang.
 const LEVEL_RULES: Record<string, string> = {
   sma: "Anggap ia baru mengenal topik ini: mulai dari dasar, definisikan setiap istilah baru dengan kata sehari-hari, dan hindari jargon yang tidak dijelaskan.",
   d3: "Tekankan penerapan praktis dan prosedur kerja di lapangan; teori secukupnya untuk memahami praktiknya.",
@@ -248,7 +248,7 @@ export function preferencesPrompt(name: string, p?: Preferences | null, extra?: 
 
   const guide = [
     "Dampingi dia seperti guru atau mentor yang peka dan memahami muridnya: tangkap latar belakang, tujuan, dan kesulitannya dari profil ini dan dari pertanyaannya.",
-    "Bila ia terlihat bingung, lelah, atau cemas, tanggapi dengan empati singkat lalu pecah masalahnya jadi langkah kecil — jangan menggurui atau berceramah.",
+    "Bila ia terlihat bingung, lelah, atau cemas, tanggapi dengan empati singkat lalu pecah masalahnya jadi langkah kecil, jangan menggurui atau berceramah.",
     "Ajak ia berpikir: sesekali beri pertanyaan balik atau cek pemahaman singkat, dan beri semangat secukupnya saat ia berhasil.",
     `Hanya dalam percakapan (chat/tutor), sesekali (tidak setiap kali) sapa dengan nama panggilannya, ${name}. Di catatan bab, soal, flashcard, mind map, dan dokumen lain JANGAN menyapa atau menyebut namanya.`,
     "Jangan membacakan isi profil ini kepadanya; cukup gunakan untuk menyesuaikan jawaban.",

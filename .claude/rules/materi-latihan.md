@@ -27,7 +27,7 @@ Mimics pelajarin.ai. Segmented tabs:
 - Review session (`FlashcardReview`, 2026-12-18): keyboard like Anki (Space/Enter = flip, 1–4 = Lupa/Sulit/Bisa/Mudah once flipped; ignored in inputs/dialogs and when the focused `FlipCard` already handled the key; hint line from `lg`); short `benar` sound for Bisa/Mudah, `selesai`/`target` sound on the last card, and `DailyGoalNote` on the "Sesi selesai" screen (from `status` of `POST /api/flashcards/[id]/review`).
 
 ## SRS (`src/lib/srs.ts`)
-- SM-2 like Anki: a new card — Sulit/Bisa → tomorrow, Mudah → 4 days; then Sulit ×1.2, Bisa ×ease, Mudah ×ease×1.3; Lupa → 10 minutes and ease −0.2.
+- SM-2 like Anki: a new card, Sulit/Bisa → tomorrow, Mudah → 4 days; then Sulit ×1.2, Bisa ×ease, Mudah ×ease×1.3; Lupa → 10 minutes and ease −0.2.
 - The interval labels on the Lupa/Sulit/Bisa/Mudah buttons are computed per card (`nextInterval` + `intervalLabel`, `srs` data in `DeckCard`); a static "3 hari+" label used to disagree with the real schedule.
 
 ## Quiz (`/materi/[id]/kuis`, `QuizPanel`; 2026-09-27)

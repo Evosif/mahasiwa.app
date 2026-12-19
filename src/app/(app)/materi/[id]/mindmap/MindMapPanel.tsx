@@ -450,7 +450,7 @@ function Outline({ tree, onChapter }: { tree: MindNode; onChapter?: (i: number) 
                               <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-muted/60" />
                               <span className="min-w-0 [overflow-wrap:anywhere]">
                                 <span className="font-medium text-ink">{l.label}</span>
-                                {l.note && <span className="text-muted"> — {l.note}</span>}
+                                {l.note && <span className="text-muted">: {l.note}</span>}
                               </span>
                             </li>
                           ))}

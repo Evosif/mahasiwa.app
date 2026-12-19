@@ -59,9 +59,9 @@ const MODE_RULES: Record<NoteMode, string> = {
   kilat:
     "Mode KILAT (untuk mengulang cepat): padat dan langsung ke inti, tetapi SEMUA konsep penting bab tetap tercakup. Pembuka satu kalimat. Isi berupa poin, dan SETIAP poin kalimat lengkap yang menjelaskan (boleh diawali istilah tebal), bukan potongan kata. Lewati daftar \"Istilah penting\" kecuali sangat perlu. \"Cek pemahaman\" cukup 1–2 pertanyaan.",
   standar:
-    "Mode STANDAR (paham konsep): ringkas — tiap konsep penting dijelaskan singkat lewat paragraf pendek plus satu contoh nyata, tanpa kalimat pengantar atau pengulangan; poin hanya untuk daftar/langkah.",
+    "Mode STANDAR (paham konsep): ringkas. Tiap konsep penting dijelaskan singkat lewat paragraf pendek plus satu contoh nyata, tanpa kalimat pengantar atau pengulangan; poin hanya untuk daftar/langkah.",
   lengkap:
-    "Mode LENGKAP (mendalam): tetap padat, tanpa bertele-tele — bahas sebab-akibat dan mekanismenya secara singkat namun tuntas, beri 2 contoh untuk konsep penting, kaitkan antarbagian, dan sertakan contoh soal beserta pembahasannya bila relevan.",
+    "Mode LENGKAP (mendalam): tetap padat tanpa bertele-tele. Bahas sebab-akibat dan mekanismenya secara singkat namun tuntas, beri 2 contoh untuk konsep penting, kaitkan antarbagian, dan sertakan contoh soal beserta pembahasannya bila relevan.",
 };
 
 const TONE_RULES: Record<NoteTone, string> = {

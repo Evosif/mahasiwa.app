@@ -13,7 +13,7 @@ import { ExamMock, HeroVisual, OnboardingMock, StepLearn, StepProcess, StepUploa
 import { Showcase } from "@/components/landing/Showcase";
 
 export const metadata: Metadata = {
-  title: { absolute: "mahasiswa.app — pahami materi kuliahmu, siap UTS & UAS" },
+  title: { absolute: "mahasiswa.app, pahami materi kuliahmu, siap UTS & UAS" },
   description:
     "Upload slide, PDF, atau foto catatan. AI menyusun catatan per bab yang mudah dipahami, lalu melatihmu lewat kuis, flashcard, dan prediksi soal ujian. Gratis untuk mahasiswa semua jurusan.",
   alternates: { canonical: "/" },
@@ -119,7 +119,7 @@ function SectionHead({ eyebrow, title, desc, left }: { eyebrow: string; title: s
 export default async function Home() {
   const session = await getSession();
   const cta = session ? "/dashboard" : "/register"; // daftar dulu (Google/email), kenalan sesudahnya; /onboarding khusus link Instagram
-  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar — Gratis";
+  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar, Gratis";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -434,7 +434,7 @@ export default async function Home() {
               </ul>
             </nav>
           </div>
-          <p className="mt-8 border-t border-line pt-6 text-sm text-muted">© {new Date().getFullYear()} mahasiswa.app — pakai AI sebagai tutor, bukan joki.</p>
+          <p className="mt-8 border-t border-line pt-6 text-sm text-muted">© {new Date().getFullYear()} mahasiswa.app, pakai AI sebagai tutor, bukan joki.</p>
         </div>
       </footer>
     </div>

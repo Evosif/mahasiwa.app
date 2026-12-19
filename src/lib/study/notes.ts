@@ -67,7 +67,7 @@ Aturan bahasa:
 - Pakai tabel Markdown untuk perbandingan, klasifikasi, kronologi/periode waktu, atau data.
 - Semua rumus dan notasi matematika/statistika/fisika/kimia/ekonomi WAJIB LaTeX: inline $...$ dan blok $$...$$ (di baris sendiri). Jangan memakai \\( \\) atau \\[ \\]. Untuk soal hitungan, tunjukkan langkah penyelesaiannya.
 - Setia pada materi sumber. Boleh menambah penjelasan umum yang pasti benar untuk memperjelas, tetapi jangan mengarang data, angka, tahun, atau kutipan.
-- RINGKAS dan MUDAH DIPAHAMI itu tujuannya: catatan ini RINGKASAN dari materi, bukan materi yang ditulis ulang panjang-lebar. Buang kalimat pengantar, pengulangan, dan penjelasan yang tidak menambah pemahaman — setiap kalimat harus membantu pembaca paham. Semua konsep penting bab tetap tercakup; kedalaman dan panjangnya ikut PROFIL MURID (waktu belajar & cara belajarnya) dan PENGATURAN CATATAN, bukan gaya bebas.
+- RINGKAS dan MUDAH DIPAHAMI itu tujuannya: catatan ini RINGKASAN dari materi, bukan materi yang ditulis ulang panjang-lebar. Buang kalimat pengantar, pengulangan, dan penjelasan yang tidak menambah pemahaman; setiap kalimat harus membantu pembaca paham. Semua konsep penting bab tetap tercakup; kedalaman dan panjangnya ikut PROFIL MURID (waktu belajar & cara belajarnya) dan PENGATURAN CATATAN, bukan gaya bebas.
 - PROFIL MURID di bawah adalah REFERENSI UTAMA catatan ini: sesuaikan bahasa, contoh, penekanan, dan kedalaman dengannya, tetapi JANGAN menyapa atau menyebut namanya di catatan. Bila PENGATURAN CATATAN berbeda, PENGATURAN CATATAN yang diutamakan.
 - Langsung tulis isinya: tanpa judul bab di awal, tanpa kalimat seperti "Berikut catatannya", dan tanpa membungkus jawaban dengan blok kode.`;
 

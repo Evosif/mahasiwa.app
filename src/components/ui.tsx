@@ -28,7 +28,7 @@ export function Button({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: keyof typeof sizes; loading?: boolean }) {
   // Saat memuat tombol tetap berwarna penuh (ada spinner). Saat nonaktif biasa: abu netral yang terbaca,
-  // tanpa alas 3D (lihat aturan [data-off] di globals.css) — oranye pucat sulit dibaca.
+  // tanpa alas 3D (lihat aturan [data-off] di globals.css), oranye pucat sulit dibaca.
   const off = !!disabled && !loading;
   return (
     <button

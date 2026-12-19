@@ -9,12 +9,12 @@ import { popupField } from "./ui";
 const PAGE = 8;
 
 /**
- * Pilih mata kuliah lewat chip yang bisa diketuk (pola "mood chips" moodboard redesign 2026-12-18) — bukan
+ * Pilih mata kuliah lewat chip yang bisa diketuk (pola "mood chips" moodboard redesign 2026-12-18), bukan
  * dropdown. Chip terpilih = pil jingga penuh; "+ Mata kuliah baru" bergaris putus mengubah baris menjadi kolom
  * nama. Bila mata kuliah banyak, chip dibagi per halaman (8 sekaligus; mis. 1–8, lalu chip "9–16 ›" untuk
- * pindah, dan "‹ 1–8" untuk kembali) — tidak ada gulir di dalam modal. Halaman awal mengikuti chip terpilih.
+ * pindah, dan "‹ 1–8" untuk kembali), tidak ada gulir di dalam modal. Halaman awal mengikuti chip terpilih.
  * Selama mengetik nama baru, kolom tetap terbuka (tidak berubah jadi chip walau namanya kebetulan sama
- * dengan yang sudah ada — beri tanda halus). Membatalkan nama baru mengembalikan pilihan sebelumnya.
+ * dengan yang sudah ada, beri tanda halus). Membatalkan nama baru mengembalikan pilihan sebelumnya.
  * `courses === null` = daftar belum dimuat.
  */
 export function CourseChips({
@@ -144,7 +144,7 @@ export function CourseChips({
             )}
           </div>
           {existing && trimmed && existing.toLowerCase() === trimmed.toLowerCase() && (
-            <p className="mt-1.5 text-xs text-muted">Sudah ada di daftar — akan memakai &ldquo;{existing}&rdquo;.</p>
+            <p className="mt-1.5 text-xs text-muted">Sudah ada di daftar, jadi akan memakai &ldquo;{existing}&rdquo;.</p>
           )}
         </div>
       )}

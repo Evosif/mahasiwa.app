@@ -388,7 +388,7 @@ Format untuk SETIAP bab (urut):
 ### Bab N: judul bab
 - 3–5 poin inti, masing-masing kalimat lengkap yang singkat (inti pemahaman, bukan daftar kata).
 - **Rumus:** rumus penting dalam LaTeX $...$ beserta arti simbolnya (hanya bila ada).
-- **Istilah:** 2–4 istilah — arti singkat (hanya yang penting).
+- **Istilah:** 2–4 istilah, arti singkat (hanya yang penting).
 - **⚠️ Jebakan:** 1 hal yang sering keliru atau tertukar (hanya bila ada).
 
 Akhiri dengan "### Cek cepat sebelum ujian": 5 pertanyaan singkat yang menguji pemahaman (tanpa jawaban).
@@ -532,7 +532,7 @@ Format JSON: {"questions":[{"question":"...","options":["...","...","...","..."]
     ],
     opts,
   );
-  // AI cenderung menaruh jawaban benar berpola (A,B,C,D,…) — acak urutan opsi.
+  // AI cenderung menaruh jawaban benar berpola (A,B,C,D,…), acak urutan opsi.
   return questions.slice(0, o.count).map((q) => {
     const order = shuffle([0, 1, 2, 3]);
     return { question: q.question, explanation: q.explanation, chapter: toIndex(q.chapter), options: order.map((i) => q.options[i]), answerIndex: order.indexOf(q.answerIndex) };

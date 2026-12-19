@@ -69,8 +69,8 @@ export default async function MaskotPage() {
       <section className="fade-up mt-5 rounded-3xl border-2 border-line bg-card p-6" style={{ animationDelay: "140ms" }}>
         <h2 className="font-sans text-[13px] font-semibold uppercase tracking-wide text-muted">Avatar placeholder</h2>
         <p className="mt-2 text-sm text-muted">
-          Pengganti foto profil bila belum memasang foto: <strong>kepala Maha tegak</strong> (mata, senyum, telinga, topi
-          — tanpa lengan/perut/kaki dan tanpa kemiringan) terhimpit di bulatan putih, gambar prerendered dari{" "}
+          Pengganti foto profil bila belum memasang foto: <strong>kepala Maha tegak</strong> (mata, senyum, telinga, topi;
+          tanpa lengan/perut/kaki dan tanpa kemiringan) terhimpit di bulatan putih, gambar prerendered dari{" "}
           <code className="rounded bg-raised px-1">scripts/build-avatar.tsx</code>.
         </p>
         <div className="mt-5 flex flex-wrap items-end gap-8">

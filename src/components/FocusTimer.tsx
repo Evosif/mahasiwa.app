@@ -409,7 +409,7 @@ export function FocusTimer({ dailyMinutes }: { dailyMinutes?: number | null }) {
                 label="Notifikasi"
                 desc={
                   perm === "denied"
-                    ? "Diblokir browser — izinkan di pengaturan situs"
+                    ? "Diblokir browser. Izinkan di pengaturan situs"
                     : perm === "unsupported"
                       ? "Browser ini tidak mendukung notifikasi"
                       : "Kabari saat sesi selesai"

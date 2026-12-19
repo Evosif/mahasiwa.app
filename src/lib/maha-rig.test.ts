@@ -66,6 +66,18 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(nums(pose.body)[2])).toBeLessThan(3); // goyang kepala halus
   });
 
+  it("napas idle mengalir mulus per frame (bukan melompat antar 2–3 nilai skala)", () => {
+    const rig = createMahaRig({ startScale: 1.55, random: () => 0.37 });
+    run(rig, 10);
+    // skala vertikal badan selama 1,8 dtk (setengah siklus napas) di 60 fps
+    const sy = new Set<number>();
+    for (let i = 0; i < 108; i++) {
+      rig.step(1 / 60);
+      sy.add(nums(rig.pose().body)[4]);
+    }
+    expect(sy.size).toBeGreaterThan(60);
+  });
+
   it("adegan profil: naik, berpose di depan kamera tripod, dua jepretan dengan kilau kecil muncul-hilang + kedip, lalu tenang", () => {
     const setup: RigSetup = { scene: "profile", armPivot: { x: 54, y: 124 }, armFrom: -48 };
     const start = rigStartPose(1.85, setup);

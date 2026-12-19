@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, KeyRound, Loader2, LogOut, Trash2 } from "lucide-react";
 import { Button, ErrorText, Input, popupField, popupFieldDanger, popupLabel } from "@/components/ui";
@@ -201,61 +201,10 @@ async function toSquareJpeg(file: File) {
 }
 
 /**
- * Cincin progres level di sekeliling avatar (di atas pita jingga solid `--primary-solid`): PUTIH bersih di atas
- * pita jingga — lintasan `rgb(255 255 255 / 0.22)` (alur samar), busur `#fff` berujung bulat. Bukan warna jingga/
- * amber karena di atas latar jingga jadi menyatu ("jangan kombinasikan warna orange ring dengan background jingga").
- * Cincin punya celah ±5 px dari lingkaran putih avatar (kotak 106/122/138 px; avatar 80/96/112 px) sehingga tidak
- * "luluh" dengan avatar — terbaca sebagai meteran tersendiri. Terisi dari atas searah jarum jam lewat `.ring-grow`;
- * 0% = tanpa busur (sama seperti meteran Dashboard), min 6%.
- * @debug paksa busur penuh 100% (query `?debug=true`), tanpa glow.
+ * Unggah / hapus foto profil, dipakai avatar di pita dan baris "Foto profil" di Akun (dua tempat, satu logika).
+ * Foto dipotong persegi di perangkat (`toSquareJpeg`) sebelum dikirim.
  */
-function AvatarRing({ pct, debug = false }: { pct: number; debug?: boolean }) {
-  const R = 46;
-  const C = 2 * Math.PI * R;
-  const shown = debug ? 100 : pct > 0 ? Math.max(pct, 6) : 0;
-  const len = (shown / 100) * C;
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 size-full">
-      <circle cx="50" cy="50" r={R} fill="none" stroke="rgb(255 255 255 / 0.22)" strokeWidth="5.5" />
-      {shown > 0 && (
-        <g transform="rotate(-90 50 50)">
-          <circle
-            cx="50"
-            cy="50"
-            r={R}
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="5.5"
-            strokeLinecap="round"
-            strokeDasharray={`${C} ${C}`}
-            strokeDashoffset={C - len}
-            className="ring-grow"
-            style={{ "--circ": C } as React.CSSProperties}
-          />
-        </g>
-      )}
-    </svg>
-  );
-}
-
-export function AvatarPicker({
-  id,
-  name,
-  v,
-  level,
-  pct,
-  xpLabel,
-  debug = false,
-}: {
-  id: string;
-  name: string;
-  v: number;
-  level: number;
-  pct: number;
-  /** teks rasio XP untuk tooltip/label aksesibilitas cincin, mis. "80 / 150 XP" */
-  xpLabel: string;
-  debug?: boolean;
-}) {
+function useAvatarPhoto() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -294,14 +243,94 @@ export function AvatarPicker({
     }
   }
 
-  // Ditaruh di pita jingga Profil: bulatan putih dengan gambar Maha close-up terhimpit (placeholder prerendered,
-  // lihat scripts/build-avatar.tsx) — bukan huruf awal. Cincin progres level PUTIH mengelilingi avatar (AvatarRing)
-  // dengan celah dari avatar. Tanpa badge kamera mengambang (dulu menutupi cincin); aksi ganti foto ada di tautan
-  // berikon kamera di bawah avatar (+ overlay hover di desktop).
+  const fileInput = <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />;
+  return { busy, error, open: () => input.current?.click(), remove, fileInput };
+}
+
+/**
+ * `true` sesaat setelah komponen terpasang. Isian cincin dimulai dari sini, bukan saat halaman dirender: animasi
+ * yang berjalan bersamaan dengan hidrasi tidak kebagian frame (cincin langsung tampak penuh).
+ */
+function usePlayAfterMount(ms = 150) {
+  const [play, setPlay] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setPlay(true), ms);
+    return () => window.clearTimeout(id);
+  }, [ms]);
+  return play;
+}
+
+/**
+ * Cincin progres level di sekeliling avatar (permintaan pemilik: "level itu jadi ring di profile user"), di kartu
+ * header Profil yang menyatu dengan latar halaman (tanpa kartu). Dulu di atas pita jingga: warna apa pun bentrok di sana (biru: "desainer bodoh";
+ * oranye/amber hilang; putih hambar), jadi pitanya yang diganti kartu. Warna HIJAU (pemilik: "dopamin user naik,
+ * bisa warna hijau"; hijau = progres/berhasil di app ini): busur `--flat-green` + alas 3D tipis
+ * `--flat-orange-deep` `--flat-green-deep` (seperti tombol `.btn-3d`) di alur `--line` (terlihat di latar `--paper`). Tanpa glow,
+ * tanpa kilau. Busur mengisi sekali (`.ring-arc`, transisi 0,9 dtk setelah `play`); "Kurangi animasi" = langsung penuh.
+ */
+function AvatarRing({ pct, play, debug = false }: { pct: number; play: boolean; debug?: boolean }) {
+  const R = 42;
+  const C = 2 * Math.PI * R;
+  const shown = debug ? 100 : pct > 0 ? Math.max(pct, 6) : 0;
+  const len = (shown / 100) * C;
+  const arc = (stroke: string, dy: number) => (
+    <g transform={`translate(0 ${dy}) rotate(-90 50 50)`}>
+      <circle
+        cx="50"
+        cy="50"
+        r={R}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="8"
+        strokeLinecap="round"
+        strokeDasharray={`${C} ${C}`}
+        strokeDashoffset={play ? C - len : C}
+        className="ring-arc"
+      />
+    </g>
+  );
   return (
-    <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-center">
+    <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 size-full">
+      <circle cx="50" cy="50" r={R} fill="none" stroke="var(--line)" strokeWidth="8" />
+      {shown > 0 && (
+        <>
+          {arc("var(--flat-green-deep)", 1.6)}
+          {arc("var(--flat-green)", 0)}
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Avatar besar di header Profil: foto pengguna atau kepala Maha (placeholder), dikelilingi cincin progres level
+ * (angka levelnya ada di teks samping avatar, hijau sewarna cincin; lencana di cincin ditolak pemilik). Klik avatar =
+ * ganti foto (overlay kamera saat hover/fokus); ganti/hapus juga ada di Akun.
+ */
+export function AvatarPicker({
+  id,
+  name,
+  v,
+  level,
+  pct,
+  xpLabel,
+  debug = false,
+}: {
+  id: string;
+  name: string;
+  v: number;
+  level: number;
+  pct: number;
+  /** teks rasio XP untuk tooltip/label aksesibilitas cincin, mis. "80 / 150 XP" */
+  xpLabel: string;
+  debug?: boolean;
+}) {
+  const photo = useAvatarPhoto();
+  const play = usePlayAfterMount();
+  return (
+    <div className="flex shrink-0 flex-col items-center">
       <div
-        className="relative grid size-[106px] place-items-center rounded-full sm:size-[122px] lg:size-[138px]"
+        className="relative grid size-[140px] place-items-center rounded-full sm:size-[148px] lg:size-[164px]"
         role="progressbar"
         aria-label={`Level ${level}, ${xpLabel}`}
         aria-valuemin={0}
@@ -310,37 +339,59 @@ export function AvatarPicker({
         title={`Level ${level} · ${xpLabel}`}
         data-ring-debug={debug ? "true" : undefined}
       >
-        <AvatarRing pct={pct} debug={debug} />
+        <AvatarRing pct={pct} play={play} debug={debug} />
         <button
           type="button"
-          onClick={() => input.current?.click()}
-          disabled={busy}
-          className="press group relative block rounded-full bg-white"
-          aria-label="Ganti foto profil"
+          onClick={photo.open}
+          disabled={photo.busy}
+          className="press group relative block rounded-full bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          aria-label={v > 0 ? "Ganti foto profil" : "Tambah foto profil"}
         >
-          <Avatar id={id} name={name} v={v} className="size-20 sm:size-24 lg:size-28" />
-          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition group-hover:opacity-100">
-            <Camera className="size-6" />
+          <Avatar id={id} name={name} v={v} className="size-[94px] sm:size-[100px] lg:size-[110px]" />
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <Camera className="size-6" strokeWidth={2.2} />
           </span>
-          {busy && (
+          {photo.busy && (
             <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white">
               <Loader2 className="size-6 animate-spin" />
             </span>
           )}
         </button>
       </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      <div className="flex items-center gap-2 text-xs font-bold text-white">
-        <button type="button" onClick={() => input.current?.click()} disabled={busy} className="flex items-center gap-1.5 hover:underline">
-          <Camera className="size-3.5" strokeWidth={2.4} /> {v > 0 ? "Ganti foto" : "Tambah foto"}
+      {photo.fileInput}
+      {photo.error && <p className="mt-3 max-w-44 rounded-lg bg-danger-soft px-2 py-1 text-center text-xs text-danger">{photo.error}</p>}
+    </div>
+  );
+}
+
+/** Baris "Foto profil" di Akun: pratinjau kecil + Tambah/Ganti foto + Hapus (bila ada foto). */
+export function PhotoRow({ id, name, v }: { id: string; name: string; v: number }) {
+  const photo = useAvatarPhoto();
+  return (
+    <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+      <Avatar id={id} name={name} v={v} className="size-11 ring-2 ring-line" />
+      <button
+        type="button"
+        onClick={photo.open}
+        disabled={photo.busy}
+        className="press flex flex-1 items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-sm font-semibold transition hover:border-primary hover:text-primary disabled:opacity-50 sm:flex-none sm:px-4"
+      >
+        {photo.busy ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />} {v > 0 ? "Ganti foto" : "Tambah foto"}
+      </button>
+      {v > 0 && (
+        <button
+          type="button"
+          onClick={photo.remove}
+          disabled={photo.busy}
+          aria-label="Hapus foto"
+          title="Hapus foto"
+          className="grid size-10 shrink-0 place-items-center rounded-xl text-muted transition-colors hover:text-danger disabled:opacity-50"
+        >
+          <Trash2 className="size-[18px]" strokeWidth={1.8} />
         </button>
-        {v > 0 && (
-          <button type="button" onClick={remove} disabled={busy} className="grid size-6 place-items-center rounded-full hover:bg-white/15" aria-label="Hapus foto">
-            <Trash2 className="size-3.5" strokeWidth={2.4} />
-          </button>
-        )}
-      </div>
-      {error && <p className="max-w-48 rounded-lg bg-[var(--maha-cream)] px-2 py-1 text-center text-xs text-danger">{error}</p>}
+      )}
+      {photo.fileInput}
+      {photo.error && <p className="basis-full text-xs text-danger">{photo.error}</p>}
     </div>
   );
 }

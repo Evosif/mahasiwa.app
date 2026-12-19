@@ -576,7 +576,7 @@ function Option({
 /**
  * Ringkasan akhir yang ringkas (pemilik 2026-10-10: "ringkas / minimalis dan wow untuk mobile"): SATU kartu ala kartu
  * jawaban terpilih (garis + alas 3D oranye, isian lembut), berisi tiga angka target dalam satu baris, lalu satu
- * kalimat penutup. Tanpa daftar rekap/ubin warna-warni — pengguna baru saja menjawab semuanya layar demi layar.
+ * kalimat penutup. Tanpa daftar rekap/ubin warna-warni, pengguna baru saja menjawab semuanya layar demi layar.
  */
 function Plan({ a }: { a: Answers }) {
   const daily = DAILY.find((d) => d.minutes === a.dailyMinutes);
@@ -588,7 +588,7 @@ function Plan({ a }: { a: Answers }) {
   ];
   return (
     <div className="pop-in space-y-5">
-      {/* Kartu putih dengan garis & alas 3D oranye (tanpa isian — isian lembut di kartu sebesar ini dinilai berat);
+      {/* Kartu putih dengan garis & alas 3D oranye (tanpa isian, isian lembut di kartu sebesar ini dinilai berat);
           angka oranye besar, label kecil redup, tanpa garis pembatas supaya ringan */}
       <div className={cn("rounded-2xl", CHOICE, "border-primary bg-card shadow-[0_3px_0_var(--primary)]")}>
         <div className="grid grid-cols-3 px-1 py-6 sm:py-7">

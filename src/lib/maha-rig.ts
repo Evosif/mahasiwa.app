@@ -13,16 +13,16 @@
  *   2,80  melompat ke ukuran normal (squash & stretch tipis) sambil tangan terangkat dari bawah lalu melambai 2×
  *   4,20  diam-hidup: napas & goyang kepala sangat halus, sesekali kedip & melirik
  *
- * Adegan masuk Profil (pose `profile`, detik — berpose untuk foto profil di depan kamera tripod):
+ * Adegan masuk Profil (pose `profile`, detik, berpose untuk foto profil di depan kamera tripod):
  *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, tapak kiri (di pinggang) ikut terayun dari bawah
  *   0,55  badan tegak, lalu menoleh ke kamera di kanan (mata melirik kanan, badan sedikit miring ke kamera)
  *   0,95  jepretan pertama: Maha berkedip (0,96) + tiga kilau kecil (`spark1..3`) muncul-hilang bergantian di sekitar
- *         kamera (0,95 / 1,05 / 1,15, masing-masing padam 0,2 dtk kemudian) — sparkling kecil, bukan kilat besar
+ *         kamera (0,95 / 1,05 / 1,15, masing-masing padam 0,2 dtk kemudian), sparkling kecil, bukan kilat besar
  *   1,38  badan miring sedikit ke sisi lain, tetap melihat kamera
  *   1,60  jepretan kedua: kedip (1,61) + tiga kilau kecil lain (`spark4..6`) di posisi berbeda (1,60 / 1,70 / 1,80)
  *   2,20  menatap depan lagi, 2,42 kedip kecil, 2,80 diam-hidup
  *
- * Adegan Lukis (pose `painting`, cadangan yang disimpan — easel + lukisan abstrak):
+ * Adegan Lukis (pose `painting`, cadangan yang disimpan, easel + lukisan abstrak):
  *   0,12  naik dari tepi bawah pita dengan badan sedikit miring, kuas cat (lengan kanan) ikut terangkat dari sudut awal
  *   0,55  badan tegak, lalu menoleh ke kanvas easel di kanan (mata melirik kanan, badan sedikit miring ke kanvas)
  *   0,95  kedip sekali
@@ -41,9 +41,13 @@ function tick(s: Spring, h: number) {
   s.x += s.v * h;
 }
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const r2 = (n: number) => (Math.round(n * 100) / 100).toString();
+/**
+ * Angka transform ditulis 4 desimal. Dulu 2 desimal: napas idle hanya ±0,008 skala, jadi skalanya cuma melompat
+ * 0,99 → 1,00 → 1,01 (badan naik-turun ±1 px per lompatan) dan terlihat patah-patah. 4 desimal = mulus tiap frame.
+ */
+const r2 = (n: number) => (Math.round(n * 10000) / 10000).toString();
 
-/** Bagian kilau kecil (sparkle) kamera — 3 untuk jepretan pertama, 3 untuk jepretan kedua. */
+/** Bagian kilau kecil (sparkle) kamera, 3 untuk jepretan pertama, 3 untuk jepretan kedua. */
 export const SPARK_PARTS = ["spark1", "spark2", "spark3", "spark4", "spark5", "spark6"] as const;
 export type SparkPart = (typeof SPARK_PARTS)[number];
 /** Bagian yang digerakkan (atribut `data-rig` di SVG). */
@@ -54,7 +58,7 @@ export type RigPart =
 export type RigPose = Record<RigPart, string> & {
   /** mata tertutup penuh: bola mata disembunyikan & garis "∪" ditampilkan */
   shut: boolean;
-  /** tiap kilau kecil tampil (`true`) atau tersembunyi (`false`) — elemen `[data-spark]` di SVG */
+  /** tiap kilau kecil tampil (`true`) atau tersembunyi (`false`), elemen `[data-spark]` di SVG */
   sparks: boolean[];
 };
 
@@ -182,7 +186,7 @@ export function createMahaRig({
   let nextGlance = idleAt + 2.8;
   let glanceBack = Infinity;
 
-  // [waktu, aksi] — adegan `pop`: naik (badan sedikit miring lalu tegak), tangan ke tempatnya, kedip sekali
+  // [waktu, aksi], adegan `pop`: naik (badan sedikit miring lalu tegak), tangan ke tempatnya, kedip sekali
   const popCues: [number, () => void][] = [
     [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
     [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
@@ -190,7 +194,7 @@ export function createMahaRig({
     [0.95, () => { blinks.push(0.95); }],
   ];
 
-  // [waktu, aksi] — adegan Profil: naik, berpose menghadap kamera tripod, dua jepretan (kilau kecil muncul-hilang +
+  // [waktu, aksi], adegan Profil: naik, berpose menghadap kamera tripod, dua jepretan (kilau kecil muncul-hilang +
   // kedip), lalu tenang. Tiap kilau menyala ~0,2 dtk lalu padam (target 0), jadi terlihat sparkling kecil.
   const profileCues: [number, () => void][] = [
     [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
@@ -214,7 +218,7 @@ export function createMahaRig({
     [2.42, () => { blinks.push(2.42); }],
   ];
 
-  // [waktu, aksi] — adegan Lukis (cadangan): naik, menoleh ke kanvas easel & mengecat tiga goresan, lalu menatap depan
+  // [waktu, aksi], adegan Lukis (cadangan): naik, menoleh ke kanvas easel & mengecat tiga goresan, lalu menatap depan
   const paintingCues: [number, () => void][] = [
     [0.12, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
     [0.38, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.72 }); }],
@@ -229,7 +233,7 @@ export function createMahaRig({
     [2.35, () => { blinks.push(2.35); }],
   ];
 
-  // [waktu, aksi] — urutan adegan masuk Dashboard
+  // [waktu, aksi], urutan adegan masuk Dashboard
   const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
     [0.5, () => { s.body.to = -4; }],

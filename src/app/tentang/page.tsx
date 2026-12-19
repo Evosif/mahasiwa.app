@@ -10,7 +10,7 @@ import { siteUrl } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Tentang mahasiswa.app & Pendirinya",
   description:
-    "Dibuat oleh Muhammad Adiyaksa, mahasiswa Teknologi Informasi UIN Palangka Raya — startup kecil dari Palangka Raya yang membantu mahasiswa memahami materi kuliah.",
+    "Startup kecil dari Palangka Raya yang membantu mahasiswa memahami materi kuliah, dibuat oleh Muhammad Adiyaksa, mahasiswa Teknologi Informasi UIN Palangka Raya.",
   alternates: { canonical: "/tentang" },
 };
 
@@ -19,19 +19,19 @@ const NAV = [
   { href: "/bantuan", label: "Pusat Bantuan" },
 ];
 
-const BODY = `mahasiswa.app membantu mahasiswa dari semua jurusan memahami materi kuliahnya: materi apa pun — PDF, slide, foto catatan, tautan video, atau teks — diubah menjadi catatan per bab yang mudah dibaca, lalu dilengkapi kuis, flashcard, dan prediksi soal UTS/UAS. Tujuannya satu: benar-benar paham, bukan sekadar menghafal.
+const BODY = `mahasiswa.app membantu mahasiswa dari semua jurusan memahami materi kuliahnya: materi apa pun (PDF, slide, foto catatan, tautan video, atau teks) diubah menjadi catatan per bab yang mudah dibaca, lalu dilengkapi kuis, flashcard, dan prediksi soal UTS/UAS. Tujuannya satu: benar-benar paham, bukan sekadar menghafal.
 
 ## Pendirinya
 
-**Muhammad Adiyaksa** adalah mahasiswa program studi Teknologi Informasi di UIN Palangka Raya. mahasiswa.app lahir dari pengalamannya sendiri sebagai mahasiswa: materi menumpuk, ujian mendekat, dan membaca ulang catatan ternyata bukan cara belajar yang efektif. Ia membangun alat yang ia butuhkan sendiri — lalu membukanya untuk mahasiswa lain.
+**Muhammad Adiyaksa** adalah mahasiswa program studi Teknologi Informasi di UIN Palangka Raya. mahasiswa.app lahir dari pengalamannya sendiri sebagai mahasiswa: materi menumpuk, ujian mendekat, dan membaca ulang catatan ternyata bukan cara belajar yang efektif. Ia membangun alat yang ia butuhkan sendiri, lalu membukanya untuk mahasiswa lain.
 
 Ia juga pendiri [reelva.me](https://reelva.me), proyek AI dengan karakter dan identitas tersendiri yang sama-sama dibangun dari Palangka Raya.
 
 ## Dibangun dari Palangka Raya
 
-mahasiswa.app dibangun dari Palangka Raya, Kalimantan Tengah — bukan dari kota besar. Produk yang bermanfaat untuk mahasiswa seluruh Indonesia bisa lahir dari mana saja, dan semoga ini menjadi buktinya.
+mahasiswa.app dibangun dari Palangka Raya, Kalimantan Tengah, bukan dari kota besar. Produk yang bermanfaat untuk mahasiswa seluruh Indonesia bisa lahir dari mana saja, dan semoga ini menjadi buktinya.
 
-Kalau kamu sedang belajar di kamar kos, perpustakaan kampusan, atau warung kopi di mana pun berada — semoga mahasiswa.app membuat malam belajarmu sedikit lebih ringan.`;
+Kalau kamu sedang belajar di kamar kos, perpustakaan kampusan, atau warung kopi di mana pun berada, semoga mahasiswa.app membuat malam belajarmu sedikit lebih ringan.`;
 
 export default async function TentangPage() {
   const session = await getSession();
@@ -78,7 +78,7 @@ export default async function TentangPage() {
           </header>
           <ArticleBody md={BODY} className="fade-up mt-7" />
           {/* Halus, disengaja tanpa nama lengkap */}
-          <p className="mt-14 text-[13px] italic text-muted">Untuk U.K. — kamu tahu kamu.</p>
+          <p className="mt-14 text-[13px] italic text-muted">Untuk U.K., kamu tahu kamu.</p>
         </div>
       </main>
       <footer className="border-t border-line">

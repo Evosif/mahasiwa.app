@@ -1,4 +1,4 @@
-# backup/onboarding-layar-gabung — layar gabungan Kenalan (2026-10-09 → 2026-10-10)
+# backup/onboarding-layar-gabung: layar gabungan Kenalan (2026-10-09 → 2026-10-10)
 
 Versi Kenalan yang menggabungkan pasangan pertanyaan berhubungan ke satu layar
 (jenjang+semester = `level`, target harian+waktu belajar = `daily`, gaya penjelasan+gaya

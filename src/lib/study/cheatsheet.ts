@@ -39,7 +39,7 @@ Format untuk SETIAP bab (urut):
 ### Bab N: judul bab
 - 3–5 poin inti, masing-masing kalimat lengkap yang singkat (inti pemahaman, bukan daftar kata).
 - **Rumus:** rumus penting dalam LaTeX $...$ beserta arti simbolnya (hanya bila ada).
-- **Istilah:** 2–4 istilah — arti singkat (hanya yang penting).
+- **Istilah:** 2–4 istilah beserta arti singkatnya (hanya yang penting).
 - **⚠️ Jebakan:** 1 hal yang sering keliru atau tertukar (hanya bila ada).
 
 Akhiri dengan "### Cek cepat sebelum ujian": 5 pertanyaan singkat yang menguji pemahaman (tanpa jawaban).

@@ -6,7 +6,7 @@ import { User } from "@/models/User";
 /**
  * Foto profil. Dilihat dari konteks yang memang menampilkannya: profil sendiri, halaman admin, atau pengguna yang
  * tampil publik (Leaderboard, syaratnya sama dengan ON_BOARD). Pengguna yang diblokir/disembunyikan/memilih tidak
- * tampil hanya bisa dilihat admin dan dirinya sendiri — foto bukan jalan untuk mengintip pengguna mana pun.
+ * tampil hanya bisa dilihat admin dan dirinya sendiri, foto bukan jalan untuk mengintip pengguna mana pun.
  */
 export const GET = withAuth<{ id: string }>(async (_req, session, { id }) => {
   const u = await User.findById(id).select("+avatar +avatarType bannedAt bannedUntil hideFromBoard boardOptOut onboarded");

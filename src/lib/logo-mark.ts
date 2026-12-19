@@ -1,6 +1,6 @@
 /**
  * Logo v9 (2026-12-18, pemilik: "logo kita ganti topi toga itu aja gak usah ada kepala maskot") = topi toga Maha saja:
- * papan navy, ikat kepala, tali & rumbai kuning, miring −8° — gaya & warna topi di `MahaFigure`
+ * papan navy, ikat kepala, tali & rumbai kuning, miring −8°, gaya & warna topi di `MahaFigure`
  * (src/components/MahaFlat.tsx), proporsinya dipertinggi (papan & ikat kepala lebih dalam) supaya terbaca di 16px. Warna ditulis hex karena file SVG publik & ikon PNG tidak bisa membaca variabel CSS.
  *
  * Satu sumber untuk semua: `scripts/build-logo.tsx` menulis public/logo-mark-*.svg, favicon.svg, logo-*.svg, dan

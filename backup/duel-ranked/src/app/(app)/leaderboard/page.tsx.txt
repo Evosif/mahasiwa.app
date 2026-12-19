@@ -115,7 +115,7 @@ function RankRow({ entry: e }: { entry: Entry }) {
   return (
     <li className={cn("flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 sm:gap-4 sm:px-4", e.mine ? "border-primary/60 bg-primary-soft" : "lift-quiet border-line bg-card")}>
       <span className={cn("grid h-8 min-w-8 shrink-0 place-items-center rounded-full px-1.5 text-sm font-bold tabular-nums", top ? top.badge : "text-muted")}>
-        {e.rank ? formatNumber(e.rank) : "—"}
+        {e.rank ? formatNumber(e.rank) : "-"}
       </span>
       {e.visual("size-10 text-base")}
       <div className="min-w-0 flex-1">
@@ -200,7 +200,7 @@ function MyRankCard({ label, rank, value, unit, list }: { label: string; rank?: 
   return (
     <section className="fade-up mb-5 flex items-center gap-3 rounded-3xl border-2 border-primary/50 bg-card p-3 sm:gap-4 sm:p-4" style={{ animationDelay: "50ms" }}>
       <div className="grid h-14 min-w-14 shrink-0 place-items-center rounded-2xl bg-primary-soft px-2 font-display text-xl font-bold tabular-nums text-primary sm:h-16 sm:min-w-16 sm:text-2xl">
-        {rank ? "#" + formatNumber(rank) : "—"}
+        {rank ? "#" + formatNumber(rank) : "-"}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">{label}</p>

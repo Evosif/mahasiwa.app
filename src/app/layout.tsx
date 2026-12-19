@@ -5,7 +5,7 @@ import "katex/dist/katex.min.css"; // rumus LaTeX di catatan, chat, dan prediksi
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, siteUrl } from "@/lib/site";
 
-// Poppins untuk teks, Quicksand (bulat) untuk judul — mirip pelajarin.ai
+// Poppins untuk teks, Quicksand (bulat) untuk judul, mirip pelajarin.ai
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 const quicksand = Quicksand({ variable: "--font-quicksand", subsets: ["latin"], weight: ["500", "600", "700"] });
 

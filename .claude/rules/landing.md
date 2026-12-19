@@ -30,7 +30,7 @@ paths:
 - **Illustration history, do not repeat:** a hero layout (`Art` illustration left, form right) was tried; six Masuk illustrations were rejected one after another (details in `maskot-logo.md`); the owner then chose "remove the illustration" for Masuk and pointed at Daftar "which still has a mascot", so the Daftar illustration (`raise` mascot + student card) was removed too. The scenes `login` / `register`, extra poses, and the `--art-*` variables were deleted from the code. **Do not add illustrations or mascots to these two pages unless asked.**
 
 ## Redesign v3 (2026-10-02), owner: "our landing page is still slop"
-Removed because they felt like an AI template — do not bring back: a pill badge above the title, the highlighter swipe `.hero-mark`, the blurred glow `.hero-glow`, a checklist below the button, a mock material page with two floating stat cards ("Kuis 9/10", "Streak 7 hari"), small uppercase labels (eyebrows) above each section title, and divider lines between sections.
+Removed because they felt like an AI template, do not bring back: a pill badge above the title, the highlighter swipe `.hero-mark`, the blurred glow `.hero-glow`, a checklist below the button, a mock material page with two floating stat cards ("Kuis 9/10", "Streak 7 hari"), small uppercase labels (eyebrows) above each section title, and divider lines between sections.
 
 ## Header (`src/components/landing/LandingNav.tsx`, client)
 **Copies pelajarin.ai exactly** (the owner sent 2 of their screenshots, 2026-10-02).
@@ -43,7 +43,7 @@ Removed because they felt like an AI template — do not bring back: a pill badg
 - The header **must be `flow-root`** (otherwise the capsule's top margin "leaks" into the sticky header and the capsule sticks to the top edge).
 - **Never put `backdrop-filter` on an element whose size is transitioned** (leftover outline of the old shape in Chrome); blur only on the fixed-size `.landing-glass`.
 - **No hamburger on phones** (owner: "just the button is enough"): logo + one button at every width (fits 320px). `cn()` is only clsx, so the button's display classes are written per use.
-- **Rejected 2026-10-04** (two attempts, both reverted; the capsule stays ≈ 60rem even though the page content is now wider): widening the capsule to the content width 69.5rem ("weird"); a Duolingo-style plain bar instead of a capsule — full-width `bg-card` + a 2px bottom line on scroll + `max-w-6xl` content ("put it back, ugly"). Do not propose changing the header's shape or width again.
+- **Rejected 2026-10-04** (two attempts, both reverted; the capsule stays ≈ 60rem even though the page content is now wider): widening the capsule to the content width 69.5rem ("weird"); a Duolingo-style plain bar instead of a capsule, full-width `bg-card` + a 2px bottom line on scroll + `max-w-6xl` content ("put it back, ugly"). Do not propose changing the header's shape or width again.
 - **Rejected 2026-10-02:** a full-width bar with a bottom line on scroll ("so outdated"); a capsule that is active from the very top or narrow at the top ("chaotic"); a hamburger on phones; fade-down entrance ("ugly animation"); blur + saturate glass ("harsh"); a capsule stuck to the top edge.
 
 ## Condensed 2026-10-03 (owner wanted a shorter/minimalist landing)
@@ -56,7 +56,7 @@ Removed because they felt like an AI template — do not bring back: a pill badg
 Owner: the centered hero was "very ugly on desktop, especially that Pengantar Ekonomi card", then asked for a landing page "that becomes a startup like Duolingo" (sending a screenshot of Duolingo's front page). **Only the structure is imitated**; the words stay our own.
 
 **1. Hero** (`max-w-6xl`, two columns)
-- Illustration on the left (`<Art name="hero">`, max 440px); on the right a **centered** title 30/34px + paragraph + two **stacked** buttons 330px wide ("Mulai Belajar — Gratis" orange 3D, "Saya sudah punya akun" outlined; text only), shown in both states (see "Same for signed-in and signed-out").
+- Illustration on the left (`<Art name="hero">`, max 440px); on the right a **centered** title 30/34px + paragraph + two **stacked** buttons 330px wide ("Mulai Belajar, Gratis" orange 3D, "Saya sudah punya akun" outlined; text only), shown in both states (see "Same for signed-in and signed-out").
 - Desktop height `min(100dvh − 152px, 640px)` so the format strip sits exactly at the bottom edge of the first screen. Phone: a 260px illustration on top, then the text; the hero paragraph is the short version (`sm:hidden` variant).
 
 **2. Format strip** (lines above and below)
@@ -66,11 +66,11 @@ Owner: the centered hero was "very ugly on desktop, especially that Pengantar Ek
 - An opening label "Upload materi dari:" before the strip was tried and **rejected** ("honestly ugly"); the strip has no label, don't add one.
 
 **3. Alternating sections** `Feature` (in `page.tsx`)
-- Title in **orange** (`text-primary`, 28/34px, desktop 38px and 42px from `xl`; enlarged from 34px with the owner's approval after comparing with Duolingo's 48px — **do not go bigger than this**) + one paragraph (desktop 17px) on one side, the illustration on the other (`flip` = illustration on the left). No lists, badges, or app mockups.
+- Title in **orange** (`text-primary`, 28/34px, desktop 38px and 42px from `xl`; enlarged from 34px with the owner's approval after comparing with Duolingo's 48px, **do not go bigger than this**) + one paragraph (desktop 17px) on one side, the illustration on the other (`flip` = illustration on the left). No lists, badges, or app mockups.
 - All the page's `h2`s are now orange (`SectionHead`, CTA) for consistency.
 - **One column width for all content:** hero, format strip, `Feature`, FAQ = `max-w-6xl px-5` (the final call to action is now in the full-width orange closing block), so the left edge of all titles lines up (the owner pointed at the FAQ title being 60px further left while `Feature` was still `max-w-5xl`: "notice the difference"). Only the header and footer are full-width.
 - **Don't center too much** (owner compared with the Duolingo screenshot: "ours feels too centered"): on desktop the `Feature` illustration is 440px and **sticks to the outer edge of the column** (`lg:ml-auto lg:mr-0` / `flip`: `lg:mr-auto lg:ml-0`), not centered in its column, and each `Art` scene's content fills its box width (≈ 20–35px left over).
-- The interactive showcase `Showcase` (grey band, centered title, 6 tabs of app mockups) was **deleted** a few hours later: the owner pointed at it — "that one-material section is different from the rest!". It became a normal `Feature` with scene `many` (a mind-map board + a Q&A panel; the scene was later removed from `Art.tsx`, see §3); backup `backup/landing-v6/…/Showcase.tsx.txt`. **All content sections must have the same shape (`Feature`); don't insert sections of another shape between them.**
+- The interactive showcase `Showcase` (grey band, centered title, 6 tabs of app mockups) was **deleted** a few hours later: the owner pointed at it, "that one-material section is different from the rest!". It became a normal `Feature` with scene `many` (a mind-map board + a Q&A panel; the scene was later removed from `Art.tsx`, see §3); backup `backup/landing-v6/…/Showcase.tsx.txt`. **All content sections must have the same shape (`Feature`); don't insert sections of another shape between them.**
 
 **4. Illustrations** = `src/components/landing/Art.tsx`
 - The mascot (`size="fill"`) + flat study objects with a "3D" base (`Tile`: PDF sheet, slide, card, question panel, choices); one scene and one pose per section (`hero` = `sit`, `notes` = `laptop`, `active` = `cards`, `exam` = `present`, `personal` = `note`).
@@ -80,19 +80,19 @@ Owner: the centered hero was "very ugly on desktop, especially that Pengantar Ek
 
 **5. Not changed** (approved, don't touch unless asked): the header and the FAQ layout (the CTA box and footer later became the orange closing block, see the next section).
 
-**6. Background:** all white (no paper bands; and no orange footer even though Duolingo uses one — every background change before was rejected). *(Superseded for the footer by the closing block below, which the owner liked.)*
+**6. Background:** all white (no paper bands; and no orange footer even though Duolingo uses one, every background change before was rejected). *(Superseded for the footer by the closing block below, which the owner liked.)*
 
 **7. Rejected, do not repeat:** the centered hero with `HeroPreview` (an "Pengantar Ekonomi" material card + three cards; backup `backup/landing-v6/`); a left-right hero with a big title and the mascot on a pile of books + a circle + bubbles: title 54px + scene 470px "too big, takes up so much space, like a PPT", after shrinking (42px + 380px) "still ugly" (`backup/landing-v5/`). Do not enlarge the hero title; do not add circles / bubbles / floating stat cards to illustrations.
 
 ## Closing, Duolingo style (2026-10-04; the owner liked the orange block: "that was already good")
 The `bg-primary-soft` CTA box + white footer were replaced by:
 1. **The final call to action on the page background**, centered (title `text-primary` 28/36/42px, grey paragraph, orange 3D button).
-2. **`ClosingScene`** (`Art.tsx`): the top edge of the orange block is a **concave dip** like Duolingo's closing (flat at left and right, curving down in the middle, two levels: a ledge then the base). The `greet` mascot 230px stands inside the dip, with floating objects around it, some overlapping the orange edge — all things students recognize from the app and the same as the illustrations of other sections: left (material & notes) = a PDF sheet, a yellow slide, a blue notebook; right (study results) = a mind-map board, a pair of cards, an A+ sheet with a medal (phone: without the PDF sheet and the A+ sheet).
+2. **`ClosingScene`** (`Art.tsx`): the top edge of the orange block is a **concave dip** like Duolingo's closing (flat at left and right, curving down in the middle, two levels: a ledge then the base). The `greet` mascot 230px stands inside the dip, with floating objects around it, some overlapping the orange edge, all things students recognize from the app and the same as the illustrations of other sections: left (material & notes) = a PDF sheet, a yellow slide, a blue notebook; right (study results) = a mind-map board, a pair of cards, an A+ sheet with a medal (phone: without the PDF sheet and the A+ sheet).
    - One fixed-scale scene (SVG `viewBox="-1500 0 3000 420"` + `xMidYMax slice`, scale via `--s`: 0.6 / 0.8 / 1), not a stretched image.
    - **Rejected:** loose floating green check badges and a streak flame ("check and flame aren't relevant"); don't use loose symbols (check, flame, star, heart, coin) even though Duolingo does.
 3. **Footer** in the same orange block (`bg-primary text-on-primary` = `--primary-solid`, same in both themes) with white text; 4 columns, width `max-w-[110rem]`; `Logo inverse` = white wordmark + the dark-background head version; links underline on hover; white `focus-visible`; no divider line above the columns.
 
-- **History, do not repeat:** five HILL-shaped (convex) versions were rejected one after another: a plain arc ("too plain, just round"), a thin stretched hill ("still not enough"), a tall hill ("too big"), a flat hill + stacked objects ("got worse"), a hill + objects in a row including a light bulb ("a light bulb?", "still don't like it") — until the owner found the cause: "what's missing is the hill, look at Duolingo, theirs is good" (sending a screenshot of Duolingo's closing, which is a concave dip). **Do not go back to a convex shape, and don't put the final call to action inside the orange block again.**
+- **History, do not repeat:** five HILL-shaped (convex) versions were rejected one after another: a plain arc ("too plain, just round"), a thin stretched hill ("still not enough"), a tall hill ("too big"), a flat hill + stacked objects ("got worse"), a hill + objects in a row including a light bulb ("a light bulb?", "still don't like it"), until the owner found the cause: "what's missing is the hill, look at Duolingo, theirs is good" (sending a screenshot of Duolingo's closing, which is a concave dip). **Do not go back to a convex shape, and don't put the final call to action inside the orange block again.**
 - **Hairline trap:** a fractional image height on a 125%-scaled screen once produced a thin screen-wide line at the seam between the image and the block. Guards: the image is a single color layer down to its bottom edge, and the footer block is `relative -mt-0.5` (overlapping 2px of the image's bottom edge).
 - **Working lesson:** the word "ugly!" on the first attempt was misread by the agent as rejecting the whole block and it was reverted, though it meant "improve". When the owner says ugly/not enough, ask which part or ask for an example they consider good; for visual choices, make preview images (sharp) instead of guessing repeatedly.
 
@@ -125,7 +125,7 @@ The `bg-primary-soft` CTA box + white footer were replaced by:
 
 ## Same for signed-in and signed-out users (2026-10-04)
 Owner request: "the not-logged-in landing page has 2 buttons, make the logged-in landing page the same; only the nav button differs".
-- **The signed-out version is the reference**, so signed-in users also see the two hero buttons ("Mulai Belajar — Gratis" + "Saya sudah punya akun") and a closing button labelled the same as the hero button, "Mulai Belajar — Gratis" (`ctaLabel`; "Mulai Gratis Sekarang" was replaced 2026-10-04 with the owner's approval: one action, one label).
+- **The signed-out version is the reference**, so signed-in users also see the two hero buttons ("Mulai Belajar, Gratis" + "Saya sudah punya akun") and a closing button labelled the same as the hero button, "Mulai Belajar, Gratis" (`ctaLabel`; "Mulai Gratis Sekarang" was replaced 2026-10-04 with the owner's approval: one action, one label).
 - Only the header button ("Masuk" / "Dashboard") and the buttons' destinations differ (`/register` & `/login`, or `/dashboard`). The label "Buka Dashboard" is no longer used.
 - **Mistake not to repeat:** the agent once read that sentence backwards (made the hero a single "Mulai Belajar" button and removed "Saya sudah punya akun") and the owner got very angry; **neither hero button may be removed or relabelled.**
 

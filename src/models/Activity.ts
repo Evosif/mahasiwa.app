@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-/** XP yang dikumpulkan per pengguna per hari (WIB) — dasar kalender streak & leaderboard mingguan. */
+/** XP yang dikumpulkan per pengguna per hari (WIB), dasar kalender streak & leaderboard mingguan. */
 const ActivitySchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
   date: { type: String, required: true }, // YYYY-MM-DD

@@ -29,9 +29,9 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
 
 /**
  * IP klien untuk pembatas permintaan. Header `x-forwarded-for`/`x-real-ip` TIDAK dipercaya begitu saja:
- * nilainya bisa disisipkan klien untuk mengakali batas per-IP (login/daftar/lupa sandi) — dibuktikan
+ * nilainya bisa disisipkan klien untuk mengakali batas per-IP (login/daftar/lupa sandi), dibuktikan
  * scripts/pentest/exploit-xff-bypass.mjs. Header hanya dibaca bila aplikasi memang berjalan di belakang
- * proksi tepercaya (`TRUSTED_PROXY=1`, produksi), dan `x-forwarded-for` diambil entri TERAKHIRNYA —
+ * proksi tepercaya (`TRUSTED_PROXY=1`, produksi), dan `x-forwarded-for` diambil entri TERAKHIRNYA,
  * proksi menambahkan IP asli di belakang, entri pertama bisa dipalsukan klien. Tanpa proksi semua
  * permintaan dihitung sebagai satu klien ("local"); batas per email tetap bekerja.
  */

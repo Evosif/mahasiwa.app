@@ -25,7 +25,7 @@ export default async function HelpArticlePage({ params }: Props) {
   const siblings = articlesIn(cat.id);
   // Tautan silang: panduan /belajar yang membahas artikel ini
   const guides = GUIDES.filter((g) => g.help.includes(a.slug));
-  // Jalur remah roti (breadcrumb) untuk mesin pencari — sama dengan navigasi visual di atas
+  // Jalur remah roti (breadcrumb) untuk mesin pencari, sama dengan navigasi visual di atas
   // (Pusat Bantuan → artikel; kategori hanya jangkar, bukan URL sendiri).
   const nonce = (await headers()).get("x-nonce"); // skrip inline JSON-LD butuh nonce CSP (src/proxy.ts)
   const breadcrumb = {

@@ -83,7 +83,7 @@ function InstagramIcon({ className }: { className?: string }) {
 export default async function Home() {
   const session = await getSession();
   const cta = session ? "/dashboard" : "/register"; // daftar dulu (Google/email), kenalan sesudahnya; /onboarding khusus link Instagram
-  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar — Gratis";
+  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar, Gratis";
 
   const jsonLd = {
     "@context": "https://schema.org",

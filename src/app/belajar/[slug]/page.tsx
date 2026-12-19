@@ -39,7 +39,7 @@ function CtaCard() {
         href="/register"
         className="btn-3d mt-5 inline-flex items-center justify-center rounded-2xl bg-primary px-6 py-3 text-base font-semibold text-on-primary transition hover:brightness-105"
       >
-        Mulai Belajar — Gratis
+        Mulai Belajar Gratis
       </Link>
     </div>
   );

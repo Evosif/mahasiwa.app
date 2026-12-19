@@ -1,6 +1,6 @@
 /**
  * Menulis ulang gambar avatar placeholder Maha dari sumber yang sama dengan maskot: `MahaFigure`
- * (src/components/MahaFlat.tsx) dengan `headOnly` + `level` (kepala saja: telinga, wajah, topi — tanpa lengan,
+ * (src/components/MahaFlat.tsx) dengan `headOnly` + `level` (kepala saja: telinga, wajah, topi, tanpa lengan,
  * perut, kaki; tanpa kemiringan -4°) dihimpit ke dalam bulatan latar putih, tegak lurus (tidak miring). Wajah
  * (mata + senyum), telinga, dan topi toga memenuhi bulatan; putih hanya muncul di celah tepi. Dipakai `Avatar.tsx`
  * bila pengguna belum memasang foto profil.
@@ -47,7 +47,7 @@ function figure(v: Variant) {
 }
 
 const R = 48;
-/** Varian utama: kepala Maha tegak (headOnly + level), tanpa rotasi — mata, senyum, telinga, topi memenuhi bulatan. */
+/** Varian utama: kepala Maha tegak (headOnly + level), tanpa rotasi, mata, senyum, telinga, topi memenuhi bulatan. */
 const HEAD: Variant = {
   crop: "full",
   headOnly: true,

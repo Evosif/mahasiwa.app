@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Kerangka popup seragam: kartu solid, ikon flat + judul tebal (identitas tugas), deskripsi singkat bila perlu,
- * isi, lalu aksi. Sengaja tanpa pita/stepper — kejelasan tugas yang diutamakan. Beri `onSubmit` agar panel menjadi <form>.
+ * isi, lalu aksi. Sengaja tanpa pita/stepper, kejelasan tugas yang diutamakan. Beri `onSubmit` agar panel menjadi <form>.
  */
 export function Modal({
   title,
@@ -87,7 +87,7 @@ export function Modal({
     "aria-modal": true,
     "aria-labelledby": id,
     tabIndex: -1,
-    // HP: bottom sheet dengan tinggi terbatas — header tetap di atas, isi bergulir sendiri, tombol aksi menempel
+    // HP: bottom sheet dengan tinggi terbatas, header tetap di atas, isi bergulir sendiri, tombol aksi menempel
     // di bawah (tidak pernah terpotong layar pendek). Tablet/desktop: di tengah.
     className: cn(
       "modal-in modal-panel relative flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[28px] bg-card text-ink outline-none sm:max-h-[min(90dvh,840px)] sm:rounded-[28px]",

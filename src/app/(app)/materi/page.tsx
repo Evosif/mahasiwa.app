@@ -23,7 +23,7 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="Materi"
-        description="Semua materi kuliah yang sudah kamu upload — PDF, slide, dokumen, atau foto catatan."
+        description="Semua materi kuliah yang sudah kamu upload: PDF, slide, dokumen, atau foto catatan."
         action={
           <NewMaterialButton className="btn-3d flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:brightness-105 sm:px-6">
             <Plus className="size-5" /> Materi Baru

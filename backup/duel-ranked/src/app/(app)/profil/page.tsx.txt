@@ -90,7 +90,7 @@ export default async function ProfilPage() {
   const stats: StatProps[] = [
     { icon: Flame, tone: "primary", label: "Streak", value: streak, unit: "hari", sub: `Rekor ${formatNumber(Math.max(bestStreak(activeDays), streak))} hari`, href: "/streak" },
     { icon: Zap, tone: "sun", label: "Total XP", value: user.xp, sub: `+${formatNumber(weekXp)} XP 7 hari terakhir` },
-    { icon: Trophy, tone: "info", label: "Peringkat", value: user.xp > 0 ? "#" + formatNumber(ahead + 1) : "—", sub: user.xp > 0 ? `dari ${formatNumber(ranked)} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
+    { icon: Trophy, tone: "info", label: "Peringkat", value: user.xp > 0 ? "#" + formatNumber(ahead + 1) : "-", sub: user.xp > 0 ? `dari ${formatNumber(ranked)} mahasiswa` : "Kumpulkan XP dulu", href: "/leaderboard?p=semua" },
     { icon: CalendarCheck, tone: "success", label: "Hari aktif", value: activeDays.size, unit: "hari", sub: `Sejak ${formatDate(user.createdAt)}` },
     { icon: BookOpen, tone: "primary", label: "Materi", value: materials.length, sub: `${formatNumber(chaptersRead)} bab selesai dibaca` },
     { icon: Target, tone: "info", label: "Kuis dikerjakan", value: quiz?.n ?? 0, sub: quiz?.avg != null ? `Rata-rata nilai ${Math.round(quiz.avg * 100)}` : "Belum ada kuis" },

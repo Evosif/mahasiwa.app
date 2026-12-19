@@ -11,7 +11,7 @@ const cleanLabel = (s: string) => strip(s).replace(/[:：]$/, "").trim();
 /**
  * Ubah Markdown "Pola Soal Ujian" dari AI menjadi daftar poin agar bisa dirender rapi
  * (baris berlabel, bukan paragraf Markdown besar). Mengembalikan null bila isinya bukan
- * daftar — pemanggil lalu memakai render Markdown biasa sebagai cadangan.
+ * daftar, pemanggil lalu memakai render Markdown biasa sebagai cadangan.
  * Baris di luar bullet: paragraf pembuka masuk `intro`, teks setelah bullet dilanjutkan
  * ke poin di atasnya, dan `###` menjadi label untuk bullet tanpa label sendiri.
  */
@@ -24,7 +24,7 @@ export function parseAnalysis(md: string): ExamAnalysis | null {
     if (!line) continue;
     if (BULLET.test(line)) {
       const body = line.replace(BULLET, "").trim();
-      const m = body.match(/^\*\*(.+?)\*\*\s*[:—–-]?\s*(.*)$/);
+      const m = body.match(/^\*\*(.+?)\*\*\s*[:\u2014–-]?\s*(.*)$/);
       points.push(m ? { label: cleanLabel(m[1]), text: strip(m[2]) } : { label: heading, text: strip(body) });
       heading = "";
     } else if (/^#{1,6}\s/.test(line)) {

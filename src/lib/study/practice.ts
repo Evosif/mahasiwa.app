@@ -130,7 +130,7 @@ Format JSON: {"questions":[{"question":"...","options":["...","...","...","..."]
     ],
     opts,
   );
-  // AI cenderung menaruh jawaban benar berpola (A,B,C,D,…) — acak urutan opsi.
+  // AI cenderung menaruh jawaban benar berpola (A,B,C,D,…), acak urutan opsi.
   return questions.slice(0, o.count).map((q) => {
     const order = shuffle([0, 1, 2, 3]);
     return { question: q.question, explanation: q.explanation, chapter: toIndex(q.chapter), options: order.map((i) => q.options[i]), answerIndex: order.indexOf(q.answerIndex) };

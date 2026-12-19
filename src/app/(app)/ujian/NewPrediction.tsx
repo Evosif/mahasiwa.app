@@ -18,7 +18,7 @@ const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.avif";
 const MAX_FILES = 10;
 /** Panjang minimal teks soal yang bisa diprediksi (sama dengan batas server). */
 const MIN_TEXT = 50;
-// Ikon khusus jenis ujian — bukan ikon halaman lain. Kartu putih dengan garis tepi redup dan alas 3D tipis seperti
+// Ikon khusus jenis ujian, bukan ikon halaman lain. Kartu putih dengan garis tepi redup dan alas 3D tipis seperti
 // kartu mata kuliah; saat aktif, garis tepi + alas berubah ke warna jenisnya. Latihan/Kuis/UAS = ikon flat
 // (FlatIcon), UTS = ikon garis lingkaran separuh (UtsIcon, ikut berubah warna saat aktif).
 const EXAM_TYPES: { value: ExamType; label: string; desc: string; icon?: FlatIconName; color: string }[] = [
@@ -142,7 +142,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
   const ready = !!course.trim() && contentReady;
 
   // Jenis ujian: pilihan pengguna diutamakan; kalau belum disentuh, ikuti petunjuk dari nama file/teks (terlihat
-  // di kartu pilihan, jadi tetap jujur — pengguna bisa langsung mengubahnya).
+  // di kartu pilihan, jadi tetap jujur, pengguna bisa langsung mengubahnya).
   const hinted = detectExamType(...files.map((f) => f.name), source === "text" ? trimmedText.slice(0, 300) : "");
   const effectiveType = typeTouched ? examType : hinted;
 
@@ -207,7 +207,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
         <>
           <div key={stage} className={cn("overflow-x-clip", animCls, leaving && "pointer-events-none")}>
             {stage === "source" ? (
-              /* Tahap 1 — pilih sumber soal lewat kartu */
+              /* Tahap 1, pilih sumber soal lewat kartu */
               <div className="fade-up mt-5 space-y-2.5">
                 {SOURCE_OPTIONS.map((s) => (
                   <button
@@ -228,7 +228,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                 ))}
               </div>
             ) : (
-              /* Tahap 2 — isi soal; koleksi membuka sendiri begitu isinya cukup */
+              /* Tahap 2, isi soal; koleksi membuka sendiri begitu isinya cukup */
               <div className="mt-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2.5">
@@ -348,7 +348,7 @@ function PredictionForm({ subject = "", onClose }: { subject?: string; onClose: 
                       />
                       {textLength > 0 && textLength < MIN_TEXT && (
                         <p className="mt-2 text-xs text-muted">
-                          Teksnya masih pendek — tambahkan sedikit lagi ({textLength}/{MIN_TEXT}).
+                          Teksnya masih pendek, tambahkan sedikit lagi ({textLength}/{MIN_TEXT}).
                         </p>
                       )}
                       {textLength >= MIN_TEXT && (

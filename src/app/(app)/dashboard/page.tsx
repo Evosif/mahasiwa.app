@@ -147,7 +147,7 @@ export default async function Dashboard() {
                 <div className="min-w-0">
                   <p className="tabular truncate text-[22px] font-bold leading-tight sm:text-2xl">
                     {s.value === null ? (
-                      "—"
+                      "-"
                     ) : (
                       <>
                         {s.prefix}

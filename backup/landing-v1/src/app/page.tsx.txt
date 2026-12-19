@@ -25,7 +25,7 @@ const steps = [
 const features = [
   { icon: FileText, title: "Ringkasan otomatis", desc: "Ratusan halaman jadi poin penting yang mudah dipahami, lengkap per bab." },
   { icon: ClipboardCheck, title: "Kuis & prediksi soal", desc: "Soal pilihan ganda dengan pembahasan, plus prediksi soal esai UTS/UAS." },
-  { icon: Layers, title: "Flashcard pintar", desc: "Latihan mengingat dengan pengulangan berjarak — kartu muncul tepat sebelum kamu lupa." },
+  { icon: Layers, title: "Flashcard pintar", desc: "Latihan mengingat dengan pengulangan berjarak, kartu muncul tepat sebelum kamu lupa." },
   { icon: Brain, title: "AI Tutor 24/7", desc: "Tanya apa pun tentang materimu, dijelaskan bertahap sesuai gaya belajarmu." },
   { icon: Network, title: "Mind map per bab", desc: "Lihat gambaran besar tiap bab dalam satu peta yang bisa kamu susun sendiri." },
   { icon: MonitorPlay, title: "Video YouTube jadi catatan", desc: "Tempel tautan video penjelasan, AI menyusun transkripnya jadi catatan per bab." },
@@ -55,7 +55,7 @@ export default async function Home() {
     <div className="min-h-dvh bg-card">
       <ScrollReveal />
       <div className="bg-primary px-4 py-2 text-center text-sm font-medium text-on-primary">
-        Gratis untuk semua mahasiswa — ringkasan, kuis, flashcard & AI tutor dalam satu tempat ✨
+        Gratis untuk semua mahasiswa, ringkasan, kuis, flashcard & AI tutor dalam satu tempat ✨
       </div>
 
       <header className="sticky top-0 z-30 border-b border-line bg-card/85 backdrop-blur">
@@ -87,12 +87,12 @@ export default async function Home() {
             </span>
           </h1>
           <p className="fade-up mx-auto mt-6 max-w-2xl text-lg text-muted" style={{ animationDelay: "180ms" }}>
-            Ratusan halaman jadi poin penting, flashcard, dan latihan soal — dalam hitungan detik. Plus mind map dan prediksi soal ujian.
+            Ratusan halaman jadi poin penting, flashcard, dan latihan soal, dalam hitungan detik. Plus mind map dan prediksi soal ujian.
             Untuk semua jurusan.
           </p>
           <div className="pop-in" style={{ animationDelay: "280ms" }}>
             <Link href={cta} className="btn-3d group mt-9 inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-4 text-lg font-semibold text-on-primary transition hover:brightness-105">
-              Mulai Belajar — Gratis <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
+              Mulai Belajar, Gratis <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
           <p className="fade-up mt-4 text-sm text-muted" style={{ animationDelay: "340ms" }}>Cukup email & kata sandi. Tanpa kartu kredit.</p>
@@ -159,7 +159,7 @@ export default async function Home() {
                   </div>
                   <div className="fade-up mt-4 rounded-xl border border-white/10 p-4" style={{ animationDelay: "950ms" }}>
                     <p className="text-[10px] font-semibold tracking-wider text-white/50">DOKUMEN · PENGANTAR EKONOMI</p>
-                    <p className="mt-1 font-bold">Bab 4 — Elastisitas Permintaan dan Penawaran</p>
+                    <p className="mt-1 font-bold">Bab 4, Elastisitas Permintaan dan Penawaran</p>
                     <p className="mt-1 text-sm text-white/55">Elastisitas mengukur seberapa besar perubahan jumlah diminta ketika harga berubah…</p>
                     <div className="mt-3 flex gap-2 text-xs">
                       {["Ringkasan", "Flashcard", "Kuis", "AI Tutor"].map((t, i) => (
@@ -292,7 +292,7 @@ export default async function Home() {
             <Link href="/privasi" className="hover:text-ink">Kebijakan Privasi</Link>
             <Link href="/ketentuan" className="hover:text-ink">Ketentuan Layanan</Link>
           </nav>
-          <p>© {new Date().getFullYear()} mahasiswa.app — pakai AI sebagai tutor, bukan joki.</p>
+          <p>© {new Date().getFullYear()} mahasiswa.app, pakai AI sebagai tutor, bukan joki.</p>
         </div>
       </footer>
     </div>

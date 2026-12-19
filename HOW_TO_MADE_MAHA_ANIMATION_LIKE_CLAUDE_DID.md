@@ -1,4 +1,4 @@
-# How the Maha "VTuber-style" animation was made — full playbook
+# How the Maha "VTuber-style" animation was made: full playbook
 
 > **Ringkasan singkat (ID):** Maha digambar sebagai satu SVG (`MahaFlat.tsx`) yang bagian-bagiannya diberi penanda
 > `data-rig="..."` (root, body, face, pupil, eyeL/eyeR, arm, earL/earR, cap, tassel). Gerakannya bukan CSS keyframe,
@@ -22,7 +22,7 @@ Everything below is written for the next agent (or human) who wants to add anoth
 
 ### 0.1 The rule in one line
 
-**A pose is a tiny story about the page's job — a stage + a body pose + a gesture + a motion beat — not a sticker
+**A pose is a tiny story about the page's job, a stage + a body pose + a gesture + a motion beat, not a sticker
 held in the paws.** The body/face/cap stay Maha; the *situation* changes per page. One page = one scene = one
 distinct silhouette.
 
@@ -32,15 +32,15 @@ distinct silhouette.
    Dashboard = returning student who saves the streak; Mata Kuliah = courses/classes; Ujian = exam prediction;
    Leaderboard = ranking; Streak = keeping the flame alive; Profil = *me / who I am*.
 2. **What is the "stage" of that noun in real Indonesian student life?** A stage is an environmental prop
-   standing beside/around Maha that the scene can hang on — not something in the paws.
+   standing beside/around Maha that the scene can hang on, not something in the paws.
    - Leaderboard → a **podium block** (blue #1 block) Maha stands *behind*, leaning forearms on it.
    - Streak → a **small flame** kept alive on the raised palm (fragile thing being protected).
    - Ujian → a **graded exam sheet** raised high (the thing being predicted/handed in).
    - Mata Kuliah → a **folder** hugged in front.
    - Profil → **a camera on a tripod taking a profile photo** (a "profil" is literally a profile picture; Maha poses
-     in front of the camera — one paw akimbo on the hip — and small sparkles pop around the camera on two shots while
+     in front of the camera, one paw akimbo on the hip, and small sparkles pop around the camera on two shots while
      Maha blinks). The
-     tripod camera is the stage. (Earlier: an easel painting a picture — kept as the backup pose `painting`, but a
+     tripod camera is the stage. (Earlier: an easel painting a picture, kept as the backup pose `painting`, but a
      tester said painting doesn't fit Profil.)
    - Future ideas: Flashcard → a giant study card on an easel/stand being flipped; Kuis → a buzzer/desk with answer
      plates; Beranda/landing → something environmental (not another palm-held object).
@@ -49,7 +49,7 @@ distinct silhouette.
    forearm contact point. In Leaderboard both forearms rest on the block; in exam one arm is high + one on the hip;
    in Profil the left paw is akimbo on the hip and the right arm is `ARM_REST` (posing), body turns toward the
    camera and leans slightly twice.
-4. **Where is the contrast?** A held/leaning object must overlap the orange body, the cream belly, or a band edge —
+4. **Where is the contrast?** A held/leaning object must overlap the orange body, the cream belly, or a band edge,
    never float on white. White paper gets a thin grey backing (`--maha-paper-line`). Flat two-tone fills only
    (`--flat-*` + a `-deep` shade). No outlines, gradients, shadows, glass.
 5. **What does it do over time?** Every scene has an **entrance beat**, one **character beat** (the gesture that
@@ -85,7 +85,7 @@ distinct silhouette.
 ### 0.4 Checklist before you call a pose "done"
 
 - [ ] One-sentence story: "Maha ___ at/with ___ to say ___ for the ___ page."
-- [ ] Composition differs from all rows in the pose table (§3.4) — stage position (beside / behind / raised / corner)
+- [ ] Composition differs from all rows in the pose table (§3.4), stage position (beside / behind / raised / corner)
       and body contact point are new.
 - [ ] Silhouette reads at 132 px (phone) and 236 px (desktop) on the orange band; cap not clipped.
 - [ ] Object overlaps body or uses a grey backing; colours only from tokens; two flat tones per object.
@@ -99,17 +99,17 @@ After the abstract canvas was approved ("oke good"), a tester (Adi Yaksa) said t
 page. The owner asked to **keep the painting animation** and to think of a Maha variant that fits Profil. Chosen
 concept: **a profile photo shoot**.
 
-- **Stage**: `CameraStage` — a flat navy camera (same navy as the graduation cap: `--maha-cap` / `--maha-cap-band`)
+- **Stage**: `CameraStage`, a flat navy camera (same navy as the graduation cap: `--maha-cap` / `--maha-cap-band`)
   on an amber tripod at the right of Maha, inside `data-rig="root"` before the `rotate(-4)` body wrapper (upright,
   behind Maha's arm layer). Camera body `188,84 52×44 r11` tilted `-4°`; top reel `204,76 20×12`; shutter button
   `227,77 10×7` amber; side grip `226,92 8×28`; lens: `--flat-blue-deep` circle r15 + `--flat-blue` r10 + white
   specular dot r3.2 at `192,102` facing Maha; tripod legs + neck in `--flat-amber-deep` / `--flat-amber`. Six small
   4-point **sparkles** around the camera (`data-spark="0..5"`, hidden by default) at the coordinates in `SPARKS`
   (maha-rig.ts): `(244,50) (250,74) (232,40) (247,44) (240,78) (228,36)`, alternating `--flat-cream` / `--flat-amber`,
-  base scales `0.85 0.6 0.7 0.75 0.55 0.65`. (The first version used one big flash star that swelled — owner
+  base scales `0.85 0.6 0.7 0.75 0.55 0.65`. (The first version used one big flash star that swelled, owner
   rejected it: "gak suka sama animasi kilauannya, mending dibuat sparkling aja hilang hilang kecil".)
 - **Pose**: `ARM_AKIMBO = limb([54,124],[18,140],[48,164],27,22)` (mirror of `ARM_HIP`, drawn *behind* the body in
-  shade so only the elbow bump shows on the left — clean like `exam`), plus `ARM_REST` (shade) for the right arm and
+  shade so only the elbow bump shows on the left, clean like `exam`), plus `ARM_REST` (shade) for the right arm and
   no paw in front of the belly. `ARM_SETUP.profile = { armPivot: {54,124}, armFrom: -48 }`: the akimbo paw swings
   down/hangs during the rise, then tucks to the hip.
 - **Scene `profile`** (`IDLE_AT.profile = 2.8`): rise (0.12) → arm to hip (0.38) → turn toward camera: `lookX 2.6,
@@ -134,35 +134,35 @@ concept: **a profile photo shoot**.
 History (2026-12-19):
 1. **Mini-Maha portrait v1** (simple rounded rect + dots + floating hat) → "lukisan yang dibikin maha coba di
    redesign".
-2. **Mini-Maha portrait v2** — rebuilt with the real `softRect` body + `skewX(-6)`, ears behind the body, big white
+2. **Mini-Maha portrait v2**: rebuilt with the real `softRect` body + `skewX(-6)`, ears behind the body, big white
    eyes with leaning pupils + bite highlight, cream belly, and the actual cap geometry scaled `0.35` at
    `translate(159.6 63.4)`. Owner liked the pose ("oke good") but then asked: *"mending ganti lukisan yang dibikin
    maha jadi seperti lukisan abstrak gitu tapi pastikan bentuknya kaya lukisan tapi gak usah detail banget, paham
    gak? ingat prinsip Closure (prinsip Gestalt)"*.
-3. **Abstract v3 (current)** — see below. When the owner says "coba bikin variant", generate a contact sheet of
+3. **Abstract v3 (current)**: see below. When the owner says "coba bikin variant", generate a contact sheet of
    several compositions (drawn in SVG, rendered with sharp) and pick the strongest rather than tweaking blindly. The
    six candidates tried: current (blob + dots), `orbit` (open blue arc around an amber disc), `daun` (green leaf +
    sun crossed by a blue arc + red accent), `slab` (tilted blue capsule + amber circle + red hook), `arc+dot` (open
    blue circle + small amber dot + red hook), `sunset` (amber half-sun over a blue strip). Chosen: **daun &
-   matahari** — it reads as a *painting* (a leaf, a sun, a horizon-like stroke) while staying pure geometry.
+   matahari**: it reads as a *painting* (a leaf, a sun, a horizon-like stroke) while staying pure geometry.
 
 **Current canvas (`Easel` in `MahaFlat.tsx`, inside the white canvas 84×78 at `158,64`):**
 
 - `--flat-cream` backdrop rect `162,68 76×70 rx 5`.
-- **Green leaf** — `M168 126C172 112 186 104 204 108C200 122 186 132 168 126Z` (`--flat-green`). One closed
+- **Green leaf**: `M168 126C172 112 186 104 204 108C200 122 186 132 168 126Z` (`--flat-green`). One closed
   leaf shape from two arcs meeting at pointed tips: the eye reads "leaf" without a stem or veins.
-- **Amber sun** — `circle cx=216 cy=92 r=11` (`--flat-amber`), half covered by the blue stroke: *closure*, the
+- **Amber sun**: `circle cx=216 cy=92 r=11` (`--flat-amber`), half covered by the blue stroke: *closure*, the
   reader completes the circle behind the stroke.
-- **Blue stroke** — `M196 88C206 98 218 100 232 94`, stroke 7, round caps (`--flat-blue`), crossing in front of
+- **Blue stroke**: `M196 88C206 98 218 100 232 94`, stroke 7, round caps (`--flat-blue`), crossing in front of
   the sun like a horizon/cloud; the ends are open on purpose.
-- **Red accent** — `M210 110C218 104 228 106 230 116`, stroke 5.5, round caps (`--flat-red`), a short open arc
+- **Red accent**: `M210 110C218 104 228 106 230 116`, stroke 5.5, round caps (`--flat-red`), a short open arc
   whose right end meets the brush tip (`Brush` runs `M176 141 224 108` with red bristles at ~`221..230,108..120`).
 - Colours are exactly the four paint dots on the `Palette` (red, blue, green, cream) so the palette "explains"
   the painting.
 - **Gestalt principles used**: *closure* (sun half hidden by the stroke; open strokes read as complete gestures),
   *similarity* (same palette across palette/canvas), *proximity* (four shapes grouped in the frame as one
   composition), *simplicity* (no outlines, no detail; max 4 shapes).
-- **Why abstract wins**: at 130 px phone width the canvas is ~46 px wide — a literal face turns into noise, while
+- **Why abstract wins**: at 130 px phone width the canvas is ~46 px wide, a literal face turns into noise, while
   four flat colour shapes still read as "a painting". It also keeps the canvas from competing with Maha's own face.
 - Canvas/easel non-painting parts unchanged: white canvas with `--maha-paper-line` backing, clamp block, amber
   ledge, amber-deep A-frame legs. Easel group is inside `data-rig="root"` before the `rotate(-4)` body wrapper.
@@ -181,10 +181,10 @@ negative space, a brush touch), not like an icon set or a diagram.
 | --- | --- |
 | `src/components/MahaFlat.tsx` | **The drawing.** `MahaFigure` = shared SVG body (with `data-rig` markers), helpers (`limb`, `Limb`, `softRect`, `BODY_PATH`, `EYES`, `EYE_Y`, `VIEW`, `ARM_SETUP`, `MahaPose`, `MahaCrop`; exports are `Limb`, `BODY_PATH`, `EYES`, `EYE_Y`, `VIEW`, `ARM_SETUP`, `MahaFigure`, `MahaFlat`, types), pose props (`Folder`, `PodiumBlock`, `Flame`, `ExamSheet`, `CameraStage`, `Easel`, `Brush`, `Palette`), and the static server-safe `<MahaFlat>`. |
 | `src/lib/maha-rig.ts` | **The motion engine (pure, no DOM).** Spring solver, `RigPose`, `RigSetup`, `createMahaRig()`, `rigStartPose()`, scenes and cue lists, idle behaviour, `BLINK_Y`, `SHOULDER`. Unit-tested. |
-| `src/lib/maha-rig.test.ts` | Vitest tests for the engine (start pose, hello stages, blink shape, rest pose, 60 s stability, pop scene, profile camera scene with sparkles, painting backup scene) — 8 tests. |
+| `src/lib/maha-rig.test.ts` | Vitest tests for the engine (start pose, hello stages, blink shape, rest pose, 60 s stability, pop scene, profile camera scene with sparkles, painting backup scene), 8 tests. |
 | `src/components/MahaRig.tsx` | **The browser loop.** `<MahaRig pose>`, `rigSetup(pose)`, `MahaBandCorner` (Dashboard close-up), `MahaBandSide` (page-band poses). Collects `[data-rig]` groups, writes `transform` attributes each frame, pauses off-screen / hidden tab, honours `data-motion="reduce"`. |
 | `src/components/PageBand.tsx` | Orange page header used by Mata Kuliah / Ujian (passes `pose` to `MahaBandSide`). |
-| `scripts/maha-preview.tsx` | Offline renderer (sharp) — `poses` contact sheet and `frames` timeline of any rig scene. Does **not** use a browser. |
+| `scripts/maha-preview.tsx` | Offline renderer (sharp), `poses` contact sheet and `frames` timeline of any rig scene. Does **not** use a browser. |
 | `src/app/(app)/maskot/page.tsx` + `RigDemo.tsx` | Review page (`/maskot`, login only, not in the menu, `noindex`): all poses, all band entrances with a "Putar ulang" button, sizes. |
 | `src/app/globals.css` | Mascot tokens (`--maha-*`, `--flat-*`), `[data-motion="reduce"] [data-rig] { transform: none !important }`, and the tiny CSS `.maha-wave` used only by the static `MahaFlat` (not the rig). |
 
@@ -235,9 +235,9 @@ const ARM_HANG_L = limb([52, 128], [36, 152], [66, 172], 27, 23);
 
 `limb(p0, p1, p2, w0, w2)` samples 18 quadratic segments, offsets left/right by the tapering half-width, builds a
 closed path, and exposes:
-- `d` — path string
-- `pivot` — `"x% y%"` string for the CSS `transform-origin` (only used by static `.maha-wave`)
-- `start`, `end` — `{cx, cy, r}` circles for round caps
+- `d`, path string
+- `pivot` - `"x% y%"` string for the CSS `transform-origin` (only used by static `.maha-wave`)
+- `start`, `end` - `{cx, cy, r}` circles for round caps
 
 `<Limb shape={ARM} fill="var(--maha-body)" />` draws the three pieces.
 
@@ -268,14 +268,14 @@ Colours come **only** from tokens: `--maha-body`, `--maha-shade`, `--maha-cream`
 
 ### 3.3 Draw order (inside `data-rig="body"`)
 
-1. Back arm / behind-body arms — all shade colour: `ARM_REST` for `wave`; `ARM_HIP` for `exam`; for `profile` both
+1. Back arm / behind-body arms, all shade colour: `ARM_REST` for `wave`; `ARM_HIP` for `exam`; for `profile` both
    `ARM_REST` and `ARM_AKIMBO` (the akimbo arm sits behind the body so only its elbow bump shows on the left); none
    for the others.
 2. `LEG_BACK` (shade), `LEG_FRONT` (body).
 3. `earL` group, `earR` group.
 4. Body path.
 5. Belly + held object + arm(s), according to pose:
-   - `folder`: belly → arm group (folder + right arm + left arm) — folder covers the belly.
+   - `folder`: belly → arm group (folder + right arm + left arm), folder covers the belly.
    - `painting`: arm group (brush + right arm `ARM_BRUSH`) → belly → `Palette` + left arm `ARM_PALETTE` (palette
      sits over the lower-left belly); the `Easel` (with the abstract canvas) is drawn earlier in `root`, before the
      rotated body wrapper, so the easel stays upright and Maha + brush are in front of the canvas.
@@ -311,7 +311,7 @@ Notes:
   two back; the easel stays as `painting` only. Details in §0.5 and §0.6.
 - `VIEW[pose]` must contain `full` and `band` (and `closeup` for `wave`). `MahaRig` uses `closeup` for `wave`,
   `band` for everything else; `MahaFlat` defaults to `full`.
-- `ARM_SETUP` is `Record<Exclude<MahaPose, "wave">, { armPivot: {x,y}; armFrom: number }>` — every new non-wave pose
+- `ARM_SETUP` is `Record<Exclude<MahaPose, "wave">, { armPivot: {x,y}; armFrom: number }>`, every new non-wave pose
   needs an entry or TypeScript errors.
 
 ---
@@ -329,16 +329,16 @@ export type RigPart =
 
 | Part | What it is in the SVG | Transform emitted (final rest = identity) |
 | --- | --- | --- |
-| `root` | outermost `<g>` around everything | `translate(0 y) translate(120 170) scale(s) translate(-120 -170)` — anchor `ANCHOR = (120,170)` (bottom-right so big scale grows up-left). `rootT(y, s)`. |
-| `body` | body group (legs, ears, body, arm, belly, face, cap) | `translate(102 184) rotate(θ) scale(sx sy) translate(-102 -184)` — tilt pivot is the feet `(102,184)`; squash/stretch scales around feet |
-| `face` | eyes + mouth group | `translate(body.x * 0.3, -stretch * 3)` — small parallax / lift on stretch |
-| `pupil` | group inside both eyes (drawn twice, same name) | `translate(lookX lookY)` — glance in mascot pixels (idle ±3.2 / ±1.5) |
+| `root` | outermost `<g>` around everything | `translate(0 y) translate(120 170) scale(s) translate(-120 -170)`, anchor `ANCHOR = (120,170)` (bottom-right so big scale grows up-left). `rootT(y, s)`. |
+| `body` | body group (legs, ears, body, arm, belly, face, cap) | `translate(102 184) rotate(θ) scale(sx sy) translate(-102 -184)`, tilt pivot is the feet `(102,184)`; squash/stretch scales around feet |
+| `face` | eyes + mouth group | `translate(body.x * 0.3, -stretch * 3)`, small parallax / lift on stretch |
+| `pupil` | group inside both eyes (drawn twice, same name) | `translate(lookX lookY)`, glance in mascot pixels (idle ±3.2 / ±1.5) |
 | `eyeL` / `eyeR` | white eye + pupil group per eye | `translate(cx 109) scale(1+0.06b, 1-0.85b) translate(-cx -109)` while blinking; `""` when open (`scale y = 0` when shut) |
-| `arm` | arm group (arms + held object) | `rotate(deg pivotX pivotY)` — pivot from `RigSetup.armPivot` |
+| `arm` | arm group (arms + held object) | `rotate(deg pivotX pivotY)`, pivot from `RigSetup.armPivot` |
 | `earL` | left ear group | `rotate(deg 62 76)` (follow-through + stretch) |
 | `earR` | right ear group | `rotate(deg 142 73)` |
 | `cap` | graduation cap group | `translate(0 capDy) rotate(deg 104 50)` |
-| `tassel` | tassel group inside cap | `rotate(deg 140 40)` — pendulum lag, clamped ±16° |
+| `tassel` | tassel group inside cap | `rotate(deg 140 40)`, pendulum lag, clamped ±16° |
 | `spark1..6` | six small sparkles around the camera (only in `profile`'s `CameraStage`, `data-spark="0..5"`) | `translate(x y) scale(v) translate(-x -y)` around `SPARKS[i]` when the spark spring `v > 0.06`, else `""`; `RigPose.sparks[i]` toggles `visibility` in `MahaRig` |
 | `shut` (not a part) | boolean in `RigPose` | React toggles `visibility` of `[data-shut]` paths |
 
@@ -470,7 +470,7 @@ edge, then a curved "∪" line replaces it while closed.
 
 ---
 
-## 6. Scenes — full timelines
+## 6. Scenes: full timelines
 
 `IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7 }`. A cue is `[timeSeconds, () => { ... }]`, executed once
 when `t` reaches it. Cues only change spring targets (`to`) or push blink times.
@@ -513,7 +513,7 @@ the start pose.
 Per-pose `armFrom` values (see table §3.4): folder `8`, exam `-72`, podium `7`, flame `-58`. The held object
 lives inside the `data-rig="arm"` group, so it swings with the arm automatically.
 
-### 6.3 `profile` (Profil band, 2026-12-19 — posing for the camera tripod)
+### 6.3 `profile` (Profil band, 2026-12-19: posing for the camera tripod)
 
 | Time | Cue |
 | --- | --- |
@@ -540,7 +540,7 @@ The akimbo arm pivot is the left shoulder `(54,124)`; `armFrom = -48°` makes it
 tuck to the hip. The camera/tripod (`CameraStage`) are not rigged; only the six sparkles move (visibility + scale),
 and the tripod stays upright on the band.
 
-### 6.4 `painting` (backup easel pose, 2026-12-19 — not used on a page)
+### 6.4 `painting` (backup easel pose, 2026-12-19: not used on a page)
 
 | Time | Cue |
 | --- | --- |
@@ -558,14 +558,14 @@ and the tripod stays upright on the band.
 | 2.70 | idle starts |
 
 The brush arm pivot is the right shoulder `(150,128)`; `armFrom = 42°` makes the brush arm hang down beside the
-body during the rise, then swing up to the canvas. The left arm + palette are not in the `data-rig="arm"` group —
+body during the rise, then swing up to the canvas. The left arm + palette are not in the `data-rig="arm"` group,
 they stay still relative to the body (the palette rests over the belly).
 
 Selection: `const cues = setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : setup.scene === "painting" ? paintingCues : popCues;`
 
 ---
 
-## 7. `MahaRig.tsx` — the loop and wrappers
+## 7. `MahaRig.tsx`: the loop and wrappers
 
 ```ts
 export const rigSetup = (pose: MahaPose): RigSetup =>
@@ -579,7 +579,7 @@ On mount (`useEffect([pose])`):
 2. `apply(p)` writes each `el.setAttribute("transform", p[k])` (or removes it when empty) and toggles `visibility` of
    shut lines when `p.shut` changes.
 3. If `document.documentElement.dataset.motion === "reduce"`: `apply({})` (clear all transforms = final pose) and
-   stop — no rAF loop.
+   stop, no rAF loop.
 4. Otherwise create the rig: `createMahaRig({ startScale: svg.getBoundingClientRect().width < 230 ? 1.55 : 1.85, setup: rigSetup(pose) })`,
    `apply(rig.pose())`, then start `requestAnimationFrame`.
 5. Frame: `rig.step(last ? Math.min(0.05, (now - last) / 1000) : 0); last = now; apply(rig.pose());`.
@@ -595,13 +595,13 @@ const crop = pose === "wave" ? "closeup" : "band";
 ```
 The SSR markup uses `rigStartPose` so the first paint is already hidden below the band edge (no flash at rest
 pose before hydration). Note the server always passes `1.85` to `rigStartPose`; the effective `startScale` chooses
-the mobile value at runtime — the start pose is the same hidden position for both hello and pop? For `hello`
+the mobile value at runtime, the start pose is the same hidden position for both hello and pop? For `hello`
 `rigStartPose(1.85)` is the hidden position; on narrow screens the client recomputes with 1.55 on first frame.
 
 Wrappers (inside an orange band that **must** be `relative overflow-hidden`):
-- `<MahaBandCorner />` — Dashboard: absolute bottom-right, `-rotate-6` wrapper, widths `185 → 250 → 320 px` by
+- `<MahaBandCorner />`, Dashboard: absolute bottom-right, `-rotate-6` wrapper, widths `185 → 250 → 320 px` by
   breakpoint, `pointer-events-none`, `aria-hidden`. Uses the default `wave` pose.
-- `<MahaBandSide pose="..." />` — page bands: absolute `-bottom-3 right-1 sm:right-4 lg:right-8`; widths:
+- `<MahaBandSide pose="..." />`, page bands: absolute `-bottom-3 right-1 sm:right-4 lg:right-8`; widths:
   podium `112 / 160 / 176`, profile & painting `134 / 212 / 240`, others `124 / 170 / 190`. Profil band text has
   `pr-[7.5rem] sm:pr-[14.75rem] lg:pr-[17.25rem]`.
 - Text in the band must keep `pr-[8rem]`-ish padding on phone and `pr-[13.5rem] lg:pr-[16rem]` on desktop (see
@@ -612,11 +612,11 @@ Wrappers (inside an orange band that **must** be `relative overflow-hidden`):
 [data-motion="reduce"] [data-rig] { transform: none !important; }
 ```
 Under `prefers-reduced-motion` (the owner's laptop has Windows animation effects off) the rig **still plays fully**
-on purpose — only the in-app "Kurangi animasi" switch (`data-motion="reduce"` on `<html>`) stops it.
+on purpose, only the in-app "Kurangi animasi" switch (`data-motion="reduce"` on `<html>`) stops it.
 
 ---
 
-## 8. Reuse list — what you can take as-is for a new animation
+## 8. Reuse list: what you can take as-is for a new animation
 
 | Need | Reuse | Where |
 | --- | --- | --- |
@@ -652,7 +652,7 @@ elements).
 1. **Draw first, wire later.** Add to `MahaFlat.tsx`:
    - `export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile" | "library";`
    - Arms: `const ARM_BOOK_L = limb([52,128],[34,150],[68,165],27,23);` etc. Use `limb()` (curved, tapered,
-     w0 ≈ 27–28, w2 ≈ 22–25, short — long arms were rejected).
+     w0 ≈ 27–28, w2 ≈ 22–25, short, long arms were rejected).
    - Object component, e.g. `function Book() { ... }` using `--flat-*`, `#fff` paper + `--maha-paper-line`
      backing, placed so it **overlaps the orange body or belly** (a white object floating on white is unreadable).
    - `VIEW.library = { full: "0 0 200 220", band: "16 8 174 182" }` (check nothing is clipped).
@@ -690,7 +690,7 @@ elements).
 
 ## 10. Step-by-step: add a new animation scene
 
-Example — a hypothetical `study` scene that rises, squashes a blink, then nods twice:
+Example, a hypothetical `study` scene that rises, squashes a blink, then nods twice:
 
 1. `maha-rig.ts`:
    ```ts
@@ -728,7 +728,7 @@ Example — a hypothetical `study` scene that rises, squashes a blink, then nods
    cmd /c "npx tsx scripts/maha-preview.tsx frames C:\Users\Administrator\AppData\Local\Temp\1\opencode\maha\study.png study 0.1,0.3,0.5,0.8,1.0,1.3,1.6,2.8 < NUL"
    ```
    `frame()` in `maha-preview.tsx` picks `rigSetup(pose)`; default times are `hello`-specific for `wave`,
-   `profile`-specific for `profile`, otherwise pop times — pass explicit times for new scenes.
+   `profile`-specific for `profile`, otherwise pop times, pass explicit times for new scenes.
 7. Tests in `maha-rig.test.ts`, following the `profile` test:
    ```ts
    const setup: RigSetup = { scene: "study", armPivot: { x: 102, y: 160 }, armFrom: 10 };
@@ -761,7 +761,7 @@ cmd /c "npx tsx scripts/maha-preview.tsx frames C:\Users\Administrator\AppData\L
 
 - `frame(pose, p)` replaces the `data-rig` transforms on the SSR markup with the rig pose and toggles `data-shut`
   visibility; the mock band is 460×250 with `bg-primary` (`--primary-solid`) and rounded 28 px clip.
-- Dashboard (`wave`) in the mock uses width 320 rotated −6°, other poses width 190 (176 for `podium`) right 32 —
+- Dashboard (`wave`) in the mock uses width 320 rotated −6°, other poses width 190 (176 for `podium`) right 32,
   matching the real wrappers approximately. Good enough to judge motion, not pixel parity.
 - The contact sheet labels each tile (`t=0.30s`, `profile · band`).
 - On Git Bash/Linux use `< /dev/null`; on Windows `cmd /c "... < NUL"` so tsx doesn't wait on stdin.
@@ -769,7 +769,7 @@ cmd /c "npx tsx scripts/maha-preview.tsx frames C:\Users\Administrator\AppData\L
 For real-page verification use headless Chrome via `C:\Users\Administrator\AppData\Local\Temp\1\opencode\cdp.mjs`
 (login with a throwaway `desain-qaN@t.id` account, `POST /api/auth/register` + `POST /api/onboarding`, cookie
 `mhs_session`, steps `goto / eval / viewport / shot / sleep`; delete the account afterwards with a targeted mongoose
-script — never a wildcard delete). See `AGENTS.md` §15.4.
+script, never a wildcard delete). See `AGENTS.md` §15.4.
 
 ---
 
@@ -797,7 +797,7 @@ Covered:
 `vitest.config.ts` aliases `@` to `src` and `server-only` to `src/test/server-only.ts`. **Known environment
 gotcha:** there is a stray `C:\Users\Administrator\package.json` containing a 503 HTML page (from some unrelated
 proxy); esbuild walks up and fails with `Unexpected "<" in JSON`. It was renamed to `package.json.bak-503-html` in
-this session — if it comes back, rename it again before running `npm test`.
+this session, if it comes back, rename it again before running `npm test`.
 
 ---
 
@@ -816,7 +816,7 @@ this session — if it comes back, rename it again before running `npm test`.
    Streak `flame`) rise with their object swinging into place, one blink, then idle. `PageBand` component wraps
    the orange band + title/description/stats/action + `MahaBandSide`.
 5. **`profile` pose + scene** (2026-12-19): easel stage with an abstract flat painting canvas (leaf, sun cut by a
-   blue stroke, red accent at the brush tip — §0.5), brush in the right paw, palette in the left; scene turns to the
+   blue stroke, red accent at the brush tip, §0.5), brush in the right paw, palette in the left; scene turns to the
    canvas, paints three strokes with the brush, then faces front. Earlier versions (horizontal ID card in both paws;
    lanyard name badge on the chest; literal mini-Maha self-portrait canvas) were rejected by the owner and replaced.
 6. **Review tooling**: `/maskot` page with all poses, band entrances (`RigDemo` with "Putar ulang"), sizes; and
@@ -846,8 +846,8 @@ the old `Mascot.tsx` v6 poses (not part of this rig) until those pages are redes
   text in the band needs right padding to clear the mascot.
 - **Server vs client startScale**: `MahaRig` passes `1.85` to `rigStartPose` for SSR; at runtime `startScale` is
   `1.55` when the SVG is narrower than 230 px. Keep the start pose hidden in both cases.
-- **`data-rig="body"` can appear twice** (podium arms) — the component maps every element with the same name.
-- **Tokens only** — no hardcoded hex colours in TSX; use `--maha-*` / `--flat-*` / `--maha-paper-line` (white `#fff`
+- **`data-rig="body"` can appear twice** (podium arms), the component maps every element with the same name.
+- **Tokens only**: no hardcoded hex colours in TSX; use `--maha-*` / `--flat-*` / `--maha-paper-line` (white `#fff`
   is allowed only for paper/eye white and white text as elsewhere in the codebase).
 - **Schema/doc sync**: when adding a pose or scene, update `.claude/rules/maskot-logo.md`, the pose table here,
   `/maskot` page, `AGENTS.md` progress notes if it belongs to a redesigned page.
@@ -885,7 +885,7 @@ podium 112/160/176.
 - **Level ring** (`LevelRing` in `src/app/(app)/profil/page.tsx`): SVG 96x96, r=36, stroke 12, `--raised` track;
   `--flat-orange` arc with round caps, starts at top (`rotate(-90 48 48)`), `strokeDasharray = C C`,
   `strokeDashoffset = C - pct*C`, animated by `.ring-grow` in `globals.css`
-  (`@keyframes ring-grow { from { stroke-dashoffset: var(--circ) } }`, 0.8 s `--ease-soft` 0.15 s backwards — same
+  (`@keyframes ring-grow { from { stroke-dashoffset: var(--circ) } }`, 0.8 s `--ease-soft` 0.15 s backwards, same
   timing as `.bar-grow`). A second thin white (40% opacity) arc at r = 39.2 copies the highlight inside
   `.meter-fill::after` of the Dashboard Target-harian bar. Flat `bolt` icon centred on top. 0% = no arc (like the
   Dashboard meter); > 0 = min 6%. Neat trick: the inline style only sets `--circ: C`; the element keeps its final
@@ -896,19 +896,19 @@ podium 112/160/176.
 
 ---
 
-## 17. Appendix (2026-12-19): Avatar placeholder — Maha head pressed inside a white circle
+## 17. Appendix (2026-12-19): Avatar placeholder: Maha head pressed inside a white circle
 
 - **Idea** (owner, reference: a Miku illustration pressed/clipped inside a frame): the no-photo avatar is
-  **Maha pushed inside a white circle** — white background kept, **prerendered image**, no initials. Iterations
+  **Maha pushed inside a white circle**: white background kept, **prerendered image**, no initials. Iterations
   guided by the owner:
   1. close-up face in white circle (scale 0.86, rotated −20°) → "terlalu besar, hanya wajah yang full";
   2. full body diagonal (scale 0.56, rotated −32°) → whole body visible but "miring";
-  3. **current: upright Maha head** — "full muka maha ada mata sama mulutnya aja seperti sebelumnya tadi tapi
+  3. **current: upright Maha head**: "full muka maha ada mata sama mulutnya aja seperti sebelumnya tadi tapi
      dirapiin dan jangan miring". Only the head (ears, face with eyes + smile, cap), no arms/belly/legs, no tilt.
 - **How the head-only upright source works** (`MahaFigure` in `MahaFlat.tsx`, new optional props, default false so
   rig/pages are untouched): `headOnly` skips the back/held arms, legs, arm group, belly and pose props (folder,
   exam sheet, camera, easel…); `level` omits the outer `rotate(-4 102 200)` wrapper so the face is level (the cap
-  still has its own small built-in −8° tilt — that's part of the cap drawing). The body path, ears, face and cap
+  still has its own small built-in −8° tilt, that's part of the cap drawing). The body path, ears, face and cap
   render from the same reusable code as the mascot.
 - **Source of truth**: `scripts/build-avatar.tsx` renders the chosen `MahaFigure` variant at static pose,
   strips `data-rig` / `data-shut` / animation classes, resolves CSS tokens from `globals.css`, and wraps it in a

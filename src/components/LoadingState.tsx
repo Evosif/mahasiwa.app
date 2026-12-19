@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { FlatIcon, type FlatIconName } from "./FlatIcon";
 
 /**
- * Keadaan menunggu di dalam popup — gaya Duolingo 2019 (tanpa maskot): cincin tebal bergaris putus-putus yang
+ * Keadaan menunggu di dalam popup, gaya Duolingo 2019 (tanpa maskot): cincin tebal bergaris putus-putus yang
  * berputar pelan mengelilingi ikon flat, pesan yang berganti pelan, lalu bilah tebal 16px. Bila `progress` (0–1)
  * diberikan (sedang mengunggah file), dipakai bilah progres nyata, bukan potongan yang meluncur.
  */

@@ -5,6 +5,7 @@ import { connectDB } from "./db";
 import { todayWIB } from "./date";
 import { extractJSON } from "./json";
 import { AiUsage } from "@/models/AiUsage";
+import { noEmDash, noEmDashStream } from "./dash";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -175,7 +176,7 @@ export async function chat(messages: ChatMessage[], opts: Opts = {}) {
     const text = res.choices[0]?.message?.content?.trim() ?? "";
     if (!text) throw new Error("Jawaban AI kosong");
     recordUsage(opts.feature, res.usage);
-    return text;
+    return noEmDash(text);
   });
 }
 
@@ -189,7 +190,8 @@ export async function chatJSON<T>(schema: z.ZodType<T>, messages: ChatMessage[],
         ...params(p, convo, opts, { temperature: 0.3, maxTokens: 12000 }),
         response_format: { type: "json_object" },
       });
-      const raw = res.choices[0]?.message?.content ?? "";
+      // tanda pisah panjang dibuang dari keluaran AI (permintaan pemilik); aman untuk JSON (lihat dash.test.ts)
+      const raw = noEmDash(res.choices[0]?.message?.content ?? "");
       recordUsage(opts.feature, res.usage); // tiap percobaan menghabiskan token, walau formatnya salah
       try {
         return schema.parse(extractJSON(raw));
@@ -213,16 +215,22 @@ export async function chatStream(messages: ChatMessage[], onDone?: (full: string
     p.client.chat.completions.create({ ...params(p, messages, opts, { temperature: 0.5, maxTokens: 6000 }), stream: true }),
   );
   const encoder = new TextEncoder();
+  const clean = noEmDashStream();
   let full = "";
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
         for await (const part of stream) {
-          const delta = part.choices[0]?.delta?.content ?? "";
+          const delta = clean.push(part.choices[0]?.delta?.content ?? "");
           if (delta) {
             full += delta;
             controller.enqueue(encoder.encode(delta));
           }
+        }
+        const rest = clean.flush();
+        if (rest) {
+          full += rest;
+          controller.enqueue(encoder.encode(rest));
         }
         await onDone?.(full);
       } catch (err) {

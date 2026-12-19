@@ -4,7 +4,7 @@ import { clientIp } from "./rate-limit";
 /**
  * Regresi keamanan batas permintaan: `X-Forwarded-For` dari klien tidak boleh dipercaya.
  * Dulu clientIp() mengambil entri PERTAMA header itu, sehingga memutar-mutar nilai header
- * mengakali semua batas per-IP (login bisa ditebak sandinya tanpa batas — dibuktikan
+ * mengakali semua batas per-IP (login bisa ditebak sandinya tanpa batas, dibuktikan
  * scripts/pentest/exploit-xff-bypass.mjs). Sekarang header hanya dibaca di belakang proksi
  * tepercaya (`TRUSTED_PROXY=1`) dan diambil entri TERAKHIRNYA (proksi menambahkan IP asli).
  */

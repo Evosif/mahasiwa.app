@@ -71,7 +71,7 @@ Jawabanmu dipakai AI seperti dosen yang mengenal muridnya: panjang catatan menye
     body: `## Langkah membuat materi
 1. Di [Dashboard](/dashboard), klik **Materi Baru**.
 2. Ketuk salah satu kartu sumbernya: **File** (dokumen dan foto sekaligus, bisa sampai 5 file yang digabung jadi satu materi), **YouTube** (tempel tautan videonya), atau **Teks** (tempel teks minimal 100 karakter).
-3. Pilih mata kuliahnya lewat chip. Biasanya sudah terisi otomatis — dari mata kuliah yang sedang dibuka atau yang terakhir kamu pakai — dan masih bisa diubah nanti.
+3. Pilih mata kuliahnya lewat chip. Biasanya sudah terisi otomatis (dari mata kuliah yang sedang dibuka atau yang terakhir kamu pakai) dan masih bisa diubah nanti.
 4. Klik **Buat Catatan**. AI menyusun bab lalu menulis catatan tiap bab. Judul materi dibuat otomatis dari isinya.
 
 Setelah selesai, halaman materi menampilkan daftar **Bab** dan menu belajar: Mind Map, Istilah, Chat, Flashcards, Kuis, Soal Ujian, Ringkasan Kilat, dan Dokumen.
@@ -148,8 +148,8 @@ mahasiswa.app sengaja dibuat sebagai tutor, bukan joki:
     keywords: "pdf docx word pptx powerpoint ppt txt jpg png foto scan ukuran batas mb upload",
     body: `| Sumber | Format | Catatan |
 | --- | --- | --- |
-| File — dokumen | PDF, DOCX (Word), PPTX (PowerPoint), TXT, MD | PDF hasil scan juga bisa dibaca |
-| File — foto catatan | JPG, PNG, WEBP, AVIF | Foto papan tulis atau tulisan tangan yang jelas |
+| File (dokumen) | PDF, DOCX (Word), PPTX (PowerPoint), TXT, MD | PDF hasil scan juga bisa dibaca |
+| File (foto catatan) | JPG, PNG, WEBP, AVIF | Foto papan tulis atau tulisan tangan yang jelas |
 | YouTube | Tautan video | Video harus punya subtitle |
 | Teks | Teks biasa | Minimal 100 karakter |
 
@@ -210,7 +210,7 @@ Video tanpa subtitle belum didukung. Beberapa pilihan:
     title: "Panjang & gaya catatanmu",
     desc: "Catatan menyesuaikan profil belajarmu: ringkas untuk yang waktunya mepet, lebih dalam untuk yang ingin mendalami.",
     keywords: "mode kilat standar lengkap catatan panjang gaya bahasa preferensi",
-    body: `Kamu tidak perlu memilih mode saat membuat materi. Panjang dan gaya catatan mengikuti jawaban **Kenalan**-mu — misalnya waktu belajar harian dan cara belajar yang kamu sukai.
+    body: `Kamu tidak perlu memilih mode saat membuat materi. Panjang dan gaya catatan mengikuti jawaban **Kenalan**-mu, misalnya waktu belajar harian dan cara belajar yang kamu sukai.
 
 - Waktu belajarmu singkat → catatan lebih ringkas, padat ke poin penting.
 - Kamu suka penjelasan mendalam → catatan lebih lengkap dengan contoh dan sebab-akibat.
@@ -364,7 +364,7 @@ Dari sana kamu bisa melompat ke istilah terkait atau langsung ke bab yang membah
 - **Laptop**: klik **Timer Fokus** di bagian bawah sidebar.
 - **HP/tablet**: buka menu **☰**, lalu pilih **Timer Fokus**.
 
-Pilih durasi: **25/5**, **50/10**, atau **90/15** menit, atau atur sendiri. Durasi awalnya mengikuti jawabanmu di Kenalan tentang waktu belajar per hari — bebas diubah kapan pun di pengaturan timer. Klik **Mulai**, lalu belajar seperti biasa. Hitung mundurnya terus tampil di sidebar (di HP, sebagai lingkaran kecil di tombol menu). Saat sesi selesai, panel timer terbuka lagi dan mengajakmu istirahat.
+Pilih durasi: **25/5**, **50/10**, atau **90/15** menit, atau atur sendiri. Durasi awalnya mengikuti jawabanmu di Kenalan tentang waktu belajar per hari dan bebas diubah kapan pun di pengaturan timer. Klik **Mulai**, lalu belajar seperti biasa. Hitung mundurnya terus tampil di sidebar (di HP, sebagai lingkaran kecil di tombol menu). Saat sesi selesai, panel timer terbuka lagi dan mengajakmu istirahat.
 
 > Pengaturan timer disimpan di perangkat yang kamu pakai.`,
   },
@@ -451,9 +451,9 @@ Jawaban dengan nilai 60 ke atas memberi XP (sekali per soal). Klik **Buat ulang 
 
 ## Caranya
 1. Klik **Buat Prediksi**.
-2. Masukkan soal lamanya — **tidak wajib unggah file**: bisa unggah dokumen/foto (PDF, DOCX, PPTX, TXT, JPG, PNG; maksimal 10 file) **atau** tempel teks soalnya.
+2. Masukkan soal lamanya. **Tidak wajib unggah file**: bisa unggah dokumen/foto (PDF, DOCX, PPTX, TXT, JPG, PNG; maksimal 10 file) **atau** tempel teks soalnya.
 3. Pilih mata kuliahnya lewat chip (biasanya sudah terisi otomatis; bisa diubah nanti).
-4. Judul koleksi dan jenis ujian sudah terisi otomatis dari nama file/teks — tinggal ubah kalau perlu, lalu klik **Buat Prediksi**.
+4. Judul koleksi dan jenis ujian sudah terisi otomatis dari nama file/teks; tinggal ubah kalau perlu, lalu klik **Buat Prediksi**.
 5. AI menganalisis pola soalnya (topik yang sering muncul, bentuk soal, tingkat kesulitan), lalu menyusun prediksi soal beserta kunci jawabannya.
 
 Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut dipakai sebagai acuan.
@@ -498,9 +498,9 @@ Bila kamu sudah punya materi di mata kuliah yang sama, materi terbarunya ikut di
 - Flashcard yang belum jatuh tempo tidak memberi XP.
 
 ## Level
-Level naik makin lama makin butuh banyak XP: Level 2 di 50 XP, Level 3 di 200 XP, Level 4 di 450 XP, dan seterusnya. Level tidak berhenti di Level 20 — kamu tetap bisa terus naik.
+Level naik makin lama makin butuh banyak XP: Level 2 di 50 XP, Level 3 di 200 XP, Level 4 di 450 XP, dan seterusnya. Level tidak berhenti di Level 20. Kamu tetap bisa terus naik.
 
-Level dan progres XP-mu terlihat di kartu Level di Dashboard.
+Level dan progres XP-mu terlihat di kartu Level di Dashboard, dan sebagai cincin di sekeliling fotomu di [Profil](/profil) (lencana di bawahnya menunjukkan levelmu).
 
 ## Target harian
 Kartu **Target Harian** di Dashboard menunjukkan XP hari ini dibanding targetmu. Targetnya mengikuti waktu belajar yang kamu pilih saat Kenalan: Santai 20 XP, Normal 40 XP, Serius 60 XP, atau Intens 100 XP. Ganti lewat **Ubah target** di kartu itu.
@@ -589,13 +589,15 @@ Bila masih bisa masuk, ganti kata sandi di [Profil](/profil). Akun yang masuk le
     keywords: "profil nama foto avatar kampus prodi preferensi gaya belajar",
     body: `Semua pengaturan akun ada di [Profil](/profil).
 
-- **Nama panggilan & foto profil**: tampil di Leaderboard dan dipakai AI saat menyapamu di Chat.
+- **Nama panggilan & foto profil**: tampil di Leaderboard dan dipakai AI saat menyapamu di Chat. Ganti foto lewat baris **Foto profil** di bagian Akun, atau ketuk fotomu di bagian atas Profil.
 - **Kampus & program studi**: menentukan peringkat kampusmu.
 - **Jawaban kenalan** (jenjang, bidang, tujuan, bentuk soal ujian, hal yang menghambat belajar, gaya penjelasan, gaya bahasa): dipakai AI untuk menyesuaikan catatan, soal, dan jawaban Chat.
 
 Perubahan preferensi berlaku untuk hasil AI berikutnya. Catatan yang sudah ada tidak berubah, kecuali kamu memakai **Buat ulang semua catatan dengan AI** (ikon ubah di samping judul materi). Editan dan progres baca materi itu akan diganti.
 
-> Profil juga menampilkan **Statistik Belajar**: streak, XP, peringkat, hari aktif, materi, kuis, dan kartu dikuasai.`,
+Di bagian **Preferensi Belajar**, jawaban kenalanmu dikelompokkan jadi tiga kartu: **Tentang kamu**, **Targetmu**, dan **Cara AI menjelaskan**. Tekan **Ubah** untuk mengganti jawabannya.
+
+> Profil juga menampilkan **Ringkasan** (streak, XP, peringkat, hari aktif) dan **Belajar** (materi, bab dibaca, kuis, kartu dikuasai).`,
   },
   {
     slug: "tampilan",

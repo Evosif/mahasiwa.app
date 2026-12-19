@@ -19,7 +19,7 @@ import {
   type View,
 } from "./model";
 
-/** Layar sentuh (jari) — tombol di peta diberi area ketuk lebih besar. */
+/** Layar sentuh (jari), tombol di peta diberi area ketuk lebih besar. */
 function useCoarsePointer() {
   return useSyncExternalStore(
     (onChange) => {

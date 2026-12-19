@@ -1,7 +1,7 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
 /**
- * Pemakaian AI per fitur per hari (WIB): jumlah panggilan dan token input/output dari respons penyedia — untuk
+ * Pemakaian AI per fitur per hari (WIB): jumlah panggilan dan token input/output dari respons penyedia, untuk
  * memantau beban & biaya AI per fitur di /admin/konten. Chat (stream) dicatat sebagai taksiran dari panjang teks.
  * Tidak per pengguna: ini ukuran biaya seluruh aplikasi (kejadian per pengguna sudah ada di model Event).
  */

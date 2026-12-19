@@ -22,7 +22,7 @@ export function ensureAuthSecret(dir = root) {
   const found = text.match(/^\s*AUTH_SECRET\s*=\s*(\S*)\s*$/m)?.[1] ?? "";
   if (found.length >= 32) return text;
   if (found) {
-    console.error("⚠ AUTH_SECRET di .env.local kurang dari 32 karakter — ganti dengan string acak yang lebih panjang (lihat .env.example).");
+    console.error("⚠ AUTH_SECRET di .env.local kurang dari 32 karakter, ganti dengan string acak yang lebih panjang (lihat .env.example).");
     return text;
   }
   const line = `AUTH_SECRET=${randomBytes(32).toString("base64url")}`;
@@ -52,7 +52,7 @@ let nextProc = null;
 let quickRestarts = 0;
 
 // Nyalakan MongoDB lokal dan pantau: kalau berhenti sendiri (bukan karena `next dev` dimatikan),
-// nyalakan ulang — tanpa ini tiap permintaan menggantung 10 detik lalu galat "buffering timed out".
+// nyalakan ulang, tanpa ini tiap permintaan menggantung 10 detik lalu galat "buffering timed out".
 const startWatchedMongo = () => {
   const child = startMongo();
   const startedAt = Date.now();
@@ -82,7 +82,7 @@ if (isMain) {
   } else if (await portOpen(27017)) {
     console.log("▶ MongoDB sudah berjalan di 127.0.0.1:27017.");
     // Bukan milik skrip ini (mis. dinyalakan `npm run db` atau instance dev lain). Kalau yang empunya
-    // dimatikan, MongoDB ikut mati — pantau portnya dan ambil alih supaya server ini tetap jalan.
+    // dimatikan, MongoDB ikut mati, pantau portnya dan ambil alih supaya server ini tetap jalan.
     setInterval(async () => {
       if (stopping || db || !(await portOpen(27017))) return;
       db = startWatchedMongo();

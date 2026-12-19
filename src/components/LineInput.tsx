@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 type LineInputProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { submitOnEnter?: boolean; ref?: Ref<HTMLTextAreaElement> };
 
 /** Input satu baris berbasis <textarea>: Chrome Android selalu memunculkan baki isi-otomatis
- *  (sandi/kartu/alamat) di atas keyboard untuk semua <input> teks — autocomplete="off" diabaikan —
+ *  (sandi/kartu/alamat) di atas keyboard untuk semua <input> teks, autocomplete="off" diabaikan,
  *  tetapi tidak pernah untuk <textarea>. Perilaku seperti input biasa: isi selalu satu baris
- *  (Enter bukan baris baru) dan tidak pernah memunculkan scrollbar — horizontal saat teks lebih
+ *  (Enter bukan baris baru) dan tidak pernah memunculkan scrollbar, horizontal saat teks lebih
  *  panjang dari kolom, vertikal karena tinggi baris melebihi ruang dalam kotak (overflow-hidden
  *  di kedua sumbu; caret tetap ikut terlihat saat mengetik). `submitOnEnter` membuat Enter
  *  mengirim form di sekitarnya. */

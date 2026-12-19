@@ -81,8 +81,8 @@ export function outlineTree(title: string, body: string): MindNode {
     const bullet = /^(\s*)(?:[-*+]|\d+[.)])\s+(.+)$/.exec(line);
     if (bullet && bullet[1].length < 2) {
       const text = bullet[2].replace(/^\[[ x]\]\s*/i, "");
-      const bold = /^\*\*(.+?)\*\*\s*[:：–—-]?\s*(.*)$/.exec(text);
-      const split = bold ? null : /^(.{2,60}?)\s*[:：–—]\s+(.+)$/.exec(text);
+      const bold = /^\*\*(.+?)\*\*\s*[:：–\u2014-]?\s*(.*)$/.exec(text);
+      const split = bold ? null : /^(.{2,60}?)\s*[:：–\u2014]\s+(.+)$/.exec(text);
       const leaf: MindNode = {
         label: label(bold?.[1] ?? split?.[1] ?? text),
         note: clip(plainText(bold?.[2] || split?.[2] || ""), MAX_NOTE) || undefined,

@@ -16,6 +16,6 @@ export function authSecret() {
   const value = process.env.AUTH_SECRET?.trim();
   if (value && value.length >= 32) return (cached = new TextEncoder().encode(value));
   throw new Error(
-    "AUTH_SECRET wajib diisi minimal 32 karakter (lihat .env.example). Jalankan `npm run dev` lagi — skripnya membuat kunci otomatis bila belum ada.",
+    "AUTH_SECRET wajib diisi minimal 32 karakter (lihat .env.example). Jalankan `npm run dev` lagi, skripnya membuat kunci otomatis bila belum ada.",
   );
 }

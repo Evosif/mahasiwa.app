@@ -189,9 +189,9 @@ export function NewMaterialButton({ className, children, subject }: { className?
   // Saran lembut saat isi belum lengkap (tidak merah, tidak menyalahkan)
   const softHint =
     source === "text" && textLength > 0 && textLength < MIN_TEXT
-      ? `Teksnya masih pendek — tambahkan sedikit lagi (${textLength}/${MIN_TEXT}).`
+      ? `Teksnya masih pendek, tambahkan sedikit lagi (${textLength}/${MIN_TEXT}).`
       : source === "video" && trimmedLink.length > 0 && !videoId
-        ? "Sepertinya tautan YouTube belum lengkap — salin ulang dari tombol Bagikan di YouTube."
+        ? "Sepertinya tautan YouTube belum lengkap. Salin ulang dari tombol Bagikan di YouTube."
         : null;
 
   return (
@@ -227,7 +227,7 @@ export function NewMaterialButton({ className, children, subject }: { className?
               />
             )
           ) : !source ? (
-            /* Pilih sumber: tiga baris selebar popup (bukan tiga kotak sempit) — ikon berwarna, judul + penjelasan
+            /* Pilih sumber: tiga baris selebar popup (bukan tiga kotak sempit), ikon berwarna, judul + penjelasan
                satu baris, panah; ukuran & ritmenya sama di HP maupun desktop, target sentuh lega. */
             <div className="stagger mt-5 space-y-2.5">
               {SOURCES.map((s) => (

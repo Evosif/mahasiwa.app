@@ -14,7 +14,7 @@ import { ExamMock, HeroScene, OnboardingMock, StepLearn, StepProcess, StepUpload
 import { Showcase } from "@/components/landing/Showcase";
 
 export const metadata: Metadata = {
-  title: { absolute: "mahasiswa.app — pahami materi kuliahmu, siap UTS & UAS" },
+  title: { absolute: "mahasiswa.app, pahami materi kuliahmu, siap UTS & UAS" },
   description:
     "Upload slide, PDF, atau foto catatan. AI menyusun catatan per bab yang mudah dipahami, lalu melatihmu lewat kuis, flashcard, dan prediksi soal ujian. Gratis untuk mahasiswa semua jurusan.",
   alternates: { canonical: "/" },
@@ -133,7 +133,7 @@ function InstagramIcon({ className }: { className?: string }) {
 export default async function Home() {
   const session = await getSession();
   const cta = session ? "/dashboard" : "/register"; // daftar dulu (Google/email), kenalan sesudahnya; /onboarding khusus link Instagram
-  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar — Gratis";
+  const ctaLabel = session ? "Buka Dashboard" : "Mulai Belajar, Gratis";
 
   const jsonLd = {
     "@context": "https://schema.org",

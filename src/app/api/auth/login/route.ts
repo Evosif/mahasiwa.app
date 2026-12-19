@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const { email, password } = await req.json().catch(() => ({}));
   if (typeof email !== "string" || typeof password !== "string") return jsonError("Email dan kata sandi wajib diisi");
   // Cegah tebak kata sandi: 10 percobaan per email+IP dan 100 per IP tiap 15 menit (satu kelas bisa berbagi Wi-Fi kampus).
-  // Batas per email TANPA IP (40/15 menit) mengunci per akun — tebakan dari banyak IP "berbeda" (header
+  // Batas per email TANPA IP (40/15 menit) mengunci per akun, tebakan dari banyak IP "berbeda" (header
   // palsu/botnet) tidak bisa memindahkan embernya; sandi yang dicetak salah 40x jelas bukan pengguna sah.
   const ip = clientIp(req);
   const key = email.trim().toLowerCase().slice(0, 254);

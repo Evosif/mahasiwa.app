@@ -64,7 +64,7 @@ export function stepTimeline(stepAt: unknown) {
 
 /**
  * Garis waktu dengan layar lama dipetakan ke layar gabungannya (semester → jenjang, waktu → target, gaya bahasa → gaya
- * penjelasan; lihat LEGACY_STEP) — dipakai dasbor admin supaya corong data lama dan baru terbaca dalam urutan layar
+ * penjelasan; lihat LEGACY_STEP), dipakai dasbor admin supaya corong data lama dan baru terbaca dalam urutan layar
  * sekarang. Layar yang sama setelah dipetakan cukup kemunculan pertamanya.
  */
 export function mergedTimeline(stepAt: unknown) {

@@ -1,6 +1,6 @@
 /**
  * Utilitas untuk keluaran JSON dari AI: perbaiki escape backslash LaTeX lalu parse. Murni (tanpa server) supaya
- * mudah diuji unit — dipakai `chatJSON` di src/lib/ai.ts.
+ * mudah diuji unit, dipakai `chatJSON` di src/lib/ai.ts.
  */
 
 // Perintah LaTeX yang huruf awalnya kebetulan escape JSON sah (\n, \t, \r, \b, \f), mis. "\neg" → baris baru + "eg".

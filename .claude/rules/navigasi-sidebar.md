@@ -22,7 +22,7 @@ paths:
 - **Icons (2026-12-18):** main menu = **monochrome bold line icons** from `src/components/NavIcons.tsx` (Dashboard four tiles, Mata Kuliah tabbed folder, Ujian exam sheet with a check, Leaderboard trophy, Streak flame, Profil head & shoulders); active = solid (see the desktop section). Materi menu (`NoteIcons`), bottom rows and admin menu use their own line icons at the same bold stroke on desktop.
   - **Rejected:** colorful flat icons on every row with bold 48px rows and orange-bordered active boxes (owner: "aneh banget, over banget… overwhelming"), and a house for Dashboard ("masa rumah sih").
   - **Color only for special states:** the Streak icon (sidebar and the phone streak pill) becomes the colored flat flame (`FlatIcon flame`) when the streak is ≥ `HOT_STREAK` (7 days, `Sidebar.tsx`; owner: "ketika streak user gila banget baru deh iconnya jadi api").
-- **The logo + "mahasiswa.app" wordmark is not clickable** in the user app (desktop sidebar and mobile drawer; owner request 2026-10-05) — it is display only (`Logo href={null}`). In the admin area it still links to `/admin`.
+- **The logo + "mahasiswa.app" wordmark is not clickable** in the user app (desktop sidebar and mobile drawer; owner request 2026-10-05), it is display only (`Logo href={null}`). In the admin area it still links to `/admin`.
 - **Menu order** (2026-09-28: learn → progress → account): Dashboard, Mata Kuliah, Ujian, Leaderboard, Streak, Profil.
 - **Drawer, below a divider:** Timer Fokus, Bantuan (link to `/bantuan`), Dark/Light mode (same rows as the bottom of the desktop sidebar).
 - The **"Keluar" (logout) button** in the desktop/mobile sidebar was removed at the owner's request; logout stays in Profil.

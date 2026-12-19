@@ -17,7 +17,7 @@ export default function BelajarHome() {
       <header className="border-b border-line pb-6 sm:pb-8">
         <h1 className="text-[28px] font-bold leading-tight sm:text-[34px]">Panduan Belajar</h1>
         <p className="mt-2.5 text-[16px] leading-relaxed text-muted sm:text-[17px]">
-          Cara belajar yang terbukti berhasil untuk mahasiswa — singkat, tanpa mitos, dan langsung bisa dipraktikkan.
+          Cara belajar yang terbukti berhasil untuk mahasiswa: singkat, tanpa mitos, dan langsung bisa dipraktikkan.
         </p>
       </header>
 

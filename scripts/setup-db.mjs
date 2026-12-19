@@ -1,4 +1,4 @@
-// Mengunduh MongoDB Community (portable, tanpa install/admin) ke ./.local — khusus Windows.
+// Mengunduh MongoDB Community (portable, tanpa install/admin) ke ./.local, khusus Windows.
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";

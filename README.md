@@ -8,10 +8,10 @@
 
 <p align="center">
   <b>AI-powered study platform for Indonesian university students across all majors.</b><br>
-  An Indonesian edtech startup product — <a href="https://mahasiswa.app">mahasiswa.app</a>
+  An Indonesian edtech startup product, <a href="https://mahasiswa.app">mahasiswa.app</a>
 </p>
 
-Upload your course material (PDF, DOCX, PPTX, TXT, Markdown, photos/scans, YouTube videos, or pasted text), and AI turns it into chaptered notes, mind maps, term explanations, flashcards, quizzes, exam questions, and Quick Summaries — personalized to each student's learning profile.
+Upload your course material (PDF, DOCX, PPTX, TXT, Markdown, photos/scans, YouTube videos, or pasted text), and AI turns it into chaptered notes, mind maps, term explanations, flashcards, quizzes, exam questions, and Quick Summaries, personalized to each student's learning profile.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -21,19 +21,19 @@ Upload your course material (PDF, DOCX, PPTX, TXT, Markdown, photos/scans, YouTu
 ## Features
 
 **Learning from your material**
-- **Materials** — upload up to 5 files (100 MB per file; audio max. 25 MB) or paste a YouTube link (subtitle transcript) → AI builds a chapter outline and writes notes for each chapter, including key terms and an auto-generated title
-- **Chapter notes** — Notion-style editor (`/` menu, selection → Ask AI / Edit with AI), Quick / Standard / Complete note modes, AI chapter revision, and a "Report an error" button
-- **Mind Map, Terms, Chat** — per-chapter concept map (drag to rearrange, fullscreen, PNG download), glossary with "Understand deeper", AI tutor for the whole material or a single chapter
-- **Practice** — Flashcards (SM-2), Quizzes (multiple choice, true/false, fill-in-the-blank), Essay Exam Questions graded by AI, Quick Summary
-- **Document** — original file preview (PDF, Office, slides, photos, YouTube videos) with PDF export
-- **Share notes** — public read-only links for selected chapters/flashcards
+- **Materials**: upload up to 5 files (100 MB per file; audio max. 25 MB) or paste a YouTube link (subtitle transcript) → AI builds a chapter outline and writes notes for each chapter, including key terms and an auto-generated title
+- **Chapter notes**: Notion-style editor (`/` menu, selection → Ask AI / Edit with AI), Quick / Standard / Complete note modes, AI chapter revision, and a "Report an error" button
+- **Mind Map, Terms, Chat**: per-chapter concept map (drag to rearrange, fullscreen, PNG download), glossary with "Understand deeper", AI tutor for the whole material or a single chapter
+- **Practice**: Flashcards (SM-2), Quizzes (multiple choice, true/false, fill-in-the-blank), Essay Exam Questions graded by AI, Quick Summary
+- **Document**: original file preview (PDF, Office, slides, photos, YouTube videos) with PDF export
+- **Share notes**: public read-only links for selected chapters/flashcards
 
 **Everything else**
-- **Exam Prediction** — predicted exam questions + answer keys generated from past exam papers
-- **Courses** — group materials and set exam dates (countdown on the Dashboard)
-- **Progress** — streak, XP, levels, Leaderboard (personal & campus), Focus Timer
-- **Account** — email sign up / login, "Continue with Google" (optional), forgot/reset password, profile photo, account deletion
-- **Admin** (`/admin`) — usage statistics, user moderation, error reports, guest onboarding demographics & analytics
+- **Exam Prediction**: predicted exam questions + answer keys generated from past exam papers
+- **Courses**: group materials and set exam dates (countdown on the Dashboard)
+- **Progress**: streak, XP, levels, Leaderboard (personal & campus), Focus Timer
+- **Account**: email sign up / login, "Continue with Google" (optional), forgot/reset password, profile photo, account deletion
+- **Admin** (`/admin`), usage statistics, user moderation, error reports, guest onboarding demographics & analytics
 
 ## Stack
 
@@ -56,7 +56,7 @@ npm run setup:db               # (Windows, once) download portable MongoDB into 
 npm run dev                    # starts local MongoDB if needed, then the web app → http://localhost:3000
 ```
 
-If MongoDB is already installed on your system, skip `setup:db` — the MongoDB on your PATH is used. `npm run db` starts MongoDB only.
+If MongoDB is already installed on your system, skip `setup:db`, the MongoDB on your PATH is used. `npm run db` starts MongoDB only.
 
 | Command | Purpose |
 | --- | --- |
@@ -77,7 +77,7 @@ Other scripts in `scripts/`: `seed-leaderboard-demo.mjs` (demo leaderboard accou
 | `GROQ_API_KEY` | Groq API key: every AI feature, reading photos/scans, transcription |
 | `GROQ_MODEL` / `GROQ_FALLBACK_MODEL` | default `qwen/qwen3.8-27b` / `qwen/qwen3.6-27b` |
 | `GROQ_WHISPER_MODEL` | default `whisper-large-v3-turbo` |
-| `AUTH_SECRET` | random string ≥ 32 chars used to sign sessions & Office viewer tokens — required in every environment; `npm run dev` generates it automatically if missing |
+| `AUTH_SECRET` | random string ≥ 32 chars used to sign sessions & Office viewer tokens, required in every environment; `npm run dev` generates it automatically if missing |
 | `APP_URL` | public origin (required in production): Microsoft Office viewer, password reset links, sitemap, preview images |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | "Continue with Google" (optional; empty = button hidden). Authorized redirect URI: `<APP_URL>/api/auth/google/callback` |
 | `RESEND_API_KEY` / `EMAIL_FROM` | "Forgot password" email via Resend; empty = users are asked to contact the admin |
@@ -198,7 +198,7 @@ Available only to accounts in `ADMIN_EMAILS`; everyone else receives 404.
 3. **Required env:** `AUTH_SECRET` (≥ 32 random chars), `APP_URL` (https), `GROQ_API_KEY`; recommended: `RESEND_API_KEY` + `EMAIL_FROM` and `CONTACT_EMAIL`.
 4. **Build & run:** `npm ci && npm run build && npm start` behind HTTPS (reverse proxy such as Caddy/Nginx; forward `X-Forwarded-For`/`Host`) and set `TRUSTED_PROXY=1`. Upload limit is 100 MB per file (max. 5 files per material = 500 MB): raise the reverse proxy body limit too (e.g. `client_max_body_size 512m;` in Nginx).
 5. **After launch:** open `/admin` with an admin account (`ADMIN_EMAILS` in `src/lib/admin.ts`), mark test accounts as "test account", and check `/privasi`, `/ketentuan`, `/lupa-sandi`, and link previews in WhatsApp.
-6. **Speed up indexing (Bing/Yandex):** submit URLs via IndexNow — the key is in `public/indexnow-<key>.txt`:
+6. **Speed up indexing (Bing/Yandex):** submit URLs via IndexNow, the key is in `public/indexnow-<key>.txt`:
    `curl -X POST https://api.indexnow.org/indexnow -H "Content-Type: application/json" -d '{"host":"mahasiswa.app","key":"<key>","keyLocation":"https://mahasiswa.app/<key>.txt","urlList":["https://mahasiswa.app/"]}'`.
    Google doesn't use IndexNow; for Google, a sitemap + Search Console is enough.
 
@@ -227,8 +227,8 @@ Notes for AI assistants live in `AGENTS.md` (general rules) and `.claude/rules/`
 
 ## License & Copyright
 
-**Proprietary — All rights reserved.** mahasiswa.app is an Indonesian edtech startup product. All source code, designs, logos, mascot assets, text, and other assets in this repository are the exclusive property of **mahasiswa.app**.
+**Proprietary, All rights reserved.** mahasiswa.app is an Indonesian edtech startup product. All source code, designs, logos, mascot assets, text, and other assets in this repository are the exclusive property of **mahasiswa.app**.
 
-No part of this repository may be copied, modified, distributed, sold, or used — for commercial or non-commercial purposes — without prior written permission from the owner.
+No part of this repository may be copied, modified, distributed, sold, or used, for commercial or non-commercial purposes, without prior written permission from the owner.
 
 © 2026 mahasiswa.app. All rights reserved. For licensing or partnership inquiries: [support@mahasiswa.app](mailto:support@mahasiswa.app).

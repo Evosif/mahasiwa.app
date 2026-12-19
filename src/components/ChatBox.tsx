@@ -28,7 +28,7 @@ type Props = {
   className?: string;
   /**
    * "card": dalam kartu.
-   * "panel": tanpa bingkai, seperti pelajarin.ai — saat kosong judul + kolom tanya di tengah (halaman Chat & panel Tanya AI).
+   * "panel": tanpa bingkai, seperti pelajarin.ai, saat kosong judul + kolom tanya di tengah (halaman Chat & panel Tanya AI).
    */
   variant?: "card" | "panel";
   /** Judul saat percakapan masih kosong. */

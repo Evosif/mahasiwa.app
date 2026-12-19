@@ -33,7 +33,7 @@ const FAILED_DAYS = 30;
 /**
  * Bersihkan sisa percobaan yang sudah tidak mungkin dipakai: materi berstatus galat lebih dari 30 hari yang tidak
  * pernah menghasilkan catatan (`summary` kosong = prosesnya tidak pernah berhasil) beserta file aslinya di disk, dan
- * prediksi ujian yang gagal lebih dari 30 hari. Materi yang pernah berhasil TIDAK disentuh — milik pengguna tetap utuh;
+ * prediksi ujian yang gagal lebih dari 30 hari. Materi yang pernah berhasil TIDAK disentuh, milik pengguna tetap utuh;
  * pengguna punya 30 hari penuh untuk "Coba lagi" sebelum datapannya dihapus.
  */
 async function cleanupFailedUploads() {

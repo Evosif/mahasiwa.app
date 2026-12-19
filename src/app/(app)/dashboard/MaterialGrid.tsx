@@ -195,7 +195,7 @@ export function MaterialTile({ m, view = "grid" }: { m: MaterialCard; view?: "gr
         <h3 className="line-clamp-2 text-lg font-bold leading-snug [overflow-wrap:anywhere] group-hover:text-primary">{m.title}</h3>
         {view === "grid" && (
           <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-muted">
-            {m.status === "processing" ? "AI sedang membuat ringkasan…" : m.status === "error" ? "Gagal diproses — buka untuk mencoba lagi." : m.snippet}
+            {m.status === "processing" ? "AI sedang membuat ringkasan…" : m.status === "error" ? "Gagal diproses. Buka untuk mencoba lagi." : m.snippet}
           </p>
         )}
         <div className={cn("flex items-center justify-between text-xs text-muted", view === "grid" ? "mt-4" : "mt-1")}>

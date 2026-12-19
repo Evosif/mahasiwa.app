@@ -15,8 +15,8 @@
  * - `folder` Mata Kuliah: memeluk map berisi kertas dengan dua tangan di depan perut.
  * - `exam`   Ujian: mengangkat lembar ujian bertanda centang tinggi-tinggi, tangan lain bertolak pinggang.
  * - `podium` Leaderboard: berdiri di balik balok podium "1", kedua lengan bersandar santai di atasnya (bukan pose selebrasi).
- * - `flame`  Streak: "menjaga api" — api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
- * - `profile` Profil: berpose untuk foto profil — satu tapak di pinggang, berdiri di samping kamera di atas tripod
+ * - `flame`  Streak: "menjaga api", api kecil di telapak tangan yang terangkat ke samping, tangan lain di perut.
+ * - `profile` Profil: berpose untuk foto profil, satu tapak di pinggang, berdiri di samping kamera di atas tripod
  *   yang memotretnya; kilat kamera menyala dua kali dan Maha berkedip tiap kilatan, kepalanya menoleh sedikit ke
  *   kamera lalu menatap depan lagi. Adegan `profile` di rig: naik (tangan masuk ke pinggang), menoleh ke kamera,
  *   kilat + kedip, miring sedikit ke sisi lain, kilat + kedip lagi, lalu tenang. ("Panggung" khas halaman Profil =
@@ -126,7 +126,7 @@ const ARM_BELLY = limb([150, 128], [163, 154], [134, 160], 26, 22);
 // memegang palet cat di depan perut kiri (digambar setelah perut, statis terhadap badan)
 const ARM_BRUSH = limb([150, 128], [172, 140], [183, 136], 27, 23);
 const ARM_PALETTE = limb([52, 128], [34, 148], [54, 162], 27, 23);
-// Pose profil (`profile`): tapak kiri bertolak pinggang — cermin ARM_HIP (ujian) di sisi kiri; digambar DI BELAKANG
+// Pose profil (`profile`): tapak kiri bertolak pinggang, cermin ARM_HIP (ujian) di sisi kiri; digambar DI BELAKANG
 // badan dengan warna shade, jadi yang terlihat hanya siku yang menonjol keluar kiri (sama bersihnya dengan ujian)
 const ARM_AKIMBO = limb([54, 124], [18, 140], [48, 164], 27, 22);
 
@@ -140,7 +140,7 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   exam: { full: "-30 0 230 220", band: "-28 2 220 188" },
   podium: { full: "16 0 174 236", band: "20 8 168 202" },
   flame: { full: "-16 0 216 220", band: "-14 14 204 180" },
-  // profil: kanan ada kamera tripod; lukis: kanan ada easel — keduanya lebih lebar ke kanan dari badan
+  // profil: kanan ada kamera tripod; lukis: kanan ada easel, keduanya lebih lebar ke kanan dari badan
   profile: { full: "-4 0 256 220", band: "-6 6 260 188" },
   painting: { full: "-4 0 252 220", band: "-6 6 256 188" },
 };
@@ -241,7 +241,7 @@ function Easel() {
       <rect x="158" y="64" width="84" height="78" rx="9" fill="#fff" />
       {/* penjepit atas */}
       <rect x="194" y="55" width="12" height="14" rx="3" fill="var(--flat-amber-deep)" />
-      {/* bidang lukisan: latar krem lembut di dalam kanvas (varian C2 — "daun & matahari", abstrak 4 bentuk) */}
+      {/* bidang lukisan: latar krem lembut di dalam kanvas (varian C2, "daun & matahari", abstrak 4 bentuk) */}
       <rect x="162" y="68" width="76" height="70" rx="5" fill="var(--flat-cream)" />
       {/* daun hijau di kiri-bawah: dua lengkung yang bertemu runcing di ujung (closure: bentuk daun utuh) */}
       <path d="M168 126C172 112 186 104 204 108C200 122 186 132 168 126Z" fill="var(--flat-green)" />
@@ -325,7 +325,7 @@ function CameraStage() {
 /**
  * Isi gambar Maha (tanpa <svg>). Bagian ber-`data-rig` digerakkan MahaRig; `start` = transform awal adegan rig
  * (kosong = pose akhir, juga untuk versi statis).
- * `headOnly` = hanya kepala (telinga, badan, wajah, topi) tanpa lengan, perut, dan kaki — dipakai avatar
+ * `headOnly` = hanya kepala (telinga, badan, wajah, topi) tanpa lengan, perut, dan kaki, dipakai avatar
  * placeholder; `level` = tanpa kemiringan -4° badan (wajah tegak lurus). Keduanya tidak memengaruhi halaman/rig.
  */
 export function MahaFigure({

@@ -23,7 +23,9 @@ export type FlatIconName =
   | "upload"
   | "latihan"
   | "kuis"
-  | "uas";
+  | "uas"
+  | "cap"
+  | "chat";
 
 const PATHS: Record<FlatIconName, React.ReactNode> = {
   flame: (
@@ -143,6 +145,26 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
   ),
   // ikon khusus pilihan Jenis ujian (bukan dipakai di halaman lain):
   // latihan: barbel oranye
+  // Topi toga (kartu "Tentang kamu" di Profil): biru flat supaya tetap terbaca di kartu gelap (navy topi Maha hilang)
+  cap: (
+    <>
+      <path fill="var(--flat-blue-deep)" d="M8.2 15.2h15.6v5.6c0 2.2-3.5 3.9-7.8 3.9s-7.8-1.7-7.8-3.9Z" />
+      <path fill="var(--flat-blue)" d="M16 6.5 29.5 12.6 16 18.7 2.5 12.6Z" />
+      <path fill="none" stroke="var(--flat-amber)" strokeWidth="1.8" strokeLinecap="round" d="M16 12.6 25.6 14.2v6.6" />
+      <rect x="24" y="20" width="3.2" height="4.6" rx="1.2" fill="var(--flat-amber)" />
+      <circle cx="16" cy="12.6" r="1.7" fill="var(--flat-amber)" />
+    </>
+  ),
+  // Gelembung obrolan (kartu "Cara AI menjelaskan" di Profil)
+  chat: (
+    <>
+      <path fill="var(--flat-green-deep)" d="M9 24.5 7.6 29.2c-.2.7.6 1.2 1.2.8l5.6-4Z" />
+      <rect x="3.5" y="5" width="25" height="20" rx="7" fill="var(--flat-green)" />
+      <circle cx="10.6" cy="15" r="2" fill="#fff" />
+      <circle cx="16" cy="15" r="2" fill="#fff" fillOpacity=".85" />
+      <circle cx="21.4" cy="15" r="2" fill="#fff" fillOpacity=".7" />
+    </>
+  ),
   latihan: (
     <>
       <rect x="9.5" y="14.2" width="13" height="3.6" rx="1.8" fill="var(--flat-orange-deep)" />

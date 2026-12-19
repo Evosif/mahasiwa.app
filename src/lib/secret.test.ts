@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 /**
  * Regresi keamanan sesi: TIDAK BOLEH ada kunci cadangan publik. Dulu authSecret() jatuh ke konstanta
  * publik "dev-secret-change-me" bila AUTH_SECRET kosong, sehingga siapa pun bisa menandatangani cookie
- * sesi untuk userId mana pun (ObjectId bocor lewat URL avatar di Leaderboard) — dibuktikan dengan
+ * sesi untuk userId mana pun (ObjectId bocor lewat URL avatar di Leaderboard), dibuktikan dengan
  * memalsukan token lewat jalur verifikasi yang sama (SignJWT + jwtVerify seperti src/lib/auth.ts).
  * Sekarang server menolak jalan tanpa AUTH_SECRET yang rahasia.
  */

@@ -110,7 +110,7 @@ export default async function Home() {
   // patokan, yang beda hanya tombol di header dan TUJUAN tombol. Belum masuk → daftar dulu (Google/email), kenalan
   // sesudahnya; /onboarding khusus link Instagram
   const cta = session ? "/dashboard" : "/register";
-  const ctaLabel = "Mulai Belajar — Gratis";
+  const ctaLabel = "Mulai Belajar Gratis";
   const nonce = (await headers()).get("x-nonce"); // skrip inline JSON-LD butuh nonce CSP (src/proxy.ts)
 
   const jsonLd = {
