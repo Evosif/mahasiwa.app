@@ -468,9 +468,10 @@ export function MahaFigure({
             ))}
             {smile === "happy" ? (
               <g>
-                {/* mulut D kecil terbuka (tanpa gigi) + lidah merah muda; bentuk & lebar mirip senyum garis biasa */}
-                <path d="M94.5 123.5Q102 125.5 109.5 123.5Q109 135 102 135.5Q95 135 94.5 123.5Z" fill="var(--maha-ink)" stroke="var(--maha-ink)" strokeWidth="1.6" strokeLinejoin="round" />
-                <path d="M97.4 131.6Q102 128.6 106.6 131.6Q105 135 102 135.2Q99 135 97.4 131.6Z" fill="var(--flat-red)" />
+                {/* mulut D kecil terbuka (tanpa gigi), semua sudut membulat halus seperti referensi pemilik (bukan sudut
+                    tajam): sisi atas sedikit melengkung, dasar busur bundar; lidah mengikuti lengkung dasar. Lurus, tidak miring */}
+                <path d="M92.6 125.4Q92.4 122.9 95 123.1Q102 124.8 109 123.1Q111.6 122.9 111.4 125.4C110.6 131 106.8 134 102 134C97.2 134 93.4 131 92.6 125.4Z" fill="var(--maha-ink)" />
+                <path d="M96.4 130.4Q102 127 107.6 130.4C106.2 132.8 104.3 134 102 134C99.7 134 97.8 132.8 96.4 130.4Z" fill="var(--flat-red)" />
               </g>
             ) : (
               <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
