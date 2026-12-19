@@ -3,6 +3,8 @@ import mongoose, { type Schema } from "mongoose";
 /** Ringkasan bentuk schema (nama field + tipe) untuk membandingkan schema lama dan baru. */
 const shape = (schema: Schema) =>
   Object.entries(schema.paths)
+    // `__v` (versionKey) baru ditambahkan Mongoose saat model di-compile, jadi jangan dihitung sebagai perubahan schema.
+    .filter(([k]) => k !== schema.options.versionKey)
     .map(([k, p]) => `${k}:${p.instance}`)
     .sort()
     .join("|");
