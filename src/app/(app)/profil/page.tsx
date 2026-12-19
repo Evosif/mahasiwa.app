@@ -110,13 +110,14 @@ function StatGroup({
  * terisi dari atas searah jarum jam lewat `.ring-grow`. Ikon petir flat ada di tengah cincin. Kosong saat 0% (tanpa
  * busur), sama seperti meteran Dashboard; progres kecil tetap terlihat (min 6%).
  */
-function LevelRing({ level, pct }: { level: number; pct: number }) {
+function LevelRing({ level, pct, debug = false }: { level: number; pct: number; debug?: boolean }) {
   const R = 36;
   const C = 2 * Math.PI * R;
   // busur highlight di luar isi memakai radius sedikit lebih besar → kelilingnya sendiri supaya sudutnya sama persis
   const RH = R + 3.2;
   const CH = 2 * Math.PI * RH;
-  const shown = pct > 0 ? Math.max(pct, 6) : 0;
+  // DEBUG ?debug=true: paksa cincin menyala penuh (100%) apa pun state aslinya; hapus baris `debug ? 100 : ...` untuk bersih.
+  const shown = debug ? 100 : pct > 0 ? Math.max(pct, 6) : 0;
   const len = (shown / 100) * C;
   const lenH = (shown / 100) * CH;
   const style = { "--circ": C } as CSSProperties;
@@ -129,6 +130,9 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
+      data-ring-debug={debug ? "true" : undefined}
+      // DEBUG ?debug=true: pendar jingga lembut saat ring dipaksa menyala
+      style={debug ? { filter: "drop-shadow(0 0 6px color-mix(in srgb, var(--flat-orange) 75%, transparent))" } : undefined}
     >
       <svg viewBox="0 0 96 96" className="size-[84px] sm:size-[92px]" aria-hidden>
         <circle cx="48" cy="48" r={R} fill="none" stroke="var(--raised)" strokeWidth="12" />
@@ -170,53 +174,7 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
   );
 }
 
-/**
- * Panel debug ring level untuk `?debug=true` (hanya tampil bila query `debug=true`): menampilkan cincin pada
- * beberapa persen (0, 5, 12, 25, 50, 75, 99) + nilai aria & panjang busur yang dihitung server, untuk mengecek
- * sudut, skala, dan animasi `.ring-grow` tanpa mengubah XP akun.
- */
-function RingDebug({ account }: { account: { xp: number; level: number; pct: number } }) {
-  const pcts = [0, 5, 12, 25, 50, 75, 99];
-  const R = 36;
-  const C = 2 * Math.PI * R;
-  return (
-    <section className="fade-up mb-6 rounded-3xl border-2 border-dashed border-primary bg-primary-soft p-4 sm:p-5" aria-label="Debug ring level">
-      <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-primary">?debug=true · Ring level</p>
-      <p className="mt-1 text-[12.5px] text-muted">
-        Cincin contoh di beberapa persen; hapus <code className="rounded bg-card px-1">?debug=true</code> dari URL untuk menutup.
-        Cek di DevTools: elemen <code className="rounded bg-card px-1">[role=&quot;progressbar&quot;]</code> → circle ke-2 (oranye) &
-        ke-3 (highlight putih) harus punya <code className="rounded bg-card px-1">fractionPct</code> = persen di bawah + 6 poin (bila &lt; 6).
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-        {pcts.map((pct) => {
-          const shown = pct > 0 ? Math.max(pct, 6) : 0;
-          const off = C - (shown / 100) * C;
-          const offH = 2 * Math.PI * (R + 3.2) * (1 - shown / 100);
-          return (
-            <div key={pct} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-line bg-card p-3">
-              <div className="text-[12px] font-bold tabular">pct {pct}%</div>
-              <LevelRing level={pct} pct={pct} />
-              <div className="tabular text-center text-[10.5px] leading-tight text-muted">
-                aria-valuenow={pct}
-                <br />
-                busur {off.toFixed(1)} / {C.toFixed(1)}
-                <br />
-                highlight {offH.toFixed(1)} / {(2 * Math.PI * (R + 3.2)).toFixed(1)}
-                <br />
-                tampil {shown}%
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-4 rounded-2xl border-2 border-line bg-card p-3 text-[12px] tabular text-muted">
-        <b className="text-ink">Data akun:</b> xp={account.xp} · level={account.level} · pct={account.pct} · circumference r36={C.toFixed(3)} · r39.2={(2 * Math.PI * (R + 3.2)).toFixed(3)}
-      </div>
-    </section>
-  );
-}
-
-/** Apakah query `?debug=true` aktif (searchParams Next 16 berupa Promise). */
+/** DEBUG ?debug=true: apakah query aktif (searchParams Next 16 berupa Promise). Hapus fungsi + pemakaiannya untuk bersih. */
 async function isDebug(searchParams?: Promise<{ debug?: string }>) {
   const sp = searchParams ? await searchParams : {};
   return sp.debug === "true" || sp.debug === "1";
@@ -280,8 +238,6 @@ export default async function ProfilPage({ searchParams }: { searchParams?: Prom
 
   return (
     <div className="mx-auto max-w-[880px]">
-      {/* Debug ring level lewat query URL ?debug=true (tidak tampil di pemakaian normal) */}
-      {debug && <RingDebug account={{ xp: user.xp, level: lvl.level, pct: levelPct }} />}
       {/* Pita jingga: avatar & identitas di kiri, Maha berpose `profile` di depan kamera tripod di kanan (rig gerak
           MahaBandSide, adegan `profile`: naik → menoleh ke kamera → dua jepretan kilat + kedip → menatap depan). */}
       <section className="fade-up relative mb-8 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[214px]">
@@ -317,10 +273,19 @@ export default async function ProfilPage({ searchParams }: { searchParams?: Prom
           {/* Progres level di Ringkasan: cincin bulat gaya bilah "Target harian" Dashboard (busur tebal bulat +
               garis terang di sisi luar isinya, ikon petir flat di tengah cincin) */}
           <div className={cn(panel, "mt-4 flex items-center gap-4 p-4 sm:gap-5 sm:p-5")}>
-            <LevelRing level={lvl.level} pct={levelPct} />
+            {/* DEBUG ?debug=true: cincin dipaksa menyala penuh lewat prop debug */}
+            <LevelRing level={lvl.level} pct={levelPct} debug={debug} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="truncate font-display text-[19px] font-bold leading-none">Level {lvl.level}</p>
+                <p className="truncate font-display text-[19px] font-bold leading-none">
+                  Level {lvl.level}
+                  {/* DEBUG ?debug=true: penanda kecil bahwa cincin sedang dalam mode debug */}
+                  {debug && (
+                    <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 align-middle font-sans text-[10.5px] font-bold uppercase tracking-wide text-primary">
+                      debug
+                    </span>
+                  )}
+                </p>
                 <p className="tabular shrink-0 text-[13px] font-semibold text-muted">
                   {formatNumber(lvl.current)} / {formatNumber(lvl.needed)} XP
                 </p>
