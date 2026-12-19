@@ -341,6 +341,7 @@ export function MahaFigure({
   staticWave,
   headOnly = false,
   level = false,
+  smile,
 }: {
   pose?: MahaPose;
   crop?: MahaCrop;
@@ -348,6 +349,8 @@ export function MahaFigure({
   staticWave?: boolean;
   headOnly?: boolean;
   level?: boolean;
+  /** `happy` = senyum "gemoy" (hero landing): mulut D kecil terbuka + lidah, kilau kedua di pupil */
+  smile?: "happy";
 }) {
   const waveArm = crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE;
   const arm = (
@@ -457,12 +460,21 @@ export function MahaFigure({
                   <g data-rig="pupil">
                     <ellipse cx={e.px} cy={EYE_Y + 3} rx="7.2" ry="10.5" fill="var(--maha-ink)" />
                     <circle cx={e.px - 5.2} cy={EYE_Y - 6.2} r="4.4" fill="#fff" />
+                    {smile === "happy" && <circle cx={e.px + 2.6} cy={EYE_Y + 8.4} r="1.9" fill="#fff" />}
                   </g>
                 </g>
                 <path data-shut visibility="hidden" d={shutPath(e.cx)} fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
               </g>
             ))}
-            <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
+            {smile === "happy" ? (
+              <g>
+                {/* mulut D kecil terbuka (tanpa gigi) + lidah merah muda; bentuk & lebar mirip senyum garis biasa */}
+                <path d="M94.5 123.5Q102 125.5 109.5 123.5Q109 135 102 135.5Q95 135 94.5 123.5Z" fill="var(--maha-ink)" stroke="var(--maha-ink)" strokeWidth="1.6" strokeLinejoin="round" />
+                <path d="M97.4 131.6Q102 128.6 106.6 131.6Q105 135 102 135.2Q99 135 97.4 131.6Z" fill="var(--flat-red)" />
+              </g>
+            ) : (
+              <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
+            )}
           </g>
           <g data-rig="cap">
             <g transform="rotate(-8 104 40)">
@@ -499,12 +511,14 @@ export function MahaFlat({
   title,
   pose = "wave",
   crop = "full",
+  smile,
 }: {
   pose?: MahaPose;
   crop?: MahaCrop;
   className?: string;
   style?: React.CSSProperties;
   title?: string;
+  smile?: "happy";
 }) {
   return (
     <svg
@@ -516,7 +530,7 @@ export function MahaFlat({
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <MahaFigure pose={pose} crop={crop} staticWave />
+      <MahaFigure pose={pose} crop={crop} staticWave smile={smile} />
     </svg>
   );
 }

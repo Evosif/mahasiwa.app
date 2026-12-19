@@ -75,7 +75,7 @@ paths:
 | Material processing | `laptop` |
 | 404 | `map` |
 | Empty terms/chapters & missing preview | `think` |
-| Landing hero | Maha v7 `wave` close-up, giant, in the orange hero panel (`HeroMaha`, scene `hello`, eyes follow the cursor; v9 2026-12-19). The v8 pop-up book (`book` scene) is in `backup/landing-v8/` |
+| Landing hero | Maha v7 `wave` close-up, giant, in the orange hero panel (`HeroMaha`, scene `hello`, eyes follow the cursor; v9 2026-12-19). **Happy face only here** (`smile="happy"` on `MahaRig`/`MahaFlat`/`MahaFigure`, owner: "senyum, imut kawai gemoy"): a small open "D" mouth (ink, no teeth) with a `--flat-red` tongue and a second tiny white sparkle in each pupil; everywhere else keeps the line smile. The v8 pop-up book (`book` scene) is in `backup/landing-v8/` |
 | Landing other sections | Giant `exam` in the navy poster, giant head (`headOnly`) in the green poster, head (`headOnly`) **peeking over the footer panel edge** with two paws on the edge (`ShelfScene`, scene `pop`, eyes follow the cursor; the paws are a second `data-rig="root"` group so they rise with the head). The steps no longer show Maha (the `folder` version looked "aneh"). v9, 2026-12-19 |
 | Masuk & Daftar | **none** (see below) |
 

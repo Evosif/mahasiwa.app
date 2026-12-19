@@ -19,7 +19,7 @@ export function HeroMaha({ className }: { className?: string }) {
       <div className="origin-bottom-right -rotate-6">
         {/* titik tengah wajah di viewBox closeup "0 12 196 158": (102, 105) → (0,52; 0,59) */}
         {/* Animasi masuk juga di HP (pemilik 2026-12-19: "di mobile gak ada transisi masuk Maha nya?") */}
-        <MahaRig pose="wave" className="w-full" follow={{ x: 0.52, y: 0.59 }} />
+        <MahaRig pose="wave" className="w-full" follow={{ x: 0.52, y: 0.59 }} smile="happy" />
       </div>
     </div>
   );

@@ -129,9 +129,12 @@ export function MahaRig({
   className,
   follow,
   stillOnPhone,
+  smile,
 }: {
   pose?: MahaPose;
   className?: string;
+  /** `happy` = senyum "gemoy" (hero landing) */
+  smile?: "happy";
   /** titik tengah wajah sebagai pecahan kotak SVG: mata mengikuti kursor (lihat useMahaRig) */
   follow?: { x: number; y: number };
   stillOnPhone?: boolean;
@@ -141,7 +144,7 @@ export function MahaRig({
   const crop = pose === "wave" ? "closeup" : "band";
   return (
     <svg ref={svgRef} viewBox={VIEW[pose][crop]} overflow="visible" className={className} aria-hidden>
-      <MahaFigure pose={pose} crop={crop} start={rigStartPose(1.85, setupOf(pose))} />
+      <MahaFigure pose={pose} crop={crop} start={rigStartPose(1.85, setupOf(pose))} smile={smile} />
     </svg>
   );
 }
