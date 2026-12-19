@@ -75,7 +75,7 @@ const STEPS: { n: string; title: string; desc: string; art: React.ReactNode; dee
 ];
 
 // Contoh jawaban Kenalan (pilihan yang memang ada di onboarding), tampil sebagai pil seperti di aplikasi mood.
-const ANSWERS = ["Teknik & IT", "Semester 3–4", "Langkah demi langkah", "Contoh sehari-hari", "Santai kayak teman", "Pilihan ganda"];
+
 
 const FAQS: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
@@ -179,9 +179,8 @@ export default async function Home() {
       <LandingNav signedIn={!!session} />
 
       {/* Hero = panel jingga besar (hampir selebar layar saat dibuka, menyusut saat digulir: HeroGrow): judul kapital tebal
-          tanpa paragraf sub-judul, dua tombol bertumpuk (JANGAN dijadikan satu: pemilik marah saat
-          "Saya sudah punya akun" dibuang), pil format materi, dan Maha raksasa menyapa dari pojok kanan bawah (adegan
-          `hello`, mata mengikuti kursor). */}
+          tanpa paragraf sub-judul, satu tombol utama (tombol "Saya sudah punya akun" dihapus 2026-12-19 atas permintaan
+          pemilik), pil format materi, dan Maha raksasa menyapa dari pojok kanan bawah (adegan `hello`, mata mengikuti kursor). */}
       <HeroGrow className="hero-grow">
         <div className="hero-panel relative mx-auto flex overflow-hidden bg-[var(--primary-solid)] text-white">
           {/* Teks, tombol & pil selalu rata tengah. Desktop: panel dibagi dua, teks di tengah bagian kiri, Maha di tengah
@@ -190,17 +189,10 @@ export default async function Home() {
             <h1 className="poster-title fade-up text-balance text-[26px] sm:text-[34px] lg:text-[38px]">
               <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
             </h1>
-            {/* Dua tombol sebaris & ringkas mulai sm; HP bertumpuk (tidak muat sebaris di 390px) */}
-            <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3" style={{ animationDelay: "120ms" }}>
+            <div className="pop-in mt-7 flex justify-center" style={{ animationDelay: "120ms" }}>
               {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
               <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-5 py-2.5 text-[15px] font-bold text-primary-ink">
                 {ctaLabel}
-              </Link>
-              <Link
-                href={session ? "/dashboard" : "/login"}
-                className="press inline-flex items-center justify-center rounded-2xl border-2 border-white/60 px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                Saya sudah punya akun
               </Link>
             </div>
             <ul aria-label="Format materi yang didukung" className="mt-8 flex max-w-[34rem] flex-wrap justify-center gap-2">
@@ -237,10 +229,11 @@ export default async function Home() {
               <div className="w-[132px] shrink-0 sm:w-[190px] md:mx-auto md:w-full md:max-w-[300px]">{s.art}</div>
               <div className="min-w-0 md:mt-6">
                 <h3 className="poster-title flex items-center gap-2.5 text-[19px] text-ink sm:text-[22px] md:justify-center md:text-[24px]">
+                  {/* Nomor tanpa alas 3D, cukup cincin garis (pemilik 2026-12-19) */}
                   <span
                     aria-hidden
                     className="font-landing grid size-8 shrink-0 place-items-center rounded-full border-[3px] bg-card text-[15px] font-extrabold sm:size-9 sm:text-[17px]"
-                    style={{ color: s.deep, borderColor: s.deep, boxShadow: `0 3px 0 ${s.deep}` }}
+                    style={{ color: s.deep, borderColor: s.deep }}
                   >
                     {s.n}
                   </span>
@@ -271,25 +264,14 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Poster "AI yang kenal cara belajarmu": panel hijau, kepala Maha raksasa dari kiri bawah, pil contoh jawaban
-          Kenalan (seperti pil suasana hati di aplikasi mood) */}
+      {/* Poster "Belajar sesuai gayamu!": panel hijau, kepala Maha raksasa dari kiri bawah */}
       <section id="fitur" className={cn(panelWrap, "scroll-mt-24 py-6 sm:py-8")}>
         <div className={cn(panel, "bg-[var(--success-solid)] text-white")}>
           <div data-reveal className="relative z-10 px-6 pb-[250px] pt-10 sm:px-12 sm:pb-[330px] sm:pt-14 lg:ml-auto lg:max-w-[36rem] xl:max-w-[40rem] lg:pb-20 lg:pr-16 lg:pt-20">
-            <h2 className="poster-title text-balance text-[30px] sm:text-[40px] lg:text-[46px]">AI yang kenal cara belajarmu</h2>
+            <h2 className="poster-title text-balance text-[30px] sm:text-[40px] lg:text-[46px]">Belajar sesuai gayamu!</h2>
             <p className="mt-5 max-w-[32rem] text-pretty text-[16px] leading-relaxed sm:text-[17px]">
-              Jawab beberapa pertanyaan singkat saat mendaftar. Contoh, gaya penjelasan, dan bentuk soal lalu menyesuaikan jurusan dan caramu belajar.
+              Maha bisa bantu kamu belajar lebih cepat, dari gaya santai sampai serius, semua tinggal pilih sesuai moodmu.
             </p>
-            <ul aria-label="Contoh jawaban saat mendaftar" className="mt-7 flex max-w-[34rem] flex-wrap gap-2">
-              {ANSWERS.map((a, i) => (
-                <li
-                  key={a}
-                  className={cn("rounded-full px-4 py-2 text-[13.5px] font-bold", i === 2 ? "bg-[var(--flat-amber)] text-[var(--maha-ink)]" : "bg-white/15 text-white")}
-                >
-                  {a}
-                </li>
-              ))}
-            </ul>
           </div>
           <HeadMaha className="-bottom-16 left-1/2 w-[250px] -translate-x-1/2 sm:w-[330px] lg:bottom-[-90px] lg:left-6 lg:w-[360px] lg:translate-x-0 xl:left-12 xl:w-[440px]" />
         </div>
