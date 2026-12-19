@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMahaRig, rigStartPose, type RigSetup } from "./maha-rig";
+import { BOOK_SETUP, createMahaRig, rigStartPose, type RigSetup } from "./maha-rig";
 
 const nums = (s: string) => (s.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
 /** root = translate(0 Y) translate(ax ay) scale(S) translate(-ax -ay) → [Y, S] */
@@ -64,6 +64,23 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(y)).toBeLessThan(1);
     expect(s).toBeCloseTo(1, 2);
     expect(Math.abs(nums(pose.body)[2])).toBeLessThan(3); // goyang kepala halus
+  });
+
+  it("adegan buku (hero landing): mulai tersembunyi di dalam buku, naik, melambai, lalu diam di pose akhir", () => {
+    const start = rigStartPose(1, BOOK_SETUP);
+    expect(rootYS(start.root)[0]).toBeGreaterThan(100); // di bawah tepi halaman buku
+    expect(start.arm).toContain("rotate(-147.4"); // lengan menggantung di balik perut
+    const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup: BOOK_SETUP });
+    run(rig, 1.05);
+    expect(nums(rig.pose().arm)[0]).toBeLessThan(-8); // sedang melambai (lengan miring ke luar)
+    run(rig, 1.98);
+    expect(rig.pose().shut).toBe(true); // kedip setelah melambai
+    run(rig, 3);
+    const end = rig.pose();
+    const [y, sc] = rootYS(end.root);
+    expect(Math.abs(y)).toBeLessThan(1);
+    expect(sc).toBeCloseTo(1, 2);
+    expect(Math.abs(nums(end.arm)[0])).toBeLessThan(2);
   });
 
   it("napas idle mengalir mulus per frame (bukan melompat antar 2–3 nilai skala)", () => {

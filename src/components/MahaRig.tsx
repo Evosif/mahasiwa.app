@@ -19,9 +19,22 @@ export const rigSetup = (pose: MahaPose): RigSetup =>
     : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : "pop", ...ARM_SETUP[pose] };
 const setupOf = rigSetup;
 
-export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; className?: string }) {
-  const svgRef = useRef<SVGSVGElement>(null);
-
+/**
+ * Menjalankan rig Maha pada semua elemen `[data-rig]` di dalam `svgRef` (satu Maha per SVG). Dipakai `MahaRig` dan
+ * adegan lain yang menggambar Maha di dalam SVG-nya sendiri (hero landing: `HeroScene`).
+ * - `data-play` di SVG diisi "on" saat rig mulai berjalan pertama kali (animasi CSS benda di sekitar Maha bisa ikut
+ *   mulai bersamaan), atau "still" bila tanpa animasi (Kurangi animasi / `stillOnPhone` di layar < 640px).
+ * - `stillOnPhone`: di HP langsung pose akhir tanpa gerak (permintaan pemilik untuk maskot landing page di HP).
+ */
+export function useMahaRig(
+  svgRef: React.RefObject<SVGSVGElement | null>,
+  setup: RigSetup,
+  { stillOnPhone = false, startScale }: { stillOnPhone?: boolean; startScale?: number } = {},
+) {
+  const scene = setup.scene;
+  const armFrom = setup.armFrom;
+  const pivotX = setup.armPivot.x;
+  const pivotY = setup.armPivot.y;
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -43,11 +56,16 @@ export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; classNa
       // kilau kecil (sparkle): tampil hanya saat spring-nya aktif; reduce (tanpa sparks) = semua tersembunyi
       sparkEls.forEach((el, i) => el.setAttribute("visibility", p.sparks?.[i] ? "visible" : "hidden"));
     };
-    if (document.documentElement.dataset.motion === "reduce") {
+    const still = document.documentElement.dataset.motion === "reduce" || (stillOnPhone && window.matchMedia("(max-width: 639px)").matches);
+    if (still) {
       apply({});
+      svg.dataset.play = "still";
       return;
     }
-    const rig = createMahaRig({ startScale: svg.getBoundingClientRect().width < 230 ? 1.55 : 1.85, setup: setupOf(pose) });
+    const rig = createMahaRig({
+      startScale: startScale ?? (svg.getBoundingClientRect().width < 230 ? 1.55 : 1.85),
+      setup: { scene, armFrom, armPivot: { x: pivotX, y: pivotY } },
+    });
     apply(rig.pose());
 
     let raf = 0;
@@ -62,6 +80,7 @@ export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; classNa
     const start = () => {
       if (!raf) {
         last = 0;
+        svg.dataset.play = "on";
         raf = requestAnimationFrame(frame);
       }
     };
@@ -82,8 +101,12 @@ export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; classNa
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [pose]);
+  }, [svgRef, scene, armFrom, pivotX, pivotY, stillOnPhone, startScale]);
+}
 
+export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; className?: string }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  useMahaRig(svgRef, setupOf(pose));
   const crop = pose === "wave" ? "closeup" : "band";
   return (
     <svg ref={svgRef} viewBox={VIEW[pose][crop]} overflow="visible" className={className} aria-hidden>

@@ -81,7 +81,7 @@ export const SPARKS = [
   { x: 228, y: 36 },
 ] as const;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
@@ -94,10 +94,14 @@ const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7 } as const;
  *   lain di antara jepretan, lalu kembali menatap depan dan diam-hidup.
  * - `painting` (cadangan yang disimpan, pose `painting`): naik seperti `pop`, menoleh ke kanvas easel, mengecat
  *   beberapa goresan dengan kuas (lengan kanan berayun kecil), lalu kembali menatap depan dan diam-hidup.
+ * - `book` (hero landing page, pose `wave`): Maha muncul dari dalam buku yang terbuka (naik dari bawah tepi halaman
+ *   buku seperti `pop`), lengan menyapa terangkat dari balik perut, melambai dua kali, kedip, lalu diam-hidup.
  */
 export type RigScene = keyof typeof IDLE_AT;
 export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; armFrom: number };
 export const HELLO_SETUP: RigSetup = { scene: "hello", armPivot: SHOULDER, armFrom: ARM_HANG };
+/** Hero landing page: pose `wave`, lengan mulai menggantung di balik perut (sama seperti `hello`). */
+export const BOOK_SETUP: RigSetup = { scene: "book", armPivot: SHOULDER, armFrom: ARM_HANG };
 /** Jarak turun awal adegan `pop` (di bawah tepi pita). */
 const POP_HIDDEN = 150;
 
@@ -233,6 +237,20 @@ export function createMahaRig({
     [2.35, () => { blinks.push(2.35); }],
   ];
 
+  // [waktu, aksi], hero landing: naik dari dalam buku (sedikit miring lalu tegak), lengan terangkat, melambai dua
+  // kali, kedip. Pegas teredam seperti adegan lain (pemilik: "terlalu fluid" = pantulan berlebihan).
+  const bookCues: [number, () => void][] = [
+    [0.15, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.72 }); s.body.to = -3; }],
+    [0.42, () => { Object.assign(s.arm, { to: 0, k: 150, z: 0.74 }); }],
+    [0.6, () => { s.body.to = 0; }],
+    [0.95, () => { Object.assign(s.arm, { to: -24, k: 260, z: 0.72 }); }],
+    [1.15, () => { s.arm.to = 8; }],
+    [1.35, () => { s.arm.to = -22; }],
+    [1.55, () => { s.arm.to = 6; }],
+    [1.75, () => { s.arm.to = 0; }],
+    [1.9, () => { blinks.push(1.9); }],
+  ];
+
   // [waktu, aksi], urutan adegan masuk Dashboard
   const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
@@ -253,7 +271,15 @@ export function createMahaRig({
     [4.1, () => { s.arm.to = 0; }],
   ];
   const cues =
-    setup.scene === "hello" ? helloCues : setup.scene === "profile" ? profileCues : setup.scene === "painting" ? paintingCues : popCues;
+    setup.scene === "hello"
+      ? helloCues
+      : setup.scene === "profile"
+        ? profileCues
+        : setup.scene === "painting"
+          ? paintingCues
+          : setup.scene === "book"
+            ? bookCues
+            : popCues;
   let ci = 0;
 
   function idle() {

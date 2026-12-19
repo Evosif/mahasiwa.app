@@ -195,6 +195,11 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
 };
 
 /** `className` wajib memuat ukuran (`size-*`) bila diisi; tanpa className = 32px. */
+/** Isi ikon flat (kotak 32×32) tanpa `<svg>`, untuk ditempel di dalam ilustrasi SVG lain (landing page). */
+export function FlatGlyph({ name }: { name: FlatIconName }) {
+  return <>{PATHS[name]}</>;
+}
+
 export function FlatIcon({ name, className }: { name: FlatIconName; className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={cn("shrink-0", className ?? "size-8")}>
