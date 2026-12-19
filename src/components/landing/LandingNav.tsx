@@ -87,10 +87,13 @@ export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", 
   const short = useShortBar();
 
   return (
-    // Kotak header setinggi bilah penuh supaya isi halaman tidak bergeser saat bilah memendek; sisa di bawah bilah
-    // yang sudah pendek transparan & tembus klik.
-    <header className="pointer-events-none sticky top-0 z-30 h-[72px] sm:h-[82px]">
-      <div data-short={short || undefined} className={cn("landing-bar pointer-events-auto", surface, short ? "h-12" : "h-[72px] sm:h-[82px]")}>
+    // Header `fixed` yang tingginya ikut menyusut bersama bilah; ruang di halaman dijaga pengganjal setinggi bilah penuh,
+    // jadi isi tidak bergeser. (Dulu header sticky setinggi bilah penuh dengan sisa transparan di bawah bilah pendek:
+    // di layar berskala 125% tepi kotak itu jatuh di setengah piksel dan tampak sebagai garis di batas navbar panjang.)
+    <>
+    <div aria-hidden className="h-[72px] sm:h-[82px]" />
+    <header className="fixed inset-x-0 top-0 z-30">
+      <div data-short={short || undefined} className={cn("landing-bar", surface, short ? "h-12" : "h-[72px] sm:h-[82px]")}>
       <div className="relative mx-auto flex h-full max-w-[110rem] items-center gap-3 px-5 lg:px-16">
         {/* Kiri & kanan sama-sama flex-1 supaya tautan tepat di tengah */}
         <div className="flex flex-1 items-center">
@@ -134,5 +137,6 @@ export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", 
       </div>
       </div>
     </header>
+    </>
   );
 }
