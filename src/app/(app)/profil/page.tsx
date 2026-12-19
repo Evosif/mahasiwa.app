@@ -113,9 +113,14 @@ function StatGroup({
 function LevelRing({ level, pct }: { level: number; pct: number }) {
   const R = 36;
   const C = 2 * Math.PI * R;
+  // busur highlight di luar isi memakai radius sedikit lebih besar → kelilingnya sendiri supaya sudutnya sama persis
+  const RH = R + 3.2;
+  const CH = 2 * Math.PI * RH;
   const shown = pct > 0 ? Math.max(pct, 6) : 0;
   const len = (shown / 100) * C;
+  const lenH = (shown / 100) * CH;
   const style = { "--circ": C } as CSSProperties;
+  const styleH = { "--circ": CH } as CSSProperties;
   return (
     <div
       className="relative shrink-0"
@@ -146,16 +151,16 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
             <circle
               cx="48"
               cy="48"
-              r={R + 3.2}
+              r={RH}
               fill="none"
               stroke="#fff"
               strokeOpacity=".4"
               strokeWidth="3"
               strokeLinecap="round"
-              strokeDasharray={`${C} ${C}`}
-              strokeDashoffset={C - len}
+              strokeDasharray={`${CH} ${CH}`}
+              strokeDashoffset={CH - lenH}
               className="ring-grow"
-              style={style}
+              style={styleH}
             />
           </g>
         )}
