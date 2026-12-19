@@ -92,10 +92,11 @@ describe("rig maskot Maha", () => {
     rig.lookAt(1, -1); // kursor di kanan atas
     run(rig, 2.6);
     const [px, py] = nums(rig.pose().pupil);
-    expect(px).toBeGreaterThan(3);
-    expect(py).toBeLessThan(-1.5);
+    expect(px).toBeGreaterThan(1.7); // ±3,4 × skala pupil 0,55
+    expect(py).toBeLessThan(-0.9); // −1,8 × 0,6
+    expect(px).toBeLessThanOrEqual(2); // tidak pernah sampai tepi bola mata
     run(rig, 9); // tetap menatap kursor, tanpa lirikan acak
-    expect(nums(rig.pose().pupil)[0]).toBeGreaterThan(3);
+    expect(nums(rig.pose().pupil)[0]).toBeGreaterThan(1.7);
     rig.lookAt(null);
     run(rig, 9.6);
     expect(Math.abs(nums(rig.pose().pupil)[0])).toBeLessThan(0.5);

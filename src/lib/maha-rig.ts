@@ -71,6 +71,9 @@ const ARM_HANG = -147.4;
 /** Pusat mata (sama dengan EYES di MahaFlat) & titik memipih saat kedip (sedikit di bawah pusat = kelopak atas turun). */
 const EYE_CX = { eyeL: 84, eyeR: 120 } as const;
 export const BLINK_Y = 109;
+/** Pergeseran pupil di gambar = pergeseran rig × skala ini (lirikan & ikut kursor ±3,4 → ±1,9; tegak ±1,8 → ±1,1). Pupil condong ke tengah, jadi ke arah dalam ruangnya paling sempit. */
+export const PUPIL_SCALE_X = 0.55;
+export const PUPIL_SCALE_Y = 0.6;
 /** Posisi enam kilau kecil (sparkle) di sekitar kamera, koordinat maskot; sama dengan `CameraStage` di MahaFlat. */
 export const SPARKS = [
   { x: 244, y: 50 },
@@ -376,7 +379,9 @@ export function createMahaRig({
         root: rootT(s.rootY.x, s.scale.x),
         body: `translate(102 184) rotate(${r2(s.body.x)}) scale(${r2(sx)} ${r2(sy)}) translate(-102 -184)`,
         face: `translate(${r2(s.body.x * 0.3)} ${r2(-stretch * 3)})`,
-        pupil: `translate(${r2(s.lookX.x)} ${r2(s.lookY.x)})`,
+        // pupil diskalakan supaya selalu menyisakan tepi putih yang jelas (maks. ±1,9 / ±1,1): pada ±3,4 tepi pupil
+        // hampir menyentuh tepi bola mata dan kilau putihnya menyatu dengan putih mata ("keliatan potongannya")
+        pupil: `translate(${r2(s.lookX.x * PUPIL_SCALE_X)} ${r2(s.lookY.x * PUPIL_SCALE_Y)})`,
         eyeL: eye(EYE_CX.eyeL),
         eyeR: eye(EYE_CX.eyeR),
         arm: `rotate(${r2(s.arm.x)} ${setup.armPivot.x} ${setup.armPivot.y})`,
