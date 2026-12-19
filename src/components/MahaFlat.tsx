@@ -44,9 +44,28 @@ export const EYE_Y = 100;
  * Kilau "gigitan" putih di pupil = IRISAN lingkaran (pusat −5,2/−9,2, r 4,4 dari pusat pupil) dengan elips pupil
  * (rx 7,2, ry 10,5), bukan lingkaran putih utuh di atas pupil. Lingkaran utuh tampak sama selama pupil di tengah (sisanya
  * jatuh di putih mata), tapi saat pupil bergeser (lirikan / mata mengikuti kursor) bagiannya keluar ke kulit sebagai
- * bulatan putih. Titik potong dihitung sekali: (−0,966, −10,398) & (−6,354, −4,954).
+ * bulatan putih. Busur luarnya memakai elips 0,6 lebih besar dari pupil (rx 7,8, ry 11,1) supaya menutup tepi pupil yang
+ * dihaluskan (antialias); kalau persis di tepi pupil, tepi gelap itu mengintip sebagai garis tipis di sekeliling kilau.
+ * Titik potong: (−1,173, −10,972) & (−6,912, −5,147).
  */
-const PUPIL_BITE = "M-0.966 -10.398A4.4 4.4 0 0 1 -6.354 -4.954A7.2 10.5 0 0 1 -0.966 -10.398Z";
+const PUPIL_BITE = "M-1.173 -10.972A4.4 4.4 0 0 1 -6.912 -5.147A7.8 11.1 0 0 1 -1.173 -10.972Z";
+
+/**
+ * Mulut senyum "gemoy" yang bisa berubah bentuk (morph) lewat rig: dua bentuk dengan perintah path yang SAMA (M + 6 × C),
+ * tiap titik diinterpolasi. TUTUP = senyum garis biasa sebagai garis tebal 3,4 yang melengkung (sama dengan senyum
+ * Maha di tempat lain, dihitung dari lengkung aslinya: tepi atas/bawah = offset ±1,7, ujung = setengah lingkaran), BUKA =
+ * bentuk kacang merah tanpa sudut. m sedikit di atas 1 = mulut sedikit "mekar".
+ */
+const MOUTH_SHUT = [97.1, 124.7, 99.1, 126.4, 100, 126.85, 102, 126.85, 104, 126.85, 104.9, 126.4, 106.9, 124.7, 108.63, 123.24, 110.83, 125.83, 109.1, 127.3, 107.1, 129, 104, 130.25, 102, 130.25, 100, 130.25, 96.9, 129, 94.9, 127.3, 93.17, 125.83, 95.37, 123.24, 97.1, 124.7];
+const MOUTH_OPEN = [95.4, 123, 98.4, 123, 99.8, 125, 102, 125, 104.2, 125, 105.6, 123, 108.6, 123, 111.6, 123, 113.2, 125.4, 112.3, 128.4, 110.8, 132.9, 106.7, 135.2, 102, 135.2, 97.3, 135.2, 93.2, 132.9, 91.7, 128.4, 90.8, 125.4, 92.4, 123, 95.4, 123];
+export function mouthD(m: number) {
+  const v = MOUTH_SHUT.map((a, i) => Math.round((a + (MOUTH_OPEN[i] - a) * m) * 100) / 100);
+  let d = `M${v[0]} ${v[1]}`;
+  for (let i = 2; i < v.length; i += 6) d += `C${v[i]} ${v[i + 1]} ${v[i + 2]} ${v[i + 3]} ${v[i + 4]} ${v[i + 5]}`;
+  return `${d}Z`;
+}
+/** Lidah tumbuh dari dalam mulut bersama bukaan (skala dari titik dasar mulut). */
+export const tongueT = (m: number) => `translate(102 135.4) scale(${Math.round(Math.max(0, Math.min(1, m)) * 1000) / 1000}) translate(-102 -135.4)`;
 
 /** Tabung melengkung & meruncing (lengan/kaki): kurva kuadrat p0 → p1 → p2, tebal w0 di pangkal ke w2 di ujung,
  * kedua ujung bulat. Dihitung sekali saat modul dimuat. */
@@ -474,17 +493,21 @@ export function MahaFigure({
             ))}
             {smile === "happy" ? (
               <g>
-                {/* mulut bentuk kacang merah (ginjal) seperti referensi pemilik, tapi simetris & lurus (tidak dimiringkan): tanpa
-                    sudut sama sekali, sisi atas sedikit cekung di tengah (dangkal, bukan bentuk hati), dua ujung cuping bundar,
-                    dasar cembung halus. Rongga merah tua; lidah = kubah bundar yang duduk di dasar mulut (tidak menabrak dinding
-                    mulut, jadi tidak terasa terpotong), bagian bawahnya tertutup bibir bawah lewat clipPath bentuk mulut */}
+                {/* mulut bentuk kacang merah seperti referensi pemilik, simetris & lurus, tanpa sudut. Rig (`mouth`) mengubah
+                    bentuknya dari senyum garis (tinta) ke terbuka (merah tua) dengan pegas: path [data-mouth] di-morph,
+                    lapisan tinta & merah bergantian, lidah tumbuh dari dalam dan dipotong bentuk mulut */}
                 <defs>
                   <clipPath id="maha-mouth-clip">
-                    <path d="M95.4 123C98.4 123 99.8 125 102 125C104.2 125 105.6 123 108.6 123C111.6 123 113.2 125.4 112.3 128.4C110.8 132.9 106.7 135.2 102 135.2C97.3 135.2 93.2 132.9 91.7 128.4C90.8 125.4 92.4 123 95.4 123Z" />
+                    <path data-mouth d={mouthD(start?.mouth ?? 1)} />
                   </clipPath>
                 </defs>
-                <path d="M95.4 123C98.4 123 99.8 125 102 125C104.2 125 105.6 123 108.6 123C111.6 123 113.2 125.4 112.3 128.4C110.8 132.9 106.7 135.2 102 135.2C97.3 135.2 93.2 132.9 91.7 128.4C90.8 125.4 92.4 123 95.4 123Z" fill="var(--maha-mouth)" />
-                <ellipse cx="102" cy="135.6" rx="7" ry="6.2" fill="var(--maha-tongue)" clipPath="url(#maha-mouth-clip)" />
+                <path data-mouth data-mouth-ink d={mouthD(start?.mouth ?? 1)} fill="var(--maha-ink)" opacity={1 - Math.min(1, start?.mouth ?? 1)} />
+                <path data-mouth data-mouth-red d={mouthD(start?.mouth ?? 1)} fill="var(--maha-mouth)" opacity={Math.min(1, start?.mouth ?? 1)} />
+                {/* pemotong di grup (bukan di elips): clipPath ikut ruang koordinat elemennya, jadi kalau dipasang di elips yang
+                    diskalakan, pemotongnya ikut mengecil dan lidah kecil muncul di luar mulut */}
+                <g clipPath="url(#maha-mouth-clip)">
+                  <ellipse data-tongue cx="102" cy="135.6" rx="7" ry="6.2" fill="var(--maha-tongue)" transform={tongueT(start?.mouth ?? 1)} />
+                </g>
               </g>
             ) : (
               <path d="M96 126q6 5.1 12 0" fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />

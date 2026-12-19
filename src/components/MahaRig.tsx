@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createMahaRig, HELLO_SETUP, rigStartPose, type RigPart, type RigPose, type RigSetup } from "@/lib/maha-rig";
 import { cn } from "@/lib/utils";
-import { ARM_SETUP, MahaFigure, VIEW, type MahaPose } from "./MahaFlat";
+import { ARM_SETUP, MahaFigure, mouthD, tongueT, VIEW, type MahaPose } from "./MahaFlat";
 
 /**
  * Maha yang "di-rig": bentuk sama persis dengan `MahaFlat`, tapi tiap bagian (`data-rig`) digerakkan per frame oleh
@@ -46,6 +46,12 @@ export function useMahaRig(
     svg.querySelectorAll<SVGGElement>("[data-rig]").forEach((el) => parts.push([el.dataset.rig as RigPart, el]));
     const shutLines = svg.querySelectorAll("[data-shut]");
     const sparkEls = Array.from(svg.querySelectorAll("[data-spark]"));
+    // senyum "gemoy" (hanya ada bila smile="happy"): path mulut di-morph, lapisan tinta/merah, lidah
+    const mouthEls = Array.from(svg.querySelectorAll("[data-mouth]"));
+    const mouthInk = svg.querySelector("[data-mouth-ink]");
+    const mouthRed = svg.querySelector("[data-mouth-red]");
+    const tongue = svg.querySelector("[data-tongue]");
+    let lastMouth = -1;
     let wasShut = false;
     const apply = (p: Partial<RigPose>) => {
       for (const [k, el] of parts) {
@@ -59,6 +65,17 @@ export function useMahaRig(
       }
       // kilau kecil (sparkle): tampil hanya saat spring-nya aktif; reduce (tanpa sparks) = semua tersembunyi
       sparkEls.forEach((el, i) => el.setAttribute("visibility", p.sparks?.[i] ? "visible" : "hidden"));
+      // tanpa nilai (diam / Kurangi animasi) = senyum terbuka penuh
+      const m = p.mouth ?? 1;
+      if (mouthEls.length && m !== lastMouth) {
+        lastMouth = m;
+        const d = mouthD(m);
+        mouthEls.forEach((el) => el.setAttribute("d", d));
+        const red = Math.min(1, Math.max(0, m * 1.6 - 0.15));
+        mouthInk?.setAttribute("opacity", String(1 - red));
+        mouthRed?.setAttribute("opacity", String(red));
+        tongue?.setAttribute("transform", tongueT(m));
+      }
     };
     const still = document.documentElement.dataset.motion === "reduce" || (stillOnPhone && window.matchMedia("(max-width: 639px)").matches);
     if (still) {

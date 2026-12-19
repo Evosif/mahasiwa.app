@@ -83,6 +83,17 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(nums(end.arm)[0])).toBeLessThan(2);
   });
 
+  it("senyum hello: mulai dari garis, mekar bersama kedipan ganda, lalu terbuka penuh", () => {
+    const rig = createMahaRig({ startScale: 1.85, random: () => 0.5 });
+    expect(rig.pose().mouth).toBe(0);
+    run(rig, 2.15);
+    expect(rig.pose().mouth).toBeLessThan(0.01); // belum tersenyum sebelum kedip
+    run(rig, 2.5);
+    expect(rig.pose().mouth).toBeGreaterThan(0.5); // sedang mekar saat berkedip
+    run(rig, 5);
+    expect(Math.abs(rig.pose().mouth - 1)).toBeLessThan(0.02);
+  });
+
   it("mata mengikuti kursor setelah adegan masuk (lookAt), lalu kembali tenang saat dilepas", () => {
     const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup: { scene: "pop", armPivot: { x: 54, y: 124 }, armFrom: -72 } });
     rig.lookAt(1, 1); // diabaikan selama adegan masuk

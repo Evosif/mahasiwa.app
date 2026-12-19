@@ -60,6 +60,9 @@ export type RigPose = Record<RigPart, string> & {
   shut: boolean;
   /** tiap kilau kecil tampil (`true`) atau tersembunyi (`false`), elemen `[data-spark]` di SVG */
   sparks: boolean[];
+  /** bukaan mulut senyum "gemoy" (hanya digambar bila `smile="happy"`): 0 = senyum garis, 1 = terbuka; pegas boleh
+   * sedikit melewati 1 (mulut "mekar" lalu mengendap) */
+  mouth: number;
 };
 
 /** Titik jangkar skala (koordinat maskot): tengah-kanan bawah, supaya kepala membesar ke arah kiri-atas. */
@@ -140,6 +143,7 @@ export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP):
     spark6: "",
     shut: false,
     sparks: SPARK_PARTS.map(() => false),
+    mouth: setup.scene === "hello" ? 0 : 1,
   };
 }
 
@@ -186,6 +190,9 @@ export function createMahaRig({
     spark4: spring(0, 420, 0.7),
     spark5: spring(0, 420, 0.7),
     spark6: spring(0, 420, 0.7),
+    // senyum: di adegan `hello` mulai dari garis, lalu "mekar" bersama kedipan ganda (pegas agak longgar: sedikit
+    // melewati bukaan penuh lalu mengendap, seperti per Live2D, bukan pudar)
+    mouth: spring(setup.scene === "hello" ? 0 : 1, 170, 0.5),
   };
   const blinks: number[] = [];
   let t = 0;
@@ -266,6 +273,7 @@ export function createMahaRig({
     [1.45, () => { s.lookX.to = -3.4; s.lookY.to = 0.6; }],
     [1.8, () => { s.lookX.to = 3.4; }],
     [2.1, () => { s.lookX.to = 0; s.lookY.to = 0; }],
+    [2.2, () => { s.mouth.to = 1; }],
     [2.25, () => { blinks.push(2.25, 2.52); }],
     [2.8, () => { Object.assign(s.rootY, { to: 0, k: 190, z: 0.74 }); s.scale.to = 1; }],
     [2.85, () => { s.arm.to = 0; }],
@@ -398,6 +406,7 @@ export function createMahaRig({
         spark6: sparkT(5),
         shut,
         sparks: sparkVals.map((v) => v > 0.06),
+        mouth: Math.round(clamp(s.mouth.x, 0, 1.15) * 10000) / 10000,
       };
     },
   };
