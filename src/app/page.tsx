@@ -13,7 +13,7 @@ import { LandingNav } from "@/components/landing/LandingNav";
 import { LightOnly } from "@/components/landing/LightOnly";
 import { HeroGrow } from "@/components/landing/HeroGrow";
 import { ExamMaha, HeadMaha, HeroMaha } from "@/components/landing/PosterMaha";
-import { ShelfScene, ValleyWall } from "@/components/landing/ShelfScene";
+import { ShelfScene } from "@/components/landing/ShelfScene";
 import { ExamCards, PracticeArt, UnderstandArt, UploadArt } from "@/components/landing/TileArt";
 
 // Judul landing memakai font tebal ala Duolingo (pemilik: "duolingo punya font khusus buat headernya, tidak pake font
@@ -183,12 +183,13 @@ export default async function Home() {
           "Saya sudah punya akun" dibuang), pil format materi, dan Maha raksasa menyapa dari pojok kanan bawah (adegan
           `hello`, mata mengikuti kursor). */}
       <HeroGrow className="hero-grow">
-        <div className="hero-panel relative mx-auto overflow-hidden bg-[var(--primary-solid)] text-white lg:min-h-[min(calc(100dvh_-_110px),640px)]">
-          <div className="relative z-10 max-w-[40rem] px-6 pb-[250px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:max-w-[38rem] lg:pb-14 lg:pl-16 lg:pt-16 xl:max-w-[42rem]">
+        <div className="hero-panel relative mx-auto overflow-hidden bg-[var(--primary-solid)] text-white lg:flex">
+          {/* Desktop: panel dibagi dua, teks di tengah bagian kiri (tegak & mendatar), Maha di tengah bagian kanan */}
+          <div className="relative z-10 max-w-[40rem] px-6 pb-[250px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:flex lg:w-1/2 lg:max-w-none lg:flex-col lg:items-center lg:justify-center lg:px-10 lg:py-14 lg:text-center">
             <h1 className="poster-title fade-up text-balance text-[30px] sm:text-[42px] lg:text-[46px]">
               <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
             </h1>
-            <div className="pop-in mt-8 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "160ms" }}>
+            <div className="pop-in mt-8 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "120ms" }}>
               {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
               <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-6 py-3 text-base font-bold text-primary-ink">
                 {ctaLabel}
@@ -200,7 +201,7 @@ export default async function Home() {
                 Saya sudah punya akun
               </Link>
             </div>
-            <ul aria-label="Format materi yang didukung" className="mt-8 flex max-w-[34rem] flex-wrap gap-2">
+            <ul aria-label="Format materi yang didukung" className="mt-8 flex max-w-[34rem] flex-wrap gap-2 lg:justify-center">
               {FORMATS.map((f) => (
                 <li key={f.kind} className="inline-flex items-center gap-2 rounded-full bg-black/15 py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold">
                   <span className="grid size-7 place-items-center rounded-full bg-white">
@@ -218,7 +219,7 @@ export default async function Home() {
               ))}
             </ul>
           </div>
-          <HeroMaha className="-bottom-3 -right-6 w-[290px] sm:-right-5 sm:w-[330px] lg:-right-2 lg:w-[460px] xl:w-[520px]" />
+          <HeroMaha className="-bottom-3 -right-6 w-[290px] sm:-right-5 sm:w-[330px] lg:left-[calc(75%-230px)] lg:right-auto lg:w-[460px] xl:left-[calc(75%-270px)] xl:w-[540px]" />
         </div>
       </HeroGrow>
 
@@ -340,11 +341,8 @@ export default async function Home() {
       </section>
       {/* --s = skala adegan rak per lebar layar. Panel selebar bilah nav dikurangi tepi halaman (110rem − 2 × 2rem) dan
           padding dalam lg:px-8, jadi logo footer tetap sejajar logo nav (lg:px-16). */}
-      <div className="overflow-x-clip px-3 pb-3 pt-[calc(230px*var(--s))] [--s:0.55] [--vs:0.8] sm:px-5 sm:pb-5 sm:[--s:0.75] lg:px-8 lg:pb-8 lg:[--s:0.9] xl:[--s:1] xl:[--vs:1]">
-      <div className="relative mx-auto max-w-[calc(110rem-4rem)] rounded-[32px] bg-primary text-on-primary sm:rounded-[44px] lg:rounded-t-none [&_:focus-visible]:outline-on-primary">
-      {/* Dinding lembah (laptop ke atas; HP & tablet tidak cukup ruang): menempel 3px ke panel supaya tanpa garis sambungan */}
-      <ValleyWall side="left" className="pointer-events-none absolute bottom-[calc(100%-3px)] left-0 hidden h-[calc(520px*var(--vs))] w-auto lg:block" />
-      <ValleyWall side="right" className="pointer-events-none absolute bottom-[calc(100%-3px)] right-0 hidden h-[calc(520px*var(--vs))] w-auto lg:block" />
+      <div className="overflow-x-clip px-3 pb-3 pt-[calc(230px*var(--s))] [--s:0.55] sm:px-5 sm:pb-5 sm:[--s:0.75] lg:px-8 lg:pb-8 lg:[--s:0.9] xl:[--s:1]">
+      <div className="relative mx-auto max-w-[calc(110rem-4rem)] rounded-[32px] bg-primary text-on-primary sm:rounded-[44px] [&_:focus-visible]:outline-on-primary">
       <ShelfScene className="pointer-events-none absolute bottom-[calc(100%-30px*var(--s))] left-1/2 block h-auto w-[calc(960px*var(--s))] max-w-none -translate-x-1/2 select-none" />
       {/* 4 kolom sama lebar. HP: Produk & Legal berdampingan */}
       <footer>

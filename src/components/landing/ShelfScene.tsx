@@ -110,34 +110,3 @@ export function ShelfScene({ className }: { className?: string }) {
     </svg>
   );
 }
-
-/*
- * Dinding "lembah" di kiri & kanan panel penutup (pemilik 2026-12-19: "kasih kaya lembah di sekitar Maha, jadi lembah
- * yang dari Duolingo tadi gak hilang, tapi jangan literally"). Bukan cekungan mulus simetris: tiap dinding menyatu
- * dengan panel (warna sama), naik dari tepi panel sampai sedikit di atas judul ajakan, lerengnya bergelombang dengan
- * satu teras, kiri & kanan beda bentuk, dan di belakangnya bukit jingga terang mengintip (dua lapis seperti
- * pegunungan). Koordinat 440 × 624, dasar (y 624) menempel tepi atas panel; sisi kanan digambar dari bentuk kirinya
- * sendiri lalu dicerminkan.
- */
-const WALLS = {
-  left: {
-    back: "M0 624V130C52 104 132 112 176 150C222 190 232 248 256 304C282 364 300 432 330 492C356 546 392 588 440 608V624Z",
-    front: "M0 624V46Q0 0 46 0C112 0 146 36 152 96C158 152 142 202 184 254C226 306 240 362 254 424C268 486 290 552 344 588C372 606 400 616 440 620V624Z",
-  },
-  right: {
-    back: "M0 624V120C46 92 120 96 166 128C206 156 214 200 240 236C270 278 300 300 310 352C322 410 318 460 352 516C378 560 410 594 440 606V624Z",
-    front: "M0 624V40Q0 0 40 0C100 0 132 22 146 66C160 112 150 150 176 186C204 226 236 244 252 292C270 344 262 404 290 460C318 516 364 576 440 612V624Z",
-  },
-} as const;
-
-export function ValleyWall({ side, className }: { side: "left" | "right"; className?: string }) {
-  const w = WALLS[side];
-  return (
-    <svg viewBox="0 0 440 624" fill="none" aria-hidden className={className}>
-      <g transform={side === "right" ? "translate(440 0) scale(-1 1)" : undefined}>
-        <path d={w.back} fill="var(--flat-orange)" />
-        <path d={w.front} fill="var(--primary-solid)" />
-      </g>
-    </svg>
-  );
-}

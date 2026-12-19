@@ -471,6 +471,19 @@ body {
 .landing-bar {
   transition: height 0.35s var(--ease-soft);
 }
+/* Tombol Masuk/Dashboard ikut mengecil bersama bilah (versi pendek: pil 30px, alas 3D 2px) */
+.landing-bar .btn-3d {
+  transition-property: filter, box-shadow, transform, background-color, height, padding, font-size, margin;
+  transition-duration: 0.12s, 0.35s, 0.12s, 0.12s, 0.35s, 0.35s, 0.35s, 0.35s;
+  transition-timing-function: var(--ease-soft);
+}
+.landing-bar[data-short] .btn-3d {
+  box-shadow: 0 2px 0 var(--primary-ink);
+}
+.landing-bar[data-short] .btn-3d:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--primary-ink);
+}
 
 /* Pratinjau aplikasi naik agak jauh saat halaman dibuka */
 @keyframes rise-in {
@@ -677,6 +690,12 @@ body {
 .hero-grow > .hero-panel {
   max-width: calc(1320px + (100vw - 1320px) * (1 - var(--hero-p)));
   border-radius: calc(var(--r0) + (var(--r1) - var(--r0)) * var(--hero-p));
+}
+/* Desktop: panel sampai hampir dasar layar, jarak bawahnya sama dengan jarak kiri-kanan saat dibuka (82px = header) */
+@media (min-width: 1024px) {
+  .hero-grow > .hero-panel {
+    min-height: min(calc(100dvh - 82px - var(--m0)), 920px);
+  }
 }
 
 /* Judul poster landing v9 (moodboard: tulisan kapital super tebal di panel warna solid) */

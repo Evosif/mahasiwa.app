@@ -54,11 +54,10 @@ function useShortBar() {
   return short;
 }
 
-// Tombol di kapsul. Tanpa padding: cn() hanya clsx (tanpa tailwind-merge), jadi ditulis di tiap pemakaian.
-// Tinggi 38px + alas 3D 3px; mb-[3px] membuat tombol beserta alasnya tepat di tengah kapsul. after: memperluas area
-// sentuh jadi 44px tanpa membesarkan tampilan.
-const btn =
-  "relative mb-[3px] h-[38px] items-center justify-center rounded-full text-[14px] font-semibold transition after:absolute after:-inset-[3px] after:rounded-full";
+// Tombol Masuk/Dashboard. Ukuran ditulis di pemakaian (cn() hanya clsx, tanpa tailwind-merge): bilah tinggi = 38px + alas
+// 3D 3px, bilah pendek = pil kecil 30px + alas 2px (alas diatur .landing-bar[data-short] di globals.css). mb-* membuat
+// tombol beserta alasnya tepat di tengah bilah; after: memperluas area sentuh jadi ±44px tanpa membesarkan tampilan.
+const btn = "relative items-center justify-center rounded-full font-semibold after:absolute after:rounded-full";
 const primaryBtn = cn(btn, "btn-3d inline-flex bg-primary text-on-primary hover:brightness-105");
 const navLink = "rounded-full px-3 py-2 text-[14.5px] font-medium text-muted transition-colors hover:text-primary";
 
@@ -78,7 +77,7 @@ type Props = {
 /**
  * Header landing page: bilah selebar layar (baris 82px, isi `max-w-[110rem]`, `lg:px-16`) berlatar kartu, menyatu
  * dengan halaman seperti bilah atas Dashboard (tanpa garis/bayangan). Saat digulir ke bawah bilahnya MENIPIS dengan
- * halus (82 → 56px, HP 72 → 54px), saat digulir ke atas tinggi lagi; bentuk, lebar dan isinya tidak berubah
+ * halus (82 → 48px, HP 72 → 48px; tombol Masuk/Dashboard ikut jadi pil kecil 30px), saat digulir ke atas tinggi lagi; bentuk, lebar dan isinya tidak berubah
  * (pemilik 2026-12-19: tampilan atas "sudah bagus, jangan diubah sama sekali", kapsul kaca saat digulir dihapus,
  * "ketika scroll navbar yang awalnya panjang itu otomatis memendek", "scroll keatas lagi navbarnya jadi tinggi lagi").
  * Tautan tetap di tengah. HP tanpa hamburger. Dipakai juga oleh Pusat Bantuan (HelpHeader) dengan tautan kategori +
@@ -91,7 +90,7 @@ export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", 
     // Kotak header setinggi bilah penuh supaya isi halaman tidak bergeser saat bilah memendek; sisa di bawah bilah
     // yang sudah pendek transparan & tembus klik.
     <header className="pointer-events-none sticky top-0 z-30 h-[72px] sm:h-[82px]">
-      <div className={cn("landing-bar pointer-events-auto", surface, short ? "h-[54px] sm:h-[56px]" : "h-[72px] sm:h-[82px]")}>
+      <div data-short={short || undefined} className={cn("landing-bar pointer-events-auto", surface, short ? "h-12" : "h-[72px] sm:h-[82px]")}>
       <div className="relative mx-auto flex h-full max-w-[110rem] items-center gap-3 px-5 lg:px-16">
         {/* Kiri & kanan sama-sama flex-1 supaya tautan tepat di tengah */}
         <div className="flex flex-1 items-center">
@@ -122,7 +121,13 @@ export function LandingNav({ signedIn, links = LINKS, label = "Bagian halaman", 
           )}
           {/* Satu tombol saja seperti pelajarin.ai; daftar lewat tombol besar di hero (halaman Masuk juga punya Google & tautan Daftar).
               Tanpa ikon panah: "Dashboard →" dinilai pemilik "aneh banget"; tombol landing hanya berisi teks */}
-          <Link href={signedIn ? "/dashboard" : "/login"} className={cn(primaryBtn, "px-5")}>
+          <Link
+            href={signedIn ? "/dashboard" : "/login"}
+            className={cn(
+              primaryBtn,
+              short ? "mb-[2px] h-[30px] px-4 text-[13px] after:-inset-[7px]" : "mb-[3px] h-[38px] px-5 text-[14px] after:-inset-[3px]",
+            )}
+          >
             {signedIn ? "Dashboard" : "Masuk"}
           </Link>
         </div>
