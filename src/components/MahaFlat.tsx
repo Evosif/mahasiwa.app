@@ -325,8 +325,24 @@ function CameraStage() {
 /**
  * Isi gambar Maha (tanpa <svg>). Bagian ber-`data-rig` digerakkan MahaRig; `start` = transform awal adegan rig
  * (kosong = pose akhir, juga untuk versi statis).
+ * `headOnly` = hanya kepala (telinga, badan, wajah, topi) tanpa lengan, perut, dan kaki — dipakai avatar
+ * placeholder; `level` = tanpa kemiringan -4° badan (wajah tegak lurus). Keduanya tidak memengaruhi halaman/rig.
  */
-export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: { pose?: MahaPose; crop?: MahaCrop; start?: Partial<RigPose>; staticWave?: boolean }) {
+export function MahaFigure({
+  pose = "wave",
+  crop = "full",
+  start,
+  staticWave,
+  headOnly = false,
+  level = false,
+}: {
+  pose?: MahaPose;
+  crop?: MahaCrop;
+  start?: Partial<RigPose>;
+  staticWave?: boolean;
+  headOnly?: boolean;
+  level?: boolean;
+}) {
   const waveArm = crop === "closeup" ? ARM_WAVE_CLOSE : ARM_WAVE;
   const arm = (
     <g
@@ -376,18 +392,18 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
       {/* kamera tripod (profile) / easel (painting) berdiri tegak di samping Maha, tidak ikut miring -4° badan */}
       {pose === "profile" && <CameraStage />}
       {pose === "painting" && <Easel />}
-      <g transform="rotate(-4 102 200)">
+      <g transform={level ? undefined : "rotate(-4 102 200)"}>
         <g data-rig="body">
-          {pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
-          {pose === "exam" && <Limb shape={ARM_HIP} fill="var(--maha-shade)" />}
-          {pose === "profile" && (
+          {!headOnly && pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
+          {!headOnly && pose === "exam" && <Limb shape={ARM_HIP} fill="var(--maha-shade)" />}
+          {!headOnly && pose === "profile" && (
             <>
               <Limb shape={ARM_REST} fill="var(--maha-shade)" />
               <Limb shape={ARM_AKIMBO} fill="var(--maha-shade)" />
             </>
           )}
-          <Limb shape={LEG_BACK} fill="var(--maha-shade)" />
-          <Limb shape={LEG_FRONT} fill="var(--maha-body)" />
+          {!headOnly && <Limb shape={LEG_BACK} fill="var(--maha-shade)" />}
+          {!headOnly && <Limb shape={LEG_FRONT} fill="var(--maha-body)" />}
           <g data-rig="earL">
             <g transform="rotate(-14 56 64)">
               <ellipse cx="56" cy="64" rx="16" ry="17" fill="var(--maha-body)" />
@@ -403,7 +419,7 @@ export function MahaFigure({ pose = "wave", crop = "full", start, staticWave }: 
           <path d={BODY_PATH} transform="translate(102 116) skewX(-6) translate(-102 -116)" fill="var(--maha-body)" />
           {/* map menutupi perut; kartu nama profil menempel di depan perut; lengan menyapa / lembar ujian
               menggantung di balik perut saat adegan masuk */}
-          {podium ? null : pose === "folder" ? (
+          {headOnly ? null : podium ? null : pose === "folder" ? (
             <>
               {belly}
               {arm}

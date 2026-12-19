@@ -1,19 +1,21 @@
 /**
  * Menulis ulang gambar avatar placeholder Maha dari sumber yang sama dengan maskot: `MahaFigure`
- * (src/components/MahaFlat.tsx) dihimpit ke dalam bulatan latar putih sehingga seluruh badan Maha (kepala,
- * telinga, topi, perut krem, lengan melambai, kaki) masih terlihat tetapi terpotong rapi oleh lingkaran — seperti
- * ilustrasi karakter yang "dipaskan" ke dalam frame. Dipakai `Avatar.tsx` bila pengguna belum memasang foto profil.
+ * (src/components/MahaFlat.tsx) dengan `headOnly` + `level` (kepala saja: telinga, wajah, topi — tanpa lengan,
+ * perut, kaki; tanpa kemiringan -4°) dihimpit ke dalam bulatan latar putih, tegak lurus (tidak miring). Wajah
+ * (mata + senyum), telinga, dan topi toga memenuhi bulatan; putih hanya muncul di celah tepi. Dipakai `Avatar.tsx`
+ * bila pengguna belum memasang foto profil.
  *
  *   npx tsx scripts/build-avatar.tsx < /dev/null
  *
- * Dua varian ditulis:
- *  - `public/avatar-maha.png` / `.svg`       = varian utama "badan penuh terhimpit": crop `full` (pusat 102,112),
- *    skala 0,56, putar −32°, geser ke (48,48); seluruh badan masuk lingkaran dengan sudut diagonal, sisi kanan
- *    (lengan melambai) menyentuh tepi bulatan.
- *  - `public/avatar-maha-face.png` / `.svg`  = varian lama "wajah close-up" (disimpan): crop `closeup` (pusat 98,91),
- *    skala 0,86, putar −20°, geser ke (49,48) — wajah + topi memenuhi bulatan, badan hampir tak terlihat.
- * Keduanya berlatar putih di dalam lingkaran dan transparan di luar (CSS `rounded-full` juga membulatkan sudut).
- * Setelah mengubah gambar, naikkan `AVATAR_VERSION` di `src/components/Avatar.tsx`.
+ * Tiga varian ditulis:
+ *  - `public/avatar-maha.png` / `.svg`       = varian utama "kepala maha tegak": `headOnly` + `level`, skala 0,68,
+ *    tanpa rotasi, wajah (102,90) → (48,49).
+ *  - `public/avatar-maha-face.png` / `.svg`  = varian lama close-up wajah miring (disimpan): crop `closeup`, skala
+ *    0,86, putar −20°.
+ *  - `public/avatar-maha-body.png` / `.svg`  = varian lama badan penuh terhimpit diagonal (disimpan): crop `full`,
+ *    skala 0,56, putar −32°.
+ * Ketiganya berlatar putih di dalam lingkaran dan transparan di luar. Setelah mengubah gambar, naikkan
+ * `AVATAR_VERSION` di `src/components/Avatar.tsx`.
  */
 import React from "react";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -28,9 +30,13 @@ const tokens = new Map<string, string>();
 for (const m of css.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})\s*;/g)) if (!tokens.has(m[1])) tokens.set(m[1], m[2]);
 const paint = (svg: string) => svg.replace(/var\((--[a-z0-9-]+)\)/g, (_, v: string) => tokens.get(v) ?? "#ff00ff");
 
+type Variant = { crop: "full" | "closeup"; headOnly?: boolean; level?: boolean; compose: string };
+
 /** Isi `MahaFigure` tanpa penanda rig / kelas animasi (gambar statis). */
-function figure(crop: "full" | "closeup") {
-  return renderToStaticMarkup(<MahaFigure pose="wave" crop={crop} />)
+function figure(v: Variant) {
+  return renderToStaticMarkup(
+    <MahaFigure pose="wave" crop={v.crop} headOnly={v.headOnly} level={v.level} />,
+  )
     .replace(/^<g data-rig="root"[^>]*>/, "")
     .replace(/<\/g>$/, "")
     .replace(/data-rig="[^"]*"/g, "")
@@ -41,16 +47,21 @@ function figure(crop: "full" | "closeup") {
 }
 
 const R = 48;
-/** Varian utama: badan penuh terhimpit (badan cenderung diagonal, lengan kanan menyentuh tepi bulatan). */
-const FULL = { crop: "full" as const, compose: "translate(48 48) rotate(-32) scale(0.56) translate(-102 -112)" };
-/** Varian lama (disimpan): close-up wajah + topi memenuhi bulatan. */
-const FACE = { crop: "closeup" as const, compose: "translate(49 48) rotate(-20) scale(0.86) translate(-98 -91)" };
+/** Varian utama: kepala Maha tegak (headOnly + level), tanpa rotasi — mata, senyum, telinga, topi memenuhi bulatan. */
+const HEAD: Variant = {
+  crop: "full",
+  headOnly: true,
+  level: true,
+  compose: "translate(48 49) scale(0.68) translate(-102 -90)",
+};
+/** Varian lama (disimpan): close-up wajah + topi miring memenuhi bulatan. */
+const FACE: Variant = { crop: "closeup", compose: "translate(49 48) rotate(-20) scale(0.86) translate(-98 -91)" };
+/** Varian lama (disimpan): badan penuh terhimpit diagonal. */
+const BODY: Variant = { crop: "full", compose: "translate(48 48) rotate(-32) scale(0.56) translate(-102 -112)" };
 
-/** SVG avatar 96×96 (97×97 viewBox: 96 + 1px ruang agar ujung stroke tak terpotong) untuk satu varian. */
-export function avatarSvg(v: { crop: "full" | "closeup"; compose: string }) {
-  const inner = paint(figure(v.crop));
-  // Rotasi -4° seluruh badan sudah ada di dalam figure? Tidak: `MahaFigure` membungkusnya dengan rotate(-4 102 200);
-  // karena kita hanya membuang atribut data-rig, <g rotate(-4)> tetap ada di markup — jangan diputar dua kali.
+/** SVG avatar 96×96 (bulatan putih + Maha terhimpit di dalamnya) untuk satu varian. */
+export function avatarSvg(v: Variant) {
+  const inner = paint(figure(v));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96">
   <defs><clipPath id="avatar-clip"><circle cx="48" cy="48" r="${R}"/></clipPath></defs>
   <circle cx="48" cy="48" r="${R}" fill="#ffffff"/>
@@ -60,7 +71,7 @@ export function avatarSvg(v: { crop: "full" | "closeup"; compose: string }) {
 </svg>`;
 }
 
-async function write(name: string, v: { crop: "full" | "closeup"; compose: string }) {
+async function write(name: string, v: Variant) {
   const svg = avatarSvg(v);
   const outSvg = new URL(`../public/${name}.svg`, import.meta.url);
   const outPng = new URL(`../public/${name}.png`, import.meta.url);
@@ -76,7 +87,8 @@ async function write(name: string, v: { crop: "full" | "closeup"; compose: strin
 }
 
 async function main() {
-  await write("avatar-maha", FULL);
+  await write("avatar-maha", HEAD);
   await write("avatar-maha-face", FACE);
+  await write("avatar-maha-body", BODY);
 }
 main();

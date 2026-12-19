@@ -67,7 +67,7 @@ paths:
 | Leaderboard | Maha v7 `podium` in the orange page band (empty state: flat trophy, no mascot) |
 | Streak | Maha v7 `flame` in the orange page band (the band's hero is the streak number) |
 | Profil | Maha v7 `profile` in the orange band (poses in front of a camera on a tripod, akimbo paw, small sparkles pop on two shots; the band's hero is the user's avatar & name). The easel painting is kept as backup pose `painting` (`/maskot` only). |
-| Avatar placeholder | Maha pressed inside a white circle (`public/avatar-maha.png` + `.svg` = full body clipped diagonally, scale 0.56 / −32°; `public/avatar-maha-face.png` + `.svg` = saved old close-up face, scale 0.86 / −20°; source `scripts/build-avatar.tsx`, preview on `/maskot` → "Avatar placeholder"). Used by `Avatar.tsx` (`AVATAR_PLACEHOLDER`) when the user has no photo. |
+| Avatar placeholder | Maha pressed inside a white circle (`public/avatar-maha.png` + `.svg` = **upright head only** (`headOnly` + `level`), scale 0.68, no rotation — current; `avatar-maha-face.png/.svg` = saved tilted close-up 0.86 / −20°; `avatar-maha-body.png/.svg` = saved diagonal full body 0.56 / −32°; source `scripts/build-avatar.tsx`, preview on `/maskot`). Used by `Avatar.tsx` (`AVATAR_PLACEHOLDER`) when the user has no photo. |
 | Quiz results | **no mascot** (see below) |
 | Not found (search) | `search` (magnifying glass, big eyes) |
 | Material processing | `laptop` |

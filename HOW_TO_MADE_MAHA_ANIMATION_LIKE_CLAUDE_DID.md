@@ -896,32 +896,37 @@ podium 112/160/176.
 
 ---
 
-## 17. Appendix (2026-12-19): Avatar placeholder — Maha pressed inside a white circle
+## 17. Appendix (2026-12-19): Avatar placeholder — Maha head pressed inside a white circle
 
-- **Idea** (owner, reference: a Miku illustration pressed/clipped inside a square frame): the no-photo avatar is
-  **Maha pushed inside a white circle** — white background kept, **prerendered image**, no initials. Lessons from
-  the Miku reference: the character's **whole body** (head, cap, torso, belly, arms, legs) should still be readable,
-  just cropped by the frame; the head must not fill the whole frame on its own.
-- **Source of truth**: `scripts/build-avatar.tsx` renders `MahaFigure pose="wave" crop="full"` (same SVG as the
-  mascot, colours resolved from `globals.css`), removes `data-rig` / `data-shut` / animation classes (the `<g
-  rotate(-4 102 200)>` stays — don't rotate twice), and wraps it in 96×96 SVG with
-  `<clipPath id="avatar-clip"><circle cx="48" cy="48" r="48"/></clipPath>`, white circle underneath, and the
-  compose transform:
-  - **Current main avatar** → `public/avatar-maha.svg` + `public/avatar-maha.png` (256×256):
-    `translate(48 48) rotate(-32) scale(0.56) translate(-102 -112)`. The body sits diagonally, right waving arm
-    touches the rim, cap + ears + belly + legs are all visible; white shows only as small corner gaps.
-  - **Saved older variant** → `public/avatar-maha-face.svg` + `.png` (not used on pages):
-    `translate(49 48) rotate(-20) scale(0.86) translate(-98 -91)` with crop `closeup`. Owner: "terlalu besar
-    scalenya … hanya wajahnya saja yang full … tetap simpan, kita bikin variant lain."
-  - Tuning method: render contact sheets (scales 0.52–1.0, rotations −45°…+45°, offsets) with sharp at big + small
-    sizes and pick the one where the whole body reads but still feels pressed (contact sheet winners: 0.56 / −32° /
-    (48,48), with 0.54–0.58 and −30°…−36° as close neighbours).
-- **Component** (`src/components/Avatar.tsx`): `AVATAR_VERSION = 2`, `AVATAR_PLACEHOLDER = /avatar-maha.png?v=2`,
-  `AVATAR_PLACEHOLDER_FACE = /avatar-maha-face.png?v=2`. `<Avatar>` renders an `<img>` with `rounded-full
-  bg-white object-cover` when `v` is empty (photos unchanged). `avatarTone(id)` remains exported as a no-op.
-  Profil band camera badge is navy `--maha-cap`.
-- **Review**: `/maskot` → "Avatar placeholder" section: current avatar at 112/64/40/28 px, on the orange band, on a
-  TopBar card, and the saved old close-up variant below a divider.
-- **History**: initial letter on soft tone → white circle ("tumpah") → `--maha-cream` ("kusam") → `--flat-amber`
-  with navy initial ("kusam") → close-up Maha face in white circle ("terlalu besar, cuma wajah") → **full-body
-  pressed Maha** (current), close-up kept as saved variant.
+- **Idea** (owner, reference: a Miku illustration pressed/clipped inside a frame): the no-photo avatar is
+  **Maha pushed inside a white circle** — white background kept, **prerendered image**, no initials. Iterations
+  guided by the owner:
+  1. close-up face in white circle (scale 0.86, rotated −20°) → "terlalu besar, hanya wajah yang full";
+  2. full body diagonal (scale 0.56, rotated −32°) → whole body visible but "miring";
+  3. **current: upright Maha head** — "full muka maha ada mata sama mulutnya aja seperti sebelumnya tadi tapi
+     dirapiin dan jangan miring". Only the head (ears, face with eyes + smile, cap), no arms/belly/legs, no tilt.
+- **How the head-only upright source works** (`MahaFigure` in `MahaFlat.tsx`, new optional props, default false so
+  rig/pages are untouched): `headOnly` skips the back/held arms, legs, arm group, belly and pose props (folder,
+  exam sheet, camera, easel…); `level` omits the outer `rotate(-4 102 200)` wrapper so the face is level (the cap
+  still has its own small built-in −8° tilt — that's part of the cap drawing). The body path, ears, face and cap
+  render from the same reusable code as the mascot.
+- **Source of truth**: `scripts/build-avatar.tsx` renders the chosen `MahaFigure` variant at static pose,
+  strips `data-rig` / `data-shut` / animation classes, resolves CSS tokens from `globals.css`, and wraps it in a
+  96×96 SVG: `<clipPath id="avatar-clip"><circle cx="48" cy="48" r="48"/></clipPath>`, white circle underneath,
+  `<g clip-path>` → compose transform. Three outputs:
+  - **Current main** → `public/avatar-maha.svg/.png` (256×256): `headOnly + level`, crop `full`,
+    `translate(48 49) scale(0.68) translate(-102 -90)`. Face (eyes, smile) centred, both ears visible, cap fits with
+    its tassel inside the rim; only tiny white gaps at the sides.
+  - **Saved variant A** → `public/avatar-maha-face.svg/.png`: crop `closeup`, `translate(49 48) rotate(-20)
+    scale(0.86) translate(-98 -91)` (tilted close-up).
+  - **Saved variant B** → `public/avatar-maha-body.svg/.png`: crop `full`, `translate(48 48) rotate(-32)
+    scale(0.56) translate(-102 -112)` (diagonal full body).
+  - Tuning method: contact sheets rendered with sharp (scales 0.52–1.0, rotations, offsets, big + 64/40/28 px),
+    open the PNG, pick the cleanest. Winners for the head: 0.68 / (102,90)→(48,49), close neighbours 0.66–0.70.
+- **Component** (`src/components/Avatar.tsx`): `AVATAR_VERSION = 3`, `AVATAR_PLACEHOLDER = /avatar-maha.png?v=3`,
+  `AVATAR_PLACEHOLDER_FACE`, `AVATAR_PLACEHOLDER_BODY` (saved variants). `<Avatar>` renders an `<img>` with
+  `rounded-full bg-white object-cover` when `v` is empty; photos unchanged. `avatarTone(id)` stays as a no-op.
+- **Review**: `/maskot` → "Avatar placeholder": current head at 112/64/40/28 px, on the orange band, on a TopBar
+  card, then the two saved variants below a divider.
+- **History**: initials → white ("tumpah") → `--maha-cream` ("kusam") → `--flat-amber` + navy initial ("kusam")
+  → close-up face ("terlalu besar") → diagonal full body ("miring") → **upright head** (current).
