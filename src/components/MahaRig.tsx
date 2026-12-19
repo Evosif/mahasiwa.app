@@ -25,12 +25,16 @@ const setupOf = rigSetup;
  * - `data-play` di SVG diisi "on" saat rig mulai berjalan pertama kali (animasi CSS benda di sekitar Maha bisa ikut
  *   mulai bersamaan), atau "still" bila tanpa animasi (Kurangi animasi / `stillOnPhone` di layar < 640px).
  * - `stillOnPhone`: di HP langsung pose akhir tanpa gerak (permintaan pemilik untuk maskot landing page di HP).
+ * - `follow` = titik tengah wajah sebagai pecahan kotak SVG ({x, y} 0…1): mata menatap kursor (ala VTuber) setelah
+ *   adegan masuk selesai. Hanya untuk penunjuk presisi (mouse), bukan layar sentuh.
  */
 export function useMahaRig(
   svgRef: React.RefObject<SVGSVGElement | null>,
   setup: RigSetup,
-  { stillOnPhone = false, startScale }: { stillOnPhone?: boolean; startScale?: number } = {},
+  { stillOnPhone = false, startScale, follow }: { stillOnPhone?: boolean; startScale?: number; follow?: { x: number; y: number } } = {},
 ) {
+  const followX = follow?.x;
+  const followY = follow?.y;
   const scene = setup.scene;
   const armFrom = setup.armFrom;
   const pivotX = setup.armPivot.x;
@@ -96,17 +100,44 @@ export function useMahaRig(
     io.observe(svg);
     const onVisibility = () => (document.hidden ? stop() : onScreen && start());
     document.addEventListener("visibilitychange", onVisibility);
+    // mata mengikuti kursor: arah dari wajah ke kursor, dinormalkan ±45% lebar/tinggi jendela
+    const tracking = followX !== undefined && followY !== undefined && window.matchMedia("(pointer: fine)").matches;
+    const onMove = (e: PointerEvent) => {
+      if (!onScreen || followX === undefined || followY === undefined) return;
+      const r = svg.getBoundingClientRect();
+      rig.lookAt((e.clientX - (r.left + r.width * followX)) / (window.innerWidth * 0.45), (e.clientY - (r.top + r.height * followY)) / (window.innerHeight * 0.45));
+    };
+    const onLeave = () => rig.lookAt(null);
+    if (tracking) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    }
     return () => {
       stop();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      if (tracking) {
+        window.removeEventListener("pointermove", onMove);
+        document.documentElement.removeEventListener("pointerleave", onLeave);
+      }
     };
-  }, [svgRef, scene, armFrom, pivotX, pivotY, stillOnPhone, startScale]);
+  }, [svgRef, scene, armFrom, pivotX, pivotY, stillOnPhone, startScale, followX, followY]);
 }
 
-export function MahaRig({ pose = "wave", className }: { pose?: MahaPose; className?: string }) {
+export function MahaRig({
+  pose = "wave",
+  className,
+  follow,
+  stillOnPhone,
+}: {
+  pose?: MahaPose;
+  className?: string;
+  /** titik tengah wajah sebagai pecahan kotak SVG: mata mengikuti kursor (lihat useMahaRig) */
+  follow?: { x: number; y: number };
+  stillOnPhone?: boolean;
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
-  useMahaRig(svgRef, setupOf(pose));
+  useMahaRig(svgRef, setupOf(pose), { follow, stillOnPhone });
   const crop = pose === "wave" ? "closeup" : "band";
   return (
     <svg ref={svgRef} viewBox={VIEW[pose][crop]} overflow="visible" className={className} aria-hidden>

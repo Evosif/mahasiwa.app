@@ -189,6 +189,8 @@ export function createMahaRig({
   let nextBlink = idleAt + 1.3;
   let nextGlance = idleAt + 2.8;
   let glanceBack = Infinity;
+  // mata mengikuti penunjuk (kursor) lewat `lookAt`; selama mengikuti, lirikan acak saat idle dimatikan
+  let following = false;
 
   // [waktu, aksi], adegan `pop`: naik (badan sedikit miring lalu tegak), tangan ke tempatnya, kedip sekali
   const popCues: [number, () => void][] = [
@@ -290,7 +292,10 @@ export function createMahaRig({
       if (random() < 0.2) blinks.push(t + 0.27);
       nextBlink = t + 2.8 + random() * 3.2;
     }
-    if (t >= nextGlance) {
+    if (following) {
+      nextGlance = t + 2.5;
+      glanceBack = Infinity;
+    } else if (t >= nextGlance) {
       s.lookX.to = (random() * 2 - 1) * 3.2;
       s.lookY.to = (random() * 2 - 1) * 1.5;
       glanceBack = t + 1 + random() * 0.6;
@@ -328,6 +333,25 @@ export function createMahaRig({
     },
     get time() {
       return t;
+    },
+    /**
+     * Mata menatap ke arah (x, y), masing-masing −1 … 1 (kiri/atas … kanan/bawah), mis. dari posisi kursor relatif
+     * terhadap wajah. `null` = berhenti mengikuti (kembali ke lirikan acak saat idle). Hanya berlaku setelah adegan
+     * masuk selesai, supaya tidak mengganggu lirikan yang sudah diatur adegan.
+     */
+    lookAt(x: number | null, y = 0) {
+      if (x === null) {
+        if (following) {
+          following = false;
+          s.lookX.to = 0;
+          s.lookY.to = 0;
+        }
+        return;
+      }
+      if (t < idleAt) return;
+      following = true;
+      s.lookX.to = clamp(x, -1, 1) * 3.4;
+      s.lookY.to = clamp(y, -1, 1) * 1.8;
     },
     pose(): RigPose {
       const b = blinks.reduce((m, at) => Math.max(m, blinkAt(t - at)), 0);

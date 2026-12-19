@@ -83,6 +83,24 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(nums(end.arm)[0])).toBeLessThan(2);
   });
 
+  it("mata mengikuti kursor setelah adegan masuk (lookAt), lalu kembali tenang saat dilepas", () => {
+    const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup: { scene: "pop", armPivot: { x: 54, y: 124 }, armFrom: -72 } });
+    rig.lookAt(1, 1); // diabaikan selama adegan masuk
+    run(rig, 0.5);
+    expect(Math.abs(nums(rig.pose().pupil)[0])).toBeLessThan(0.5);
+    run(rig, 2);
+    rig.lookAt(1, -1); // kursor di kanan atas
+    run(rig, 2.6);
+    const [px, py] = nums(rig.pose().pupil);
+    expect(px).toBeGreaterThan(3);
+    expect(py).toBeLessThan(-1.5);
+    run(rig, 9); // tetap menatap kursor, tanpa lirikan acak
+    expect(nums(rig.pose().pupil)[0]).toBeGreaterThan(3);
+    rig.lookAt(null);
+    run(rig, 9.6);
+    expect(Math.abs(nums(rig.pose().pupil)[0])).toBeLessThan(0.5);
+  });
+
   it("napas idle mengalir mulus per frame (bukan melompat antar 2–3 nilai skala)", () => {
     const rig = createMahaRig({ startScale: 1.55, random: () => 0.37 });
     run(rig, 10);

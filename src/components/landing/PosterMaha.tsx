@@ -1,0 +1,50 @@
+"use client";
+
+import { useRef } from "react";
+import { rigStartPose, type RigSetup } from "@/lib/maha-rig";
+import { cn } from "@/lib/utils";
+import { MahaFigure } from "@/components/MahaFlat";
+import { MahaRig, useMahaRig } from "@/components/MahaRig";
+
+/**
+ * Maha raksasa untuk panel poster landing page (redesign v9, referensi pemilik: kepala karakter raksasa di layar warna
+ * solid ala aplikasi mood, kucing hitam yang memenuhi bingkai). Semua mata mengikuti kursor setelah adegan masuk
+ * (`follow`, ala VTuber); di HP diam di pose akhir (`stillOnPhone`). Panel induknya `relative overflow-hidden`.
+ */
+
+/** Hero: Maha close-up menyapa dari pojok kanan bawah (adegan `hello` seperti Dashboard, tapi jauh lebih besar). */
+export function HeroMaha({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={cn("pointer-events-none absolute", className)}>
+      <div className="origin-bottom-right -rotate-6">
+        {/* titik tengah wajah di viewBox closeup "0 12 196 158": (102, 105) → (0,52; 0,59) */}
+        <MahaRig pose="wave" className="w-full" follow={{ x: 0.52, y: 0.59 }} stillOnPhone />
+      </div>
+    </div>
+  );
+}
+
+/** Poster Ujian: Maha mengangkat lembar ujian, naik dari tepi bawah panel. */
+export function ExamMaha({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={cn("pointer-events-none absolute", className)}>
+      {/* viewBox band pose exam "-28 2 220 188": wajah (102, 105) → (0,59; 0,55) */}
+      <MahaRig pose="exam" className="w-full" follow={{ x: 0.59, y: 0.55 }} stillOnPhone />
+    </div>
+  );
+}
+
+/** Kepala Maha saja (seperti avatar), untuk poster "AI yang kenal cara belajarmu": naik dari tepi bawah panel. */
+const HEAD_SETUP: RigSetup = { scene: "pop", armPivot: { x: 0, y: 0 }, armFrom: 0 };
+export function HeadMaha({ className }: { className?: string }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  // titik tengah wajah (102, 104) di viewBox "28 8 150 170" → (0,49; 0,56)
+  useMahaRig(svgRef, HEAD_SETUP, { stillOnPhone: true, startScale: 1, follow: { x: 0.49, y: 0.56 } });
+  return (
+    <div aria-hidden className={cn("pointer-events-none absolute", className)}>
+      <svg ref={svgRef} viewBox="28 8 150 170" overflow="visible" className="block w-full">
+        <MahaFigure pose="wave" headOnly level start={rigStartPose(1, HEAD_SETUP)} />
+      </svg>
+    </div>
+  );
+}

@@ -682,27 +682,11 @@ body {
   font-weight: 800;
   letter-spacing: -0.012em;
 }
-/* Hero "buku pop-up": benda belajar melayang keluar dari buku bersamaan dengan rig Maha (data-play di SVG diisi oleh
-   useMahaRig). Sebelum rig mulai tersembunyi; "still" (Kurangi animasi / HP) langsung tampil diam. */
-.hero-fly {
-  opacity: 0;
-}
-.hero-scene[data-play="on"] .hero-fly {
-  opacity: 1;
-  animation: hero-fly 0.75s var(--ease-out) backwards;
-}
-.hero-scene[data-play="still"] .hero-fly {
-  opacity: 1;
-}
-@keyframes hero-fly {
-  from {
-    opacity: 0;
-    transform: translate(var(--fx), var(--fy));
-  }
-}
-[data-motion="reduce"] .hero-fly {
-  opacity: 1;
-  animation: none;
+/* Judul poster landing v9 (moodboard: tulisan kapital super tebal di panel warna solid) */
+.poster-title {
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
 /* Avatar jawaban AI (MascotFace): jawaban terbaru muncul memantul, berkedip, sesekali memiringkan kepala;
