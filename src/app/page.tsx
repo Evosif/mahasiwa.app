@@ -186,17 +186,18 @@ export default async function Home() {
         <div className="hero-panel relative mx-auto overflow-hidden bg-[var(--primary-solid)] text-white lg:flex">
           {/* Desktop: panel dibagi dua, teks di tengah bagian kiri (tegak & mendatar), Maha di tengah bagian kanan */}
           <div className="relative z-10 max-w-[40rem] px-6 pb-[250px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:flex lg:w-1/2 lg:max-w-none lg:flex-col lg:items-center lg:justify-center lg:px-10 lg:py-14 lg:text-center">
-            <h1 className="poster-title fade-up text-balance text-[30px] sm:text-[42px] lg:text-[46px]">
+            <h1 className="poster-title fade-up text-balance text-[26px] sm:text-[34px] lg:text-[38px]">
               <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
             </h1>
-            <div className="pop-in mt-8 flex w-full max-w-[330px] flex-col gap-3" style={{ animationDelay: "120ms" }}>
+            {/* Dua tombol sebaris & ringkas mulai sm; HP bertumpuk (tidak muat sebaris di 390px) */}
+            <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-3 lg:justify-center" style={{ animationDelay: "120ms" }}>
               {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
-              <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-6 py-3 text-base font-bold text-primary-ink">
+              <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-5 py-2.5 text-[15px] font-bold text-primary-ink">
                 {ctaLabel}
               </Link>
               <Link
                 href={session ? "/dashboard" : "/login"}
-                className="press inline-flex items-center justify-center rounded-2xl border-2 border-white/60 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-white/10"
+                className="press inline-flex items-center justify-center rounded-2xl border-2 border-white/60 px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
               >
                 Saya sudah punya akun
               </Link>
