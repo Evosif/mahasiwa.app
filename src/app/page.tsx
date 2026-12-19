@@ -273,7 +273,8 @@ export default async function Home() {
               Maha bisa bantu kamu belajar lebih cepat, dari gaya santai sampai serius, semua tinggal pilih sesuai moodmu.
             </p>
           </div>
-          <HeadMaha className="-bottom-16 left-1/2 w-[250px] -translate-x-1/2 sm:w-[330px] lg:bottom-[-90px] lg:left-6 lg:w-[360px] lg:translate-x-0 xl:left-12 xl:w-[440px]" />
+          {/* tepi panel jatuh tepat di bawah mulut Maha (y ±138) di semua ukuran: bottom = −40 × lebar/150 */}
+          <HeadMaha className="-bottom-[67px] left-1/2 w-[250px] -translate-x-1/2 sm:-bottom-[88px] sm:w-[330px] lg:bottom-[-96px] lg:left-10 lg:w-[360px] lg:translate-x-0 xl:bottom-[-117px] xl:left-16 xl:w-[440px]" />
         </div>
       </section>
 

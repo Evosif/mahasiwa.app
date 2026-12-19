@@ -666,6 +666,9 @@ body {
   font-weight: 800;
   letter-spacing: -0.012em;
 }
+/* Catatan dev: Turbopack membuat ulang CSS Tailwind hanya saat file CSS ini berubah; kelas baru di .tsx kadang baru
+   muncul setelah file ini disimpan ulang atau dev server dimulai ulang (build produksi tidak terpengaruh). */
+
 /* Hero landing (HeroGrow): --hero-p 0 → 1 selama 260px pertama digulir. Tepi (--m0 → --m1) & sudut (--r0 → --r1)
    ikut berubah, lebar maks. ke 1320px.
    - HP: saat dibuka penuh tanpa tepi & tanpa sudut, setinggi layar (dikurangi header 72px); digulir → tepi 8px, sudut 24px.
