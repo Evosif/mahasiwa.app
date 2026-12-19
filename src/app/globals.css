@@ -664,15 +664,28 @@ body {
   font-weight: 800;
   letter-spacing: -0.012em;
 }
-/* Hero landing (HeroGrow): saat dibuka panel hampir selebar layar (tepi --m0), menyusut ke panel biasa (tepi --m1,
-   lebar maks. 1320px, sudut --r1) seiring --hero-p 0 → 1 selama 260px pertama digulir */
+/* Hero landing (HeroGrow): --hero-p 0 → 1 selama 260px pertama digulir. Tepi (--m0 → --m1) & sudut (--r0 → --r1)
+   ikut berubah, lebar maks. ke 1320px.
+   - HP: saat dibuka penuh tanpa tepi & tanpa sudut, setinggi layar (dikurangi header 72px); digulir → tepi 8px, sudut 24px.
+   - Tablet: tepi 14 → 20px, sudut 28 → 44px, tinggi mengikuti isi.
+   - Desktop: tepi kiri-kanan = batas isi navbar (logo & tombol Masuk: lg:px-16 di dalam max-w-[110rem]), jarak bawah
+     14px saat dibuka (setinggi layar). */
 .hero-grow {
   --hero-p: 0;
-  --m0: 10px;
-  --m1: 12px;
-  --r0: 24px;
-  --r1: 32px;
+  --m0: 0px;
+  --m1: 8px;
+  --r0: 0px;
+  --r1: 24px;
   padding-inline: calc(var(--m0) + (var(--m1) - var(--m0)) * var(--hero-p));
+}
+.hero-grow > .hero-panel {
+  max-width: calc(1320px + (100vw - 1320px) * (1 - var(--hero-p)));
+  border-radius: calc(var(--r0) + (var(--r1) - var(--r0)) * var(--hero-p));
+}
+@media (max-width: 639.98px) {
+  .hero-grow > .hero-panel {
+    min-height: calc(100dvh - 72px);
+  }
 }
 @media (min-width: 640px) {
   .hero-grow {
@@ -684,17 +697,11 @@ body {
 }
 @media (min-width: 1024px) {
   .hero-grow {
-    --m1: 32px;
+    --m0: max(64px, calc((100vw - 110rem) / 2 + 64px));
+    --m1: var(--m0);
   }
-}
-.hero-grow > .hero-panel {
-  max-width: calc(1320px + (100vw - 1320px) * (1 - var(--hero-p)));
-  border-radius: calc(var(--r0) + (var(--r1) - var(--r0)) * var(--hero-p));
-}
-/* Desktop: panel sampai hampir dasar layar, jarak bawahnya sama dengan jarak kiri-kanan saat dibuka (82px = header) */
-@media (min-width: 1024px) {
   .hero-grow > .hero-panel {
-    min-height: min(calc(100dvh - 82px - var(--m0)), 920px);
+    min-height: min(calc(100dvh - 82px - 14px), 920px);
   }
 }
 

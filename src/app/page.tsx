@@ -183,14 +183,15 @@ export default async function Home() {
           "Saya sudah punya akun" dibuang), pil format materi, dan Maha raksasa menyapa dari pojok kanan bawah (adegan
           `hello`, mata mengikuti kursor). */}
       <HeroGrow className="hero-grow">
-        <div className="hero-panel relative mx-auto overflow-hidden bg-[var(--primary-solid)] text-white lg:flex">
-          {/* Desktop: panel dibagi dua, teks di tengah bagian kiri (tegak & mendatar), Maha di tengah bagian kanan */}
-          <div className="relative z-10 max-w-[40rem] px-6 pb-[250px] pt-9 sm:px-12 sm:pb-[320px] sm:pt-14 lg:flex lg:w-1/2 lg:max-w-none lg:flex-col lg:items-center lg:justify-center lg:px-10 lg:py-14 lg:text-center">
+        <div className="hero-panel relative mx-auto flex overflow-hidden bg-[var(--primary-solid)] text-white">
+          {/* Teks, tombol & pil selalu rata tengah. Desktop: panel dibagi dua, teks di tengah bagian kiri, Maha di tengah
+              bagian kanan; HP & tablet: teks di tengah ruang di atas Maha, Maha di tengah bawah */}
+          <div className="relative z-10 flex w-full flex-col items-center justify-center px-6 pb-[250px] pt-9 text-center sm:px-12 sm:pb-[320px] sm:pt-14 lg:w-1/2 lg:px-10 lg:py-14">
             <h1 className="poster-title fade-up text-balance text-[26px] sm:text-[34px] lg:text-[38px]">
               <span className="text-[var(--flat-amber)]">Pahami</span> materi kuliahmu, bukan sekadar hafal.
             </h1>
             {/* Dua tombol sebaris & ringkas mulai sm; HP bertumpuk (tidak muat sebaris di 390px) */}
-            <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-3 lg:justify-center" style={{ animationDelay: "120ms" }}>
+            <div className="pop-in mt-7 flex w-full max-w-[330px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3" style={{ animationDelay: "120ms" }}>
               {/* Tanpa ikon panah (pemilik: tombol ber-"->" "aneh banget") */}
               <Link href={cta} className="hero-cta inline-flex items-center justify-center rounded-2xl bg-white px-5 py-2.5 text-[15px] font-bold text-primary-ink">
                 {ctaLabel}
@@ -202,7 +203,7 @@ export default async function Home() {
                 Saya sudah punya akun
               </Link>
             </div>
-            <ul aria-label="Format materi yang didukung" className="mt-8 flex max-w-[34rem] flex-wrap gap-2 lg:justify-center">
+            <ul aria-label="Format materi yang didukung" className="mt-8 flex max-w-[34rem] flex-wrap justify-center gap-2">
               {FORMATS.map((f) => (
                 <li key={f.kind} className="inline-flex items-center gap-2 rounded-full bg-black/15 py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold">
                   <span className="grid size-7 place-items-center rounded-full bg-white">
@@ -220,7 +221,7 @@ export default async function Home() {
               ))}
             </ul>
           </div>
-          <HeroMaha className="-bottom-3 -right-6 w-[290px] sm:-right-5 sm:w-[330px] lg:left-[calc(75%-230px)] lg:right-auto lg:w-[460px] xl:left-[calc(75%-270px)] xl:w-[540px]" />
+          <HeroMaha className="-bottom-3 left-1/2 w-[290px] -translate-x-[40%] sm:w-[330px] lg:left-[calc(75%-230px)] lg:w-[460px] lg:translate-x-0 xl:left-[calc(75%-270px)] xl:w-[540px]" />
         </div>
       </HeroGrow>
 
