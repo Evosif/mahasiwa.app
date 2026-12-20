@@ -117,7 +117,7 @@ const polar = (deg: number, r: number) => {
 };
 
 /**
- * Jam putar target harian (pemilik: "slider putar jam"; versi pertama dinilai "overanimasi"): cincin abu dengan busur
+ * Jam putar target harian, biru (pemilik: "jangan jingga", header layar ini juga biru) (pemilik: "slider putar jam"; versi pertama dinilai "overanimasi"): cincin abu dengan busur
  * jingga dari jam 12 sejauh menit yang dipilih (60 menit = satu putaran) dan satu pegangan putih. Tanpa transisi, tanpa
  * titik jam: busur langsung mengikuti jari. Seret / ketuk di jam, atau ketuk angka 10 / 20 / 30 / 60 di luar cincin.
  */
@@ -167,20 +167,20 @@ export function DailyDial({ value, options, onChange }: { value: number; options
         <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--raised)" strokeWidth="26" />
         {current &&
           (deg >= 360 ? (
-            <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--primary)" strokeWidth="26" />
+            <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--flat-blue)" strokeWidth="26" />
           ) : (
-            <path d={`M${start.x} ${start.y}A${DIAL.r} ${DIAL.r} 0 ${deg > 180 ? 1 : 0} 1 ${end.x} ${end.y}`} fill="none" stroke="var(--primary)" strokeWidth="26" strokeLinecap="round" />
+            <path d={`M${start.x} ${start.y}A${DIAL.r} ${DIAL.r} 0 ${deg > 180 ? 1 : 0} 1 ${end.x} ${end.y}`} fill="none" stroke="var(--flat-blue)" strokeWidth="26" strokeLinecap="round" />
           ))}
         {/* angka berhenti di luar cincin */}
         {options.map((o) => {
           const p = polar((o.minutes / 60) * 360 === 360 ? 0 : (o.minutes / 60) * 360, DIAL.r + 30);
           return (
-            <text key={o.minutes} x={p.x} y={p.y + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill={o.minutes === value ? "var(--primary)" : "var(--muted)"}>
+            <text key={o.minutes} x={p.x} y={p.y + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill={o.minutes === value ? "var(--info)" : "var(--muted)"}>
               {o.minutes}
             </text>
           );
         })}
-        {current && <circle cx={knob.x} cy={knob.y} r="15" fill="#fff" stroke="var(--primary)" strokeWidth="4" />}
+        {current && <circle cx={knob.x} cy={knob.y} r="15" fill="#fff" stroke="var(--flat-blue-deep)" strokeWidth="4" />}
         <text x={DIAL.c} y={DIAL.c + 12} textAnchor="middle" fontSize="50" fontWeight="800" fill="var(--ink)" className="font-landing">
           {current ? current.minutes : "?"}
         </text>

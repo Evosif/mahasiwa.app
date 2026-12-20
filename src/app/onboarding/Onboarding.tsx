@@ -228,7 +228,8 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   const enter = dir === "back" ? "step-in-left" : "step-in-right";
   // Warna poster bergiliran jingga → biru → hijau tiap layar (seperti aplikasi mood di moodboard); rencana selalu jingga
   const sky = step === "time" && a.studyTime ? SKY[a.studyTime as keyof typeof SKY] : undefined;
-  const tone = step === "plan" ? POSTER[0] : sky ? sky.bg : POSTER[i % POSTER.length];
+  // layar lama belajar: header biru, serasi dengan jam putarnya yang biru (pemilik: "jangan jingga")
+  const tone = step === "plan" ? POSTER[0] : sky ? sky.bg : step === "daily" ? POSTER[1] : POSTER[i % POSTER.length];
 
   // Tombol bawah (sama di semua layar, termasuk sambutan: aksi utama selalu di jangkauan jempol)
   const footer = (
