@@ -65,6 +65,8 @@ export type RigPose = Record<RigPart, string> & {
   mouth: number;
   /** mata senang "> <" (adegan `wake` saat bersorak): bola mata disembunyikan, garis `[data-joy]` ditampilkan */
   joy?: boolean;
+  /** adegan `wake`: lengan sorak sedang terangkat (lengan santai `[data-rest-arm]` disembunyikan) */
+  raised?: boolean;
 };
 
 /** Titik jangkar skala (koordinat maskot): tengah-kanan bawah, supaya kepala membesar ke arah kiri-atas. */
@@ -486,6 +488,7 @@ export function createMahaRig({
         spark6: sparkT(5),
         shut,
         joy: joyful,
+        raised: setup.scene === "wake" && s.arm.x > setup.armFrom + 25,
         sparks: sparkVals.map((v) => v > 0.06),
         mouth: Math.round(clamp(s.mouth.x, 0, 1.15) * 10000) / 10000,
       };

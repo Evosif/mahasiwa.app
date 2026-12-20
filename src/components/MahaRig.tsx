@@ -49,6 +49,8 @@ export function useMahaRig(
     const shutLines = svg.querySelectorAll("[data-shut]");
     const joyLines = svg.querySelectorAll("[data-joy]");
     let wasJoy = false;
+    const restArms = svg.querySelectorAll("[data-rest-arm]");
+    let wasRaised = false;
     const sparkEls = Array.from(svg.querySelectorAll("[data-spark]"));
     // senyum "gemoy" (hanya ada bila smile="happy"): path mulut di-morph, lapisan tinta/merah, lidah
     const mouthEls = Array.from(svg.querySelectorAll("[data-mouth]"));
@@ -66,6 +68,10 @@ export function useMahaRig(
       if (!!p.shut !== wasShut) {
         wasShut = !!p.shut;
         shutLines.forEach((el) => el.setAttribute("visibility", wasShut ? "visible" : "hidden"));
+      }
+      if (!!p.raised !== wasRaised) {
+        wasRaised = !!p.raised;
+        restArms.forEach((el) => el.setAttribute("visibility", wasRaised ? "hidden" : "visible"));
       }
       if (!!p.joy !== wasJoy) {
         wasJoy = !!p.joy;

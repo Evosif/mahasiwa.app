@@ -164,8 +164,10 @@ const ARM_AKIMBO = limb([54, 124], [18, 140], [48, 164], 27, 22);
 // Pose rencana (`plan`, kenalan): lengan depan turun melengkung lalu menahan kalender dari bawah di depan perut kiri;
 // lengan belakang bertolak pinggang (ARM_HIP)
 const ARM_PLAN = limb([54, 128], [24, 166], [64, 172], 27, 23);
-// Pose berdiri (`stand`, sambutan Kenalan): kedua lengan santai menggantung, lengan depan = cermin ARM_REST
-const ARM_SIDE = limb([54, 128], [33, 134], [34, 158], 27, 23);
+// Pose berdiri (`stand`, sambutan Kenalan): kedua lengan santai sedikit terbuka ke samping, tapak setinggi pinggang
+// (versi tapak di sudut bawah badan terlihat "menggaruk pantat"). Diekspor untuk Maha panjang di sambutan HP.
+export const ARM_STAND_L = limb([54, 126], [32, 128], [24, 150], 26, 22);
+export const ARM_STAND_R = limb([150, 126], [172, 128], [180, 150], 26, 22);
 
 export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile" | "painting" | "plan" | "stand";
 export type MahaCrop = "full" | "closeup" | "band";
@@ -453,7 +455,6 @@ export function MahaFigure({
           <Limb shape={ARM_FLAME} fill="var(--maha-body)" />
         </>
       )}
-      {pose === "stand" && <Limb shape={ARM_SIDE} fill="var(--maha-body)" />}
       {pose === "plan" && (
         <>
           <Planner />
@@ -477,7 +478,12 @@ export function MahaFigure({
       {pose === "painting" && <Easel />}
       <g transform={level ? undefined : "rotate(-4 102 200)"}>
         <g data-rig="body">
-          {!headOnly && (pose === "wave" || pose === "stand") && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
+          {!headOnly && pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
+          {!headOnly && pose === "stand" && (
+            <g data-rest-arm>
+              <Limb shape={ARM_STAND_R} fill="var(--maha-shade)" />
+            </g>
+          )}
           {!headOnly && (pose === "exam" || pose === "plan") && <Limb shape={ARM_HIP} fill="var(--maha-shade)" />}
           {!headOnly && pose === "profile" && (
             <>
@@ -513,6 +519,13 @@ export function MahaFigure({
               {belly}
               <Palette />
               <Limb shape={ARM_PALETTE} fill="var(--maha-body)" />
+            </>
+          ) : pose === "stand" ? (
+            <>
+              {belly}
+              <g data-rest-arm>
+                <Limb shape={ARM_STAND_L} fill="var(--maha-body)" />
+              </g>
             </>
           ) : pose === "flame" ? (
             <>
