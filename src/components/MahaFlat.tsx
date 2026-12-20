@@ -164,10 +164,32 @@ const ARM_AKIMBO = limb([54, 124], [18, 140], [48, 164], 27, 22);
 // Pose rencana (`plan`, kenalan): lengan depan turun melengkung lalu menahan kalender dari bawah di depan perut kiri;
 // lengan belakang bertolak pinggang (ARM_HIP)
 const ARM_PLAN = limb([54, 128], [24, 166], [64, 172], 27, 23);
-// Pose berdiri (`stand`, sambutan Kenalan): kedua lengan santai sedikit terbuka ke samping, tapak setinggi pinggang
-// (versi tapak di sudut bawah badan terlihat "menggaruk pantat"). Diekspor untuk Maha panjang di sambutan HP.
-export const ARM_STAND_L = limb([54, 126], [32, 128], [24, 150], 26, 22);
-export const ARM_STAND_R = limb([150, 126], [172, 128], [180, 150], 26, 22);
+/**
+ * Lengan sorak sambutan Kenalan (pose `stand` tidak menggambar lengan; lengannya dari sini). Ala deformer Live2D: SATU
+ * lengan yang bentuknya di-morph tiap frame dari pose santai (m = 0: sedikit terbuka ke samping, tapak setinggi
+ * pinggang; versi tapak di sudut bawah badan terlihat "menggaruk pantat") ke pose "\ /" (m = 1). Titik siku & tapak
+ * diinterpolasi sebagai sudut + panjang di sekitar bahu, jadi lengan berayun melengkung lewat samping. Dua set lengan
+ * yang saling menggantikan (sembunyi-muncul) terlihat seperti frame terlompati ("buggy"). Lengan kanan = cermin di x 102.
+ */
+const ARM_REST_POSE = { p0: [54, 126], p1: [32, 128], p2: [24, 150], w0: 26, w2: 22 } as const;
+const ARM_UP_POSE = { p0: [60, 134], p1: [30, 112], p2: [18, 74], w0: 25, w2: 21 } as const;
+export function cheerArm(m: number, side: "L" | "R") {
+  const k = Math.max(0, Math.min(1.1, m));
+  const lerp = (a: number, b: number) => a + (b - a) * k;
+  const p0: Pt = [lerp(ARM_REST_POSE.p0[0], ARM_UP_POSE.p0[0]), lerp(ARM_REST_POSE.p0[1], ARM_UP_POSE.p0[1])];
+  const polar = (rest: readonly [number, number], up: readonly [number, number]): Pt => {
+    const ra = Math.atan2(rest[1] - ARM_REST_POSE.p0[1], rest[0] - ARM_REST_POSE.p0[0]);
+    let ua = Math.atan2(up[1] - ARM_UP_POSE.p0[1], up[0] - ARM_UP_POSE.p0[0]);
+    if (ua < ra) ua += Math.PI * 2; // berayun lewat sisi luar (kiri), bukan lewat badan
+    const a = lerp(ra, ua);
+    const r = lerp(Math.hypot(rest[0] - ARM_REST_POSE.p0[0], rest[1] - ARM_REST_POSE.p0[1]), Math.hypot(up[0] - ARM_UP_POSE.p0[0], up[1] - ARM_UP_POSE.p0[1]));
+    return [p0[0] + r * Math.cos(a), p0[1] + r * Math.sin(a)];
+  };
+  const p1 = polar(ARM_REST_POSE.p1, ARM_UP_POSE.p1);
+  const p2 = polar(ARM_REST_POSE.p2, ARM_UP_POSE.p2);
+  const flip = (p: Pt): Pt => (side === "R" ? [204 - p[0], p[1]] : p);
+  return limb(flip(p0), flip(p1), flip(p2), lerp(ARM_REST_POSE.w0, ARM_UP_POSE.w0), lerp(ARM_REST_POSE.w2, ARM_UP_POSE.w2));
+}
 
 export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile" | "painting" | "plan" | "stand";
 export type MahaCrop = "full" | "closeup" | "band";
@@ -479,11 +501,7 @@ export function MahaFigure({
       <g transform={level ? undefined : "rotate(-4 102 200)"}>
         <g data-rig="body">
           {!headOnly && pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
-          {!headOnly && pose === "stand" && (
-            <g data-rest-arm>
-              <Limb shape={ARM_STAND_R} fill="var(--maha-shade)" />
-            </g>
-          )}
+
           {!headOnly && (pose === "exam" || pose === "plan") && <Limb shape={ARM_HIP} fill="var(--maha-shade)" />}
           {!headOnly && pose === "profile" && (
             <>
@@ -519,13 +537,6 @@ export function MahaFigure({
               {belly}
               <Palette />
               <Limb shape={ARM_PALETTE} fill="var(--maha-body)" />
-            </>
-          ) : pose === "stand" ? (
-            <>
-              {belly}
-              <g data-rest-arm>
-                <Limb shape={ARM_STAND_L} fill="var(--maha-body)" />
-              </g>
             </>
           ) : pose === "flame" ? (
             <>

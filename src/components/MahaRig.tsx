@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createMahaRig, HELLO_SETUP, rigStartPose, type RigPart, type RigPose, type RigSetup } from "@/lib/maha-rig";
 import { cn } from "@/lib/utils";
-import { ARM_SETUP, MahaFigure, mouthD, tongueT, VIEW, type MahaPose } from "./MahaFlat";
+import { ARM_SETUP, cheerArm, MahaFigure, mouthD, tongueT, VIEW, type MahaPose } from "./MahaFlat";
 
 /**
  * Maha yang "di-rig": bentuk sama persis dengan `MahaFlat`, tapi tiap bagian (`data-rig`) digerakkan per frame oleh
@@ -49,8 +49,9 @@ export function useMahaRig(
     const shutLines = svg.querySelectorAll("[data-shut]");
     const joyLines = svg.querySelectorAll("[data-joy]");
     let wasJoy = false;
-    const restArms = svg.querySelectorAll("[data-rest-arm]");
-    let wasRaised = false;
+    // lengan sorak (adegan `wake`): satu lengan per sisi yang bentuknya di-morph tiap frame (path + dua ujung bulat)
+    const cheerArms = Array.from(svg.querySelectorAll<SVGGElement>("[data-cheer-arm]"));
+    let lastCheer = -1;
     const sparkEls = Array.from(svg.querySelectorAll("[data-spark]"));
     // senyum "gemoy" (hanya ada bila smile="happy"): path mulut di-morph, lapisan tinta/merah, lidah
     const mouthEls = Array.from(svg.querySelectorAll("[data-mouth]"));
@@ -69,9 +70,20 @@ export function useMahaRig(
         wasShut = !!p.shut;
         shutLines.forEach((el) => el.setAttribute("visibility", wasShut ? "visible" : "hidden"));
       }
-      if (!!p.raised !== wasRaised) {
-        wasRaised = !!p.raised;
-        restArms.forEach((el) => el.setAttribute("visibility", wasRaised ? "hidden" : "visible"));
+      const c = p.cheer ?? 0;
+      if (cheerArms.length && c !== lastCheer) {
+        lastCheer = c;
+        for (const g of cheerArms) {
+          const shape = cheerArm(c, g.dataset.cheerArm === "R" ? "R" : "L");
+          const [path, a, b] = Array.from(g.children);
+          path.setAttribute("d", shape.d);
+          a.setAttribute("cx", String(shape.start.cx));
+          a.setAttribute("cy", String(shape.start.cy));
+          a.setAttribute("r", String(shape.start.r));
+          b.setAttribute("cx", String(shape.end.cx));
+          b.setAttribute("cy", String(shape.end.cy));
+          b.setAttribute("r", String(shape.end.r));
+        }
       }
       if (!!p.joy !== wasJoy) {
         wasJoy = !!p.joy;

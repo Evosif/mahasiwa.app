@@ -65,8 +65,8 @@ export type RigPose = Record<RigPart, string> & {
   mouth: number;
   /** mata senang "> <" (adegan `wake` saat bersorak): bola mata disembunyikan, garis `[data-joy]` ditampilkan */
   joy?: boolean;
-  /** adegan `wake`: lengan sorak sedang terangkat (lengan santai `[data-rest-arm]` disembunyikan) */
-  raised?: boolean;
+  /** adegan `wake`: morph lengan sorak 0 (santai) … 1 ("\\ /"), dipakai `cheerArm` di MahaFlat */
+  cheer?: number;
 };
 
 /** Titik jangkar skala (koordinat maskot): tengah-kanan bawah, supaya kepala membesar ke arah kiri-atas. */
@@ -203,6 +203,8 @@ export function createMahaRig({
     // senyum: di adegan `hello` mulai dari garis, lalu "mekar" bersama kedipan ganda (pegas agak longgar: sedikit
     // melewati bukaan penuh lalu mengendap, seperti per Live2D, bukan pudar)
     mouth: spring(setup.scene === "hello" || setup.scene === "wake" ? 0 : 1, 170, 0.5),
+    // lengan sorak (adegan `wake`): 0 santai → 1 terangkat; sedikit melewati 1 lalu mengendap
+    cheer: spring(0, 200, 0.62),
   };
   const blinks: number[] = [];
   let t = 0;
@@ -295,8 +297,8 @@ export function createMahaRig({
     [1.0, () => { s.lookX.to = -3.2; s.lookY.to = 0.3; s.body.to = 1.5; }],
     [1.45, () => { s.lookX.to = 3.2; s.body.to = -1.5; }],
     [1.9, () => { s.lookX.to = 0; s.lookY.to = 0; s.body.to = 0; }],
-    [2.1, () => { Object.assign(s.arm, { to: 0, k: 230, z: 0.62 }); s.mouth.to = 1; s.rootY.v -= 150; }],
-    [3.1, () => { Object.assign(s.arm, { to: setup.armFrom, k: 110, z: 0.82 }); blinks.push(3.15); }],
+    [2.1, () => { s.cheer.to = 1; s.mouth.to = 1; s.rootY.v -= 150; }],
+    [3.1, () => { Object.assign(s.cheer, { to: 0, k: 110, z: 0.82 }); blinks.push(3.15); }],
   ];
 
   // [waktu, aksi], urutan adegan masuk Dashboard
@@ -488,7 +490,7 @@ export function createMahaRig({
         spark6: sparkT(5),
         shut,
         joy: joyful,
-        raised: setup.scene === "wake" && s.arm.x > setup.armFrom + 25,
+        cheer: Math.round(s.cheer.x * 10000) / 10000,
         sparks: sparkVals.map((v) => v > 0.06),
         mouth: Math.round(clamp(s.mouth.x, 0, 1.15) * 10000) / 10000,
       };
