@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AlertCircle, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
 import { FlatIcon } from "@/components/FlatIcon";
 import { LineInput } from "@/components/LineInput";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn, groupBy, timeAgo } from "@/lib/utils";
 import type { PredictionCard } from "@/lib/cards";
 import { NewPredictionButton } from "./NewPrediction";
 
@@ -13,7 +13,7 @@ const newPredictionClass =
   "btn-3d inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:brightness-105 sm:px-6";
 
 /** Kolom cari + daftar koleksi prediksi (atau kotak kosong berisi ajakan membuat prediksi pertama). */
-export function PredictionList({ items }: { items: PredictionCard[] }) {
+export function PredictionList({ items, variant = 1 }: { items: PredictionCard[]; variant?: 1 | 2 }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -59,11 +59,30 @@ export function PredictionList({ items }: { items: PredictionCard[] }) {
       ) : (
         <>
           {/* HP: baris ringkas dalam satu kartu (12 kartu tinggi terasa panjang digulir); sm+: grid kartu */}
-          <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
-            {shown.map((p) => (
-              <PredictionRow key={p.id} p={p} />
-            ))}
-          </div>
+          {variant === 2 ? (
+            // varian 2: dikelompokkan per mata kuliah, label kecil di atas tiap kelompok
+            <div className="fade-up space-y-6 sm:hidden">
+              {groupBy(shown, (p) => p.subject || "Tanpa mata kuliah").map(([subject, group]) => (
+                <section key={subject}>
+                  <h2 className="mb-2 flex items-baseline justify-between px-1 text-[12.5px] font-bold uppercase tracking-[0.08em] text-muted">
+                    <span className="truncate">{subject}</span>
+                    <span className="tabular shrink-0 font-semibold normal-case tracking-normal">{group.length}</span>
+                  </h2>
+                  <div className="overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line">
+                    {group.map((p) => (
+                      <PredictionRow key={p.id} p={p} hideSubject />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
+              {shown.map((p) => (
+                <PredictionRow key={p.id} p={p} />
+              ))}
+            </div>
+          )}
           <div className="stagger hidden gap-4 sm:grid sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((p) => (
               <PredictionTile key={p.id} p={p} />
@@ -76,7 +95,7 @@ export function PredictionList({ items }: { items: PredictionCard[] }) {
 }
 
 /** Baris ringkas satu koleksi prediksi (HP): ikon, judul satu baris, info singkat, panah. */
-export function PredictionRow({ p }: { p: PredictionCard }) {
+export function PredictionRow({ p, hideSubject = false }: { p: PredictionCard; hideSubject?: boolean }) {
   const ready = p.status === "ready";
   return (
     <Link href={`/ujian/${p.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-raised">
@@ -98,7 +117,7 @@ export function PredictionRow({ p }: { p: PredictionCard }) {
             ? "Sedang dianalisis…"
             : p.status === "error"
               ? "Gagal diproses, buka untuk mencoba lagi"
-              : [p.subject || "Tanpa mata kuliah", ready ? `${p.questions} soal` : "", timeAgo(p.createdAt)].filter(Boolean).join(" · ")}
+              : [hideSubject ? "" : p.subject || "Tanpa mata kuliah", ready ? `${p.questions} soal` : "", timeAgo(p.createdAt)].filter(Boolean).join(" · ")}
         </span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted" />

@@ -41,3 +41,13 @@ export function formatBytes(bytes?: number | null) {
 
 /** Untuk pencarian: huruf kecil tanpa tanda aksen ("Réaksi" → "reaksi"). */
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/** Kelompokkan sesuai urutan kemunculan pertama (urutan terbaru tetap terjaga). */
+export function groupBy<T>(list: T[], key: (item: T) => string): [string, T[]][] {
+  const map = new Map<string, T[]>();
+  for (const item of list) {
+    const k = key(item);
+    map.set(k, [...(map.get(k) ?? []), item]);
+  }
+  return [...map.entries()];
+}

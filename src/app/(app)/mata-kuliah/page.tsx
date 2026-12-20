@@ -17,7 +17,9 @@ function countBySubject(rows: { subject?: string | null }[]) {
   return map;
 }
 
-export default async function MataKuliahPage() {
+export default async function MataKuliahPage({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
+  // VARIAN SEMENTARA: ?v=2 = ubin map dua kolom di HP (untuk dibandingkan pemilik)
+  const { v } = await searchParams;
   const user = await requireUser();
   const [courses, materials, predictions, exams] = await Promise.all([
     listCourses(user._id),
@@ -45,7 +47,7 @@ export default async function MataKuliahPage() {
         stats={items.length ? [`${items.length} mata kuliah`, `${totalNotes} materi`] : undefined}
         action={<NewCourseButton />}
       />
-      <CourseList items={items} />
+      <CourseList items={items} variant={v === "2" ? 2 : 1} />
     </>
   );
 }

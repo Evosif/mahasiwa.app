@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, FileText, Loader2, Plus, TriangleAlert } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { formatDate } from "@/lib/utils";
+import { formatDate, groupBy } from "@/lib/utils";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { LineInput } from "@/components/LineInput";
 import { NewMaterialButton } from "@/components/NewMaterial";
@@ -10,9 +10,10 @@ import { Material } from "@/models/Material";
 
 export const metadata = { title: "Materi Saya" };
 
-export default async function MateriPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function MateriPage({ searchParams }: { searchParams: Promise<{ q?: string; v?: string }> }) {
   const user = await requireUser();
-  const { q } = await searchParams;
+  // VARIAN SEMENTARA: ?v=2 = dikelompokkan per mata kuliah di HP (untuk dibandingkan pemilik)
+  const { q, v } = await searchParams;
   const filter: Record<string, unknown> = { userId: user._id };
   if (q) filter.title = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   const materials = await Material.find(filter)
@@ -50,8 +51,47 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
         </EmptyState>
       ) : (
         <>
+        {v === "2" && (
+          // varian 2: dikelompokkan per mata kuliah, label kecil di atas tiap kelompok
+          <div className="fade-up space-y-6 sm:hidden">
+            {groupBy(materials, (m) => m.subject || "Tanpa mata kuliah").map(([subject, group]) => (
+              <section key={subject}>
+                <h2 className="mb-2 flex items-baseline justify-between px-1 text-[12.5px] font-bold uppercase tracking-[0.08em] text-muted">
+                  <span className="truncate">{subject}</span>
+                  <span className="tabular shrink-0 font-semibold normal-case tracking-normal">{group.length}</span>
+                </h2>
+                <div className="overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line">
+                  {group.map((m) => (
+                    <Link key={String(m._id)} href={`/materi/${m._id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-raised">
+                      {m.status === "processing" ? (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sun-soft text-sun">
+                          <Loader2 className="size-5 animate-spin" />
+                        </span>
+                      ) : m.status === "error" ? (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+                          <TriangleAlert className="size-5" />
+                        </span>
+                      ) : (
+                        <FlatIcon name="doc" className="size-10" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-bold text-ink">{m.title}</span>
+                        <span className="block truncate text-[13px] text-muted">
+                          {m.status === "processing" ? "Diproses · " : m.status === "error" ? "Gagal · " : ""}
+                          
+                          {formatDate(m.createdAt)}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-5 shrink-0 text-muted" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
         {/* HP: baris ringkas dalam satu kartu (kartu tinggi satu per baris terasa panjang digulir); sm+: grid kartu */}
-        <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
+        <div className={`fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden ${v === "2" ? "hidden" : ""}`}>
           {materials.map((m) => (
             <Link key={String(m._id)} href={`/materi/${m._id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-raised">
               {m.status === "processing" ? (

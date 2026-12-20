@@ -88,7 +88,7 @@ export function NewCourseButton() {
 }
 
 /** Kolom cari + kartu mata kuliah (ubah nama & hapus) + halaman. */
-export function CourseList({ items }: { items: CourseItem[] }) {
+export function CourseList({ items, variant = 1 }: { items: CourseItem[]; variant?: 1 | 2 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -145,8 +145,39 @@ export function CourseList({ items }: { items: CourseItem[] }) {
         <p className="py-10 text-center text-muted">Tidak ada mata kuliah yang cocok.</p>
       ) : (
         <>
+        {/* varian 2 (HP): ubin map dua kolom, seperti membuka folder */}
+        {variant === 2 && (
+          <div className="stagger grid grid-cols-2 gap-3 sm:hidden">
+            {shown.map((c) => (
+              <div key={c.id} className="lift group relative flex min-w-0 flex-col rounded-2xl border-2 border-line bg-card p-3.5">
+                <div className="flex items-start justify-between">
+                  <FlatFolder tone={toneFor(c.id)} className="size-10" />
+                  <div className="relative z-10 -mr-2 -mt-2 flex">
+                    <button type="button" onClick={() => setEditing(c)} aria-label={`Ganti nama ${c.name}`} title="Ganti nama" className={cn(iconBtn, "hover:text-ink")}>
+                      <Pencil className="size-4" strokeWidth={1.6} />
+                    </button>
+                    <button type="button" onClick={() => setDeleting(c)} aria-label={`Hapus ${c.name}`} title="Hapus" className={cn(iconBtn, "hover:text-danger")}>
+                      <Trash2 className="size-4" strokeWidth={1.6} />
+                    </button>
+                  </div>
+                </div>
+                <Link href={`/mata-kuliah/${c.id}`} className="mt-2.5 line-clamp-2 text-[14.5px] font-bold leading-snug [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-2xl">
+                  {c.name}
+                </Link>
+                <span className="tabular mt-auto pt-1.5 text-[12.5px] text-muted">
+                  {c.notes} materi{c.predictions > 0 && ` · ${c.predictions} prediksi`}
+                </span>
+                {c.exam && (
+                  <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-sun-soft px-2 py-px text-[11.5px] font-bold text-sun">
+                    <CalendarClock className="size-3" /> {c.exam}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
         {/* HP: baris ringkas dalam satu kartu (12 kartu tinggi terasa panjang digulir); sm+: grid kartu */}
-        <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
+        <div className={cn("fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden", variant === 2 && "hidden")}>
           {shown.map((c) => (
             <div key={c.id} className="relative flex min-h-[64px] items-center gap-3 py-2 pl-4 pr-1.5 transition-colors active:bg-raised">
               <FlatFolder tone={toneFor(c.id)} className="size-10" />
