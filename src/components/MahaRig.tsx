@@ -16,7 +16,7 @@ import { ARM_SETUP, MahaFigure, mouthD, tongueT, VIEW, type MahaPose } from "./M
 export const rigSetup = (pose: MahaPose): RigSetup =>
   pose === "wave"
     ? HELLO_SETUP
-    : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : pose === "stand" ? "stand" : "pop", ...ARM_SETUP[pose] };
+    : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : "pop", ...ARM_SETUP[pose] };
 const setupOf = rigSetup;
 
 /**

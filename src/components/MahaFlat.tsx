@@ -164,10 +164,8 @@ const ARM_AKIMBO = limb([54, 124], [18, 140], [48, 164], 27, 22);
 // Pose rencana (`plan`, kenalan): lengan depan turun melengkung lalu menahan kalender dari bawah di depan perut kiri;
 // lengan belakang bertolak pinggang (ARM_HIP)
 const ARM_PLAN = limb([54, 128], [24, 166], [64, 172], 27, 23);
-// Pose berdiri (`stand`, di samping pertanyaan Kenalan): kedua lengan santai menggantung, lengan depan = cermin ARM_REST
-const ARM_SIDE = limb([54, 128], [33, 134], [34, 158], 27, 23);
 
-export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile" | "painting" | "plan" | "stand";
+export type MahaPose = "wave" | "folder" | "exam" | "podium" | "flame" | "profile" | "painting" | "plan";
 export type MahaCrop = "full" | "closeup" | "band";
 
 /** full = seluruh badan; closeup = kepala sampai dada (Dashboard); band = kepala sampai perut (pita halaman lain). */
@@ -181,7 +179,6 @@ export const VIEW: Record<MahaPose, Partial<Record<MahaCrop, string>>> = {
   profile: { full: "-4 0 256 220", band: "-6 6 260 188" },
   painting: { full: "-4 0 252 220", band: "-6 6 256 188" },
   plan: { full: "-4 0 212 220", band: "-2 6 208 188" },
-  stand: { full: "8 8 188 202", band: "16 8 174 182" },
 };
 
 /** Titik putar & sudut awal "tangan" saat adegan masuk rig (`pop`), per pose selain wave. */
@@ -196,7 +193,6 @@ export const ARM_SETUP: Record<Exclude<MahaPose, "wave">, { armPivot: { x: numbe
   painting: { armPivot: { x: 150, y: 128 }, armFrom: 42 },
   // kalender berayun naik dari bawah kiri ke depan perut
   plan: { armPivot: { x: 54, y: 128 }, armFrom: -38 },
-  stand: { armPivot: { x: 54, y: 128 }, armFrom: 0 },
 };
 
 /**
@@ -450,7 +446,6 @@ export function MahaFigure({
           <Limb shape={ARM_FLAME} fill="var(--maha-body)" />
         </>
       )}
-      {pose === "stand" && <Limb shape={ARM_SIDE} fill="var(--maha-body)" />}
       {pose === "plan" && (
         <>
           <Planner />
@@ -474,7 +469,7 @@ export function MahaFigure({
       {pose === "painting" && <Easel />}
       <g transform={level ? undefined : "rotate(-4 102 200)"}>
         <g data-rig="body">
-          {!headOnly && (pose === "wave" || pose === "stand") && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
+          {!headOnly && pose === "wave" && <Limb shape={ARM_REST} fill="var(--maha-shade)" />}
           {!headOnly && (pose === "exam" || pose === "plan") && <Limb shape={ARM_HIP} fill="var(--maha-shade)" />}
           {!headOnly && pose === "profile" && (
             <>

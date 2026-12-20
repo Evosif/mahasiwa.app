@@ -276,9 +276,9 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
               <MahaRig pose="wave" className="block w-full" follow={{ x: 0.52, y: 0.59 }} />
             </div>
           </div>
-          <h1 className="mt-7 text-balance text-center font-display text-[26px] font-bold leading-tight text-ink sm:text-[30px]">Ceritain dulu tentang kamu, ya.</h1>
+          <h1 className="mt-7 text-balance text-center font-display text-[26px] font-bold leading-tight text-ink sm:text-[30px]">Kita mulai dari kamu.</h1>
           <p className="mx-auto mt-2 max-w-sm text-pretty text-center text-[15px] leading-relaxed text-muted">
-            Beberapa pertanyaan singkat, biar catatan, contoh, dan latihan soalnya menyesuaikan cara belajarmu.
+            Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu.
           </p>
         </main>
         {footer}
@@ -321,8 +321,8 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
           <>
             {/* Maha bertanya: "foto profil" Maha (tidak dipasang ulang antar-pertanyaan, mengangguk tiap berganti) + gelembung */}
             <div className="flex items-end gap-2.5 sm:gap-4">
-              <MahaAvatar cue={step} className="-mb-1 w-[72px] sm:w-[92px]" />
-              <div key={step} className={cn(enter, "mb-3 min-w-0 flex-1 rounded-[22px] rounded-bl-[6px] border-2 border-line bg-card px-4 py-3 sm:mb-4 sm:px-5 sm:py-3.5")}>
+              <MahaAvatar cue={step} className="w-[60px] sm:w-[80px]" />
+              <div key={step} className={cn(enter, "mb-1 min-w-0 flex-1 rounded-[22px] rounded-bl-[6px] border-2 border-line bg-card px-4 py-3 sm:mb-4 sm:px-5 sm:py-3.5")}>
                 <h1 className="text-balance font-display text-[17.5px] font-bold leading-snug text-ink sm:text-[19px]">{ask[step].title}</h1>
                 {ask[step].hint && <p className="mt-0.5 text-[13.5px] leading-snug text-muted sm:text-[14px]">{ask[step].hint}</p>}
               </div>
