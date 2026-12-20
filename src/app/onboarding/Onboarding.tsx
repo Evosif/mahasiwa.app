@@ -310,7 +310,8 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
               </p>
             )}
           </div>
-          <WelcomeMaha className="mt-auto block w-[min(98vw,56dvh)] shrink-0 sm:w-[min(420px,52dvh)] lg:order-1 lg:mt-0 lg:w-[min(340px,48dvh)]" />
+          <WelcomeMaha long className="mt-auto block w-[min(92vw,calc((100dvh-250px)*0.74))] shrink-0 sm:w-[min(440px,calc((100dvh-260px)*0.74))] lg:hidden" />
+          <WelcomeMaha className="hidden shrink-0 lg:order-1 lg:block lg:w-[min(340px,48dvh)]" />
         </main>
         <div className="lg:hidden">{footer}</div>
       </div>

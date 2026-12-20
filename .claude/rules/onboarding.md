@@ -24,7 +24,7 @@ The owner puts `mahasiswa.app/onboarding` in the Instagram link, so guests must 
 
 ## v3.6 (2026-12-20): welcome on the plain page
 Owner: "siapa yang suruh harus card berwarna dan ada Maha di dalamnya" (no colored card), the screen must not scroll, the old copy was unnatural, "Sudah punya akun" in the top-right corner looked odd. Now (`h-dvh overflow-hidden`, no header):
-- **Phone/tablet:** title "KENALAN DULU, YUK!" + "Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu." centered at the top, a big full-body Maha (new pose `stand`, both arms relaxed; `WelcomeMaha.tsx`, rig scene `wake`) at the bottom, and **one** button in the bottom bar that overlaps Maha's lower body (owner's idea). No "Masuk" link on phones.
+- **Phone/tablet:** title "KENALAN DULU, YUK!" + "Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu." centered at the top, the **long Maha** at the bottom (owner: "mending seperti sebelumnya yang panjang": upright head without arms, its body continued straight down behind the button bar; `WelcomeMaha long`, rig scene `wake`); desktop uses the full-body pose `stand` (both arms relaxed), and **one** button in the bottom bar that overlaps Maha's lower body (owner's idea). No "Masuk" link on phones.
 - **Desktop (lg):** two columns: Maha left, title + line + "Ayo mulai" + "Sudah punya akun? Masuk" left-aligned on the right.
 - Rejected the same day: v3.4 giant Maha on a yellow card with text on its body, v3.5 everything centered with the button bar on desktop, the copy "Kita mulai dari kamu. / Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu." ("gak natural").
 
