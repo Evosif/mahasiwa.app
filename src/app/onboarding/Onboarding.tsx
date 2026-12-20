@@ -368,7 +368,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
     <div className="flex min-h-dvh flex-col bg-paper">
       {/* Header berwarna (bergiliran jingga → biru → hijau; layar waktu = langit waktu yang dipilih) berisi tombol kembali +
           bilah kemajuan saja. Judul & Maha tidak di dalamnya (pemilik: "hapus teks dan Maha aja"). */}
-      <section className={cn(poster, tone, "min-h-[112px] sm:min-h-[124px]")}>
+      <section className={cn(poster, tone, "pb-2 sm:pb-3", step === "time" && "pr-12 sm:pr-14")}>
         {topRow}
         {step === "time" && <SkyBody time={a.studyTime} />}
       </section>
@@ -590,23 +590,10 @@ const SKY = {
 function SkyBody({ time }: { time: string }) {
   const at = SKY[time as keyof typeof SKY];
   if (!at) return null;
+  // header hanya setinggi baris kemajuan: matahari/bulan kecil di ujung kanan baris (bilah kemajuan dipendekkan)
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      {at.moon &&
-        [[12, 70], [48, 62], [62, 80], [90, 66]].map(([x, y]) => (
-          <span key={x} className="fade-up absolute size-1.5 rounded-full bg-[var(--flat-cream)]" style={{ left: `${x}%`, top: `${y}%` }} />
-        ))}
-      <svg
-        viewBox="0 0 40 40"
-        className="absolute size-11 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-700 ease-out sm:size-12"
-        style={{ left: `${at.x}%`, top: `${at.y}%` }}
-      >
-        {at.moon ? (
-          <path fill="var(--flat-cream)" d="M24 3a17 17 0 1 0 13 26A14 14 0 0 1 24 3Z" />
-        ) : (
-          <circle cx="20" cy="20" r="17" fill="var(--flat-amber)" />
-        )}
-      </svg>
-    </div>
+    <svg key={time} aria-hidden viewBox="0 0 40 40" className="fade-up pointer-events-none absolute right-3 top-1/2 size-8 -translate-y-1/2 sm:right-4 sm:size-9">
+      {at.moon ? <path fill="var(--flat-cream)" d="M24 3a17 17 0 1 0 13 26A14 14 0 0 1 24 3Z" /> : <circle cx="20" cy="20" r="16" fill="var(--flat-amber)" />}
+    </svg>
   );
 }
