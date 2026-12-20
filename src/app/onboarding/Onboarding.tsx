@@ -16,7 +16,6 @@ import {
 } from "@/lib/onboarding";
 import { answersBody, clearDraft, guestId, loadDraft, resetGuestId, saveDraft, trackGuest, type Answers, type StepKey } from "@/lib/onboarding-draft";
 import { ChoiceChip, ChoiceRow, Chips, DailyDial, NumberTile, TimeSlider, ToneCard } from "./Choices";
-import { PosterHead } from "./PosterHead";
 
 type Multi = "goals" | "examTypes" | "struggles" | "interests" | "styles";
 
@@ -227,14 +226,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   };
   const enter = dir === "back" ? "step-in-left" : "step-in-right";
   // Warna poster bergiliran jingga → biru → hijau tiap layar (seperti aplikasi mood di moodboard); rencana selalu jingga
-  const sky = step === "time" && a.studyTime ? SKY[a.studyTime as keyof typeof SKY] : undefined;
-  const tone = step === "plan" ? POSTER[0] : sky ? sky.bg : POSTER[i % POSTER.length];
-  // Jawaban layar ini (untuk reaksi Maha saat memilih); nama & akun tidak (bereaksi per huruf terasa gelisah)
-  const picked: Partial<Record<StepKey, unknown>> = {
-    level: a.level, semester: a.semester, field: a.field, goals: a.goals, exam: a.examTypes, struggles: a.struggles,
-    interests: a.interests, daily: a.dailyMinutes || "", time: a.studyTime, styles: a.styles, tone: a.tone,
-  };
-  const pickKey = JSON.stringify(picked[step] ?? "");
+  const tone = POSTER[0];
 
   // Tombol bawah (sama di semua layar, termasuk sambutan: aksi utama selalu di jangkauan jempol)
   const footer = (
@@ -373,24 +365,35 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   const q = ask[step];
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
-      {/* Poster pertanyaan: judul kapital di kiri, kepala Maha mengintip dari tepi bawah di kanan. Poster & Maha tetap
-          terpasang antar-pertanyaan (warna berganti halus, Maha mengangguk); hanya judulnya yang masuk bergeser. */}
-      <section className={cn(poster, tone, "min-h-[212px] sm:min-h-[236px]")}>
-        {topRow}
-        <div key={step} className={cn(enter, "relative z-10 px-5 pb-8 pr-[10.5rem] pt-2 sm:px-7 sm:pr-[12.5rem]")}>
-          {q.kicker && <p className="mb-1.5 text-[15px] font-semibold text-white">{q.kicker}</p>}
-          <h1 className="poster-title text-balance text-[26px] sm:text-[32px]">{q.title}</h1>
+      {/* Pertanyaan tanpa header berwarna (pemilik: "header berwarnanya gak usah ada Maha dan teks"): baris kembali +
+          bilah kemajuan, lalu judul kapital tebal langsung di halaman, keterangan, dan pilihan. */}
+      <header className="mx-auto flex w-full max-w-xl items-center gap-2 px-2 pt-3 sm:px-0 sm:pt-8">
+        <button
+          type="button"
+          onClick={() => (i > 0 ? go(i - 1, "back") : router.push("/profil"))}
+          aria-label={i > 0 ? "Kembali" : "Batal"}
+          className="press -ml-1 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink sm:-ml-3"
+        >
+          {i > 0 ? <ArrowLeft className="size-6" strokeWidth={2.4} /> : <X className="size-6" strokeWidth={2.4} />}
+        </button>
+        <div
+          role="progressbar"
+          aria-label="Kemajuan kenalan"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          className="mr-2 h-4 flex-1 overflow-hidden rounded-full bg-raised sm:mr-0"
+        >
+          <div className="meter-fill relative h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${Math.max(progress, 4)}%` }} />
         </div>
-        {/* Layar waktu belajar: poster jadi langit waktu yang dipilih, matahari/bulan bergerak di belakang Maha */}
-        {step === "time" && <SkyBody time={a.studyTime} />}
-        {/* tepi poster tepat di bawah mulut: bottom = −40 × lebar / 150 */}
-        <PosterHead cue={step} dir={dir} pick={pickKey} className="-bottom-[37px] right-4 w-[140px] sm:-bottom-[45px] sm:right-6 sm:w-[168px]" />
-      </section>
+      </header>
 
-      <main className="mx-auto w-full max-w-xl px-4 pb-36 pt-5 sm:px-0 sm:pb-0 sm:pt-6">
+      <main className="mx-auto w-full max-w-xl px-4 pb-36 pt-7 sm:px-0 sm:pb-0 sm:pt-10">
         <div key={step} className={enter}>
-          {q.hint && <p className="mb-5 text-[15px] leading-snug text-muted">{q.hint}</p>}
-          {body()}
+          {q.kicker && <p className="mb-2 text-[15px] font-semibold text-primary">{q.kicker}</p>}
+          <h1 className="poster-title text-balance text-[26px] text-ink sm:text-[32px]">{q.title}</h1>
+          {q.hint && <p className="mt-2.5 text-[15px] leading-snug text-muted">{q.hint}</p>}
+          <div className="mt-6 sm:mt-7">{body()}</div>
         </div>
         {error && (
           <div className="mt-4">
@@ -588,37 +591,3 @@ const FIELD = cn(popupField.replace("bg-paper", "bg-card"), "sm:text-[15px]");
 
 /** Warna poster bergiliran (teks putih: jingga 4,97:1, hijau 5,0:1, biru 4,36:1 hanya untuk judul besar). */
 const POSTER = ["bg-[var(--primary-solid)]", "bg-[var(--flat-blue-deep)]", "bg-[var(--success-solid)]"];
-
-/** Langit poster layar waktu belajar (teks putih ≥ 3:1 untuk judul besar). */
-const SKY = {
-  pagi: { bg: "bg-[var(--flat-blue-deep)]", x: 55, y: 84, moon: false },
-  siang: { bg: "bg-[var(--flat-blue-deep)]", x: 81, y: 30, moon: false },
-  sore: { bg: "bg-[var(--primary-solid)]", x: 97, y: 60, moon: false },
-  malam: { bg: "bg-[var(--maha-cap)]", x: 71, y: 34, moon: true },
-  larut: { bg: "bg-[var(--maha-cap)]", x: 95, y: 30, moon: true },
-} as const;
-
-/** Matahari (amber) atau bulan sabit (krem) yang berpindah halus sesuai waktu, plus bintang kecil saat malam. */
-function SkyBody({ time }: { time: string }) {
-  const at = SKY[time as keyof typeof SKY];
-  if (!at) return null;
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      {at.moon &&
-        [[66, 62], [84, 40], [97, 74], [62, 36]].map(([x, y]) => (
-          <span key={x} className="fade-up absolute size-1.5 rounded-full bg-[var(--flat-cream)]" style={{ left: `${x}%`, top: `${y}%` }} />
-        ))}
-      <svg
-        viewBox="0 0 40 40"
-        className="absolute size-14 -translate-x-1/2 transition-[left,top] duration-700 ease-out sm:size-16"
-        style={{ left: `${at.x}%`, top: `${at.y}%` }}
-      >
-        {at.moon ? (
-          <path fill="var(--flat-cream)" d="M24 3a17 17 0 1 0 13 26A14 14 0 0 1 24 3Z" />
-        ) : (
-          <circle cx="20" cy="20" r="17" fill="var(--flat-amber)" />
-        )}
-      </svg>
-    </div>
-  );
-}

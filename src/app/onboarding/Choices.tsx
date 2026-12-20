@@ -117,9 +117,9 @@ const polar = (deg: number, r: number) => {
 };
 
 /**
- * Jam putar target harian (pemilik: "lebih interaktif, kaya slider putar jam"): busur jingga dari jam 12 sejauh menit
- * yang dipilih (60 menit = satu putaran), pegangan bisa diseret atau diketuk di mana saja pada jam, berhenti di 10 / 20 /
- * 30 / 60. Panah keyboard menggeser pilihan (role slider).
+ * Jam putar target harian (pemilik: "slider putar jam"; versi pertama dinilai "overanimasi"): cincin abu dengan busur
+ * jingga dari jam 12 sejauh menit yang dipilih (60 menit = satu putaran) dan satu pegangan putih. Tanpa transisi, tanpa
+ * titik jam: busur langsung mengikuti jari. Seret / ketuk di jam, atau ketuk angka 10 / 20 / 30 / 60 di luar cincin.
  */
 export function DailyDial({ value, options, onChange }: { value: number; options: readonly Daily[]; onChange: (m: number) => void }) {
   const index = Math.max(0, options.findIndex((o) => o.minutes === value));
@@ -127,6 +127,7 @@ export function DailyDial({ value, options, onChange }: { value: number; options
   const deg = current ? (current.minutes / 60) * 360 : 0;
   const end = polar(Math.min(deg, 359.99), DIAL.r);
   const start = polar(0, DIAL.r);
+  const knob = polar(deg % 360, DIAL.r);
 
   const fromPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -141,79 +142,54 @@ export function DailyDial({ value, options, onChange }: { value: number; options
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-full max-w-[280px]">
-        <svg
-          viewBox="-10 -10 280 280"
-          role="slider"
-          tabIndex={0}
-          aria-label="Lama belajar per hari"
-          aria-valuemin={options[0].minutes}
-          aria-valuemax={options[options.length - 1].minutes}
-          aria-valuenow={current?.minutes}
-          aria-valuetext={current ? `${current.minutes} menit, ${current.label}` : "Belum dipilih"}
-          className="block w-full cursor-pointer touch-none select-none rounded-full outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            fromPointer(e);
-          }}
-          onPointerMove={(e) => e.buttons && fromPointer(e)}
-          onKeyDown={(e) => {
-            const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-            if (!step) return;
-            e.preventDefault();
-            const next = options[Math.min(options.length - 1, Math.max(0, (current ? index : -1) + step))];
-            onChange(next.minutes);
-          }}
-        >
-          <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r + 22} fill="var(--card)" stroke="var(--line)" strokeWidth="2" />
-          <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--raised)" strokeWidth="22" />
-          {Array.from({ length: 12 }, (_, n) => {
-            const p = polar(n * 30, DIAL.r - 30);
-            return <circle key={n} cx={p.x} cy={p.y} r={n % 3 === 0 ? 3.2 : 2} fill="var(--line)" />;
-          })}
-          {current &&
-            (deg >= 360 ? (
-              <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--flat-orange)" strokeWidth="22" />
-            ) : (
-              <path
-                d={`M${start.x} ${start.y}A${DIAL.r} ${DIAL.r} 0 ${deg > 180 ? 1 : 0} 1 ${end.x} ${end.y}`}
-                fill="none"
-                stroke="var(--flat-orange)"
-                strokeWidth="22"
-                strokeLinecap="round"
-                className="transition-[d] duration-300"
-              />
-            ))}
-          {/* titik berhenti (10, 20, 30, 60): angka kecil di dalam lintasan */}
-          {options.map((o) => {
-            const p = polar((o.minutes / 60) * 360 === 360 ? 0 : (o.minutes / 60) * 360, DIAL.r);
-            const on = o.minutes === value;
-            return (
-              <text key={o.minutes} x={p.x} y={p.y + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={on || (current && o.minutes < current.minutes) ? "#fff" : "var(--muted)"}>
-                {o.minutes}
-              </text>
-            );
-          })}
-          {current && (
-            <g style={{ transform: `rotate(${deg}deg)`, transformOrigin: `${DIAL.c}px ${DIAL.c}px`, transition: "transform 0.3s var(--ease-out)" }}>
-              <circle cx={DIAL.c} cy={DIAL.c - DIAL.r} r="17" fill="#fff" stroke="var(--flat-orange-deep)" strokeWidth="4" />
-            </g>
-          )}
-        </svg>
-        <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="tabular font-landing text-[52px] font-extrabold leading-none text-ink">{current ? current.minutes : "?"}</span>
-          <span className="mt-1 text-[13px] font-semibold text-muted">menit sehari</span>
-        </div>
-      </div>
-      <p className="mt-4 text-center text-[15px] text-muted">
-        {current ? (
-          <>
-            <span className="font-bold text-ink">{current.label}</span> · target {current.xp} XP sehari
-          </>
-        ) : (
-          "Putar atau ketuk jamnya."
-        )}
-      </p>
+      <svg
+        viewBox="-10 -10 280 280"
+        role="slider"
+        tabIndex={0}
+        aria-label="Lama belajar per hari"
+        aria-valuemin={options[0].minutes}
+        aria-valuemax={options[options.length - 1].minutes}
+        aria-valuenow={current?.minutes}
+        aria-valuetext={current ? `${current.minutes} menit, ${current.label}` : "Belum dipilih"}
+        className="block w-full max-w-[260px] cursor-pointer touch-none select-none rounded-full outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          fromPointer(e);
+        }}
+        onPointerMove={(e) => e.buttons && fromPointer(e)}
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          onChange(options[Math.min(options.length - 1, Math.max(0, (current ? index : -1) + step))].minutes);
+        }}
+      >
+        <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--raised)" strokeWidth="26" />
+        {current &&
+          (deg >= 360 ? (
+            <circle cx={DIAL.c} cy={DIAL.c} r={DIAL.r} fill="none" stroke="var(--primary)" strokeWidth="26" />
+          ) : (
+            <path d={`M${start.x} ${start.y}A${DIAL.r} ${DIAL.r} 0 ${deg > 180 ? 1 : 0} 1 ${end.x} ${end.y}`} fill="none" stroke="var(--primary)" strokeWidth="26" strokeLinecap="round" />
+          ))}
+        {/* angka berhenti di luar cincin */}
+        {options.map((o) => {
+          const p = polar((o.minutes / 60) * 360 === 360 ? 0 : (o.minutes / 60) * 360, DIAL.r + 30);
+          return (
+            <text key={o.minutes} x={p.x} y={p.y + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill={o.minutes === value ? "var(--primary)" : "var(--muted)"}>
+              {o.minutes}
+            </text>
+          );
+        })}
+        {current && <circle cx={knob.x} cy={knob.y} r="15" fill="#fff" stroke="var(--primary)" strokeWidth="4" />}
+        <text x={DIAL.c} y={DIAL.c + 12} textAnchor="middle" fontSize="50" fontWeight="800" fill="var(--ink)" className="font-landing">
+          {current ? current.minutes : "?"}
+        </text>
+        <text x={DIAL.c} y={DIAL.c + 36} textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--muted)">
+          menit sehari
+        </text>
+      </svg>
+      <p className="mt-4 text-center text-[16px] font-bold text-ink">{current ? current.label : "Putar atau ketuk jamnya"}</p>
+      {current && <p className="mt-0.5 text-center text-[14px] text-muted">Target {current.xp} XP sehari</p>}
     </div>
   );
 }
