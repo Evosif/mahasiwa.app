@@ -87,7 +87,7 @@ export const SPARKS = [
   { x: 228, y: 36 },
 ] as const;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4, stand: 0.6 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
@@ -102,6 +102,8 @@ const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4 
  *   beberapa goresan dengan kuas (lengan kanan berayun kecil), lalu kembali menatap depan dan diam-hidup.
  * - `book` (hero landing page, pose `wave`): Maha muncul dari dalam buku yang terbuka (naik dari bawah tepi halaman
  *   buku seperti `pop`), lengan menyapa terangkat dari balik perut, melambai dua kali, kedip, lalu diam-hidup.
+ * - `stand` (Maha di samping pertanyaan Kenalan, pose `stand`): sudah berdiri di tempatnya (tanpa naik dari tepi),
+ *   hanya mengangguk kecil + kedip saat muncul, lalu diam-hidup; `nod()` tiap pertanyaan berganti.
  */
 export type RigScene = keyof typeof IDLE_AT;
 export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; armFrom: number };
@@ -124,7 +126,7 @@ const rootT = (y: number, s: number) => `translate(0 ${r2(y)}) translate(${ANCHO
 export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP): RigPose {
   const entry = setup.scene !== "hello";
   return {
-    root: entry ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
+    root: setup.scene === "stand" ? rootT(0, 1) : entry ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
     body: "",
     face: "",
     pupil: "",
@@ -171,7 +173,7 @@ export function createMahaRig({
 }) {
   const entry = setup.scene !== "hello";
   const idleAt = IDLE_AT[setup.scene];
-  const st = entry ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
+  const st = setup.scene === "stand" ? { hidden: 0, cap: 0, eyes: 0 } : entry ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
   const s = {
     rootY: spring(st.hidden, 140, 0.7),
     scale: spring(entry ? 1 : startScale, 200, 0.82),
@@ -263,6 +265,12 @@ export function createMahaRig({
     [1.9, () => { blinks.push(1.9); }],
   ];
 
+  // [waktu, aksi], Maha berdiri di samping pertanyaan Kenalan: angguk kecil + kedip saat muncul
+  const standCues: [number, () => void][] = [
+    [0.12, () => { s.rootY.v += 110; s.body.v -= 20; }],
+    [0.22, () => { blinks.push(0.22); }],
+  ];
+
   // [waktu, aksi], urutan adegan masuk Dashboard
   const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
@@ -292,7 +300,9 @@ export function createMahaRig({
           ? paintingCues
           : setup.scene === "book"
             ? bookCues
-            : popCues;
+            : setup.scene === "stand"
+              ? standCues
+              : popCues;
   let ci = 0;
 
   function idle() {
@@ -363,6 +373,16 @@ export function createMahaRig({
       following = true;
       s.lookX.to = clamp(x, -1, 1) * 3.4;
       s.lookY.to = clamp(y, -1, 1) * 1.8;
+    },
+    /**
+     * Reaksi kecil saat sesuatu berganti (mis. pertanyaan Kenalan berikutnya): kepala mengangguk sedikit (dorongan ke
+     * bawah yang dikembalikan pegas, ikut squash tipis), badan miring sesaat, lalu kedip. Diabaikan selama adegan masuk.
+     */
+    nod() {
+      if (t < idleAt) return;
+      s.rootY.v += 140;
+      s.body.v -= 30;
+      blinks.push(t + 0.08);
     },
     pose(): RigPose {
       const b = blinks.reduce((m, at) => Math.max(m, blinkAt(t - at)), 0);

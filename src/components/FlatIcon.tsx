@@ -25,7 +25,12 @@ export type FlatIconName =
   | "kuis"
   | "uas"
   | "cap"
-  | "chat";
+  | "chat"
+  | "pagi"
+  | "siang"
+  | "sore"
+  | "malam"
+  | "larut";
 
 const PATHS: Record<FlatIconName, React.ReactNode> = {
   flame: (
@@ -163,6 +168,47 @@ const PATHS: Record<FlatIconName, React.ReactNode> = {
       <circle cx="10.6" cy="15" r="2" fill="#fff" />
       <circle cx="16" cy="15" r="2" fill="#fff" fillOpacity=".85" />
       <circle cx="21.4" cy="15" r="2" fill="#fff" fillOpacity=".7" />
+    </>
+  ),
+  // Waktu belajar (Kenalan): matahari terbit, matahari siang, matahari terbenam, bulan sabit, bulan + bintang di langit malam
+  pagi: (
+    <>
+      <path d="M16 5.5v3.2M7.6 9.6l2.2 2.2M24.4 9.6l-2.2 2.2" fill="none" stroke="var(--flat-amber-deep)" strokeWidth="2.6" strokeLinecap="round" />
+      <path fill="var(--flat-amber)" d="M7.5 21.5a8.5 8.5 0 0 1 17 0Z" />
+      <rect x="3.5" y="21.5" width="25" height="3.6" rx="1.8" fill="var(--flat-blue)" />
+    </>
+  ),
+  siang: (
+    <>
+      <path
+        d="M16 3v3.4M16 25.6V29M3 16h3.4M25.6 16H29M6.8 6.8l2.4 2.4M22.8 22.8l2.4 2.4M6.8 25.2l2.4-2.4M22.8 9.2l2.4-2.4"
+        fill="none"
+        stroke="var(--flat-amber-deep)"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="16" r="7.2" fill="var(--flat-amber)" />
+    </>
+  ),
+  sore: (
+    <>
+      <path fill="var(--flat-orange)" d="M5.5 20a10.5 10.5 0 0 1 21 0Z" />
+      <rect x="3" y="20" width="26" height="3.6" rx="1.8" fill="var(--flat-orange-deep)" />
+      <rect x="8.5" y="25.6" width="15" height="2.8" rx="1.4" fill="var(--flat-orange-deep)" fillOpacity=".55" />
+    </>
+  ),
+  malam: (
+    <>
+      <path fill="var(--flat-amber)" d="M19.5 4.2a12 12 0 1 0 8.6 17.9A10 10 0 0 1 19.5 4.2Z" />
+      <circle cx="25.5" cy="8" r="1.7" fill="var(--flat-amber-deep)" />
+    </>
+  ),
+  larut: (
+    <>
+      <circle cx="16" cy="16" r="13.5" fill="var(--maha-cap)" />
+      <path fill="var(--flat-cream)" d="M17.6 8.2a8 8 0 1 0 6.3 12.2 6.6 6.6 0 0 1-6.3-12.2Z" />
+      <path fill="var(--flat-amber)" d="M23 7.2c.3 1.4 1.1 2.2 2.5 2.5-1.4.3-2.2 1.1-2.5 2.5-.3-1.4-1.1-2.2-2.5-2.5 1.4-.3 2.2-1.1 2.5-2.5Z" />
+      <circle cx="9.5" cy="10.5" r="1.1" fill="var(--flat-cream)" />
     </>
   ),
   latihan: (

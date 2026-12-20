@@ -2098,8 +2098,9 @@ body[data-note-bar] .chapter-chat-trigger {
     animation-name: sheet-in;
   }
 }
-/* Kartu pilihan (Jenis ujian di Buat Prediksi): putih, garis tepi 2px + alas "3D" tipis (bawahan) seperti kartu
-   mata kuliah. Saat aktif garis tepi + alas ikut warna jenis ujiannya (--tile-c), ditekan turun ke alasnya. */
+/* Kartu pilihan (Jenis ujian di Buat Prediksi; juga semua kartu jawaban Kenalan dengan --tile-c jingga): putih, garis
+   tepi 2px + alas "3D" tipis (bawahan) seperti kartu mata kuliah. Saat aktif garis tepi + alas ikut warna pilihannya
+   (--tile-c), ditekan turun ke alasnya. */
 .choice-tile {
   border: 2px solid var(--line);
   box-shadow: 0 3px 0 var(--line);

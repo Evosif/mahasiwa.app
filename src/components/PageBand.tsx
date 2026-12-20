@@ -15,7 +15,7 @@ export function PageBand({
 }: {
   title: string;
   description: string;
-  pose: "folder" | "exam" | "podium";
+  pose: "folder" | "exam" | "podium" | "plan";
   /** ringkasan singkat (mis. "3 mata kuliah"), tampil sebagai pil kecil */
   stats?: string[];
   action?: React.ReactNode;

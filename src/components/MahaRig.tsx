@@ -16,7 +16,7 @@ import { ARM_SETUP, MahaFigure, mouthD, tongueT, VIEW, type MahaPose } from "./M
 export const rigSetup = (pose: MahaPose): RigSetup =>
   pose === "wave"
     ? HELLO_SETUP
-    : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : "pop", ...ARM_SETUP[pose] };
+    : { scene: pose === "profile" ? "profile" : pose === "painting" ? "painting" : pose === "stand" ? "stand" : "pop", ...ARM_SETUP[pose] };
 const setupOf = rigSetup;
 
 /**
@@ -27,12 +27,14 @@ const setupOf = rigSetup;
  * - `stillOnPhone`: di HP langsung pose akhir tanpa gerak (permintaan pemilik untuk maskot landing page di HP).
  * - `follow` = titik tengah wajah sebagai pecahan kotak SVG ({x, y} 0…1): mata menatap kursor (ala VTuber) setelah
  *   adegan masuk selesai. Hanya untuk penunjuk presisi (mouse), bukan layar sentuh.
+ * Mengembalikan ref ke rig yang sedang berjalan (null saat diam), mis. untuk `nod()` saat pertanyaan Kenalan berganti.
  */
 export function useMahaRig(
   svgRef: React.RefObject<SVGSVGElement | null>,
   setup: RigSetup,
   { stillOnPhone = false, startScale, follow }: { stillOnPhone?: boolean; startScale?: number; follow?: { x: number; y: number } } = {},
 ) {
+  const rigRef = useRef<ReturnType<typeof createMahaRig> | null>(null);
   const followX = follow?.x;
   const followY = follow?.y;
   const scene = setup.scene;
@@ -88,6 +90,7 @@ export function useMahaRig(
       setup: { scene, armFrom, armPivot: { x: pivotX, y: pivotY } },
     });
     apply(rig.pose());
+    rigRef.current = rig;
 
     let raf = 0;
     let last = 0;
@@ -131,6 +134,7 @@ export function useMahaRig(
     }
     return () => {
       stop();
+      rigRef.current = null;
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       if (tracking) {
@@ -139,6 +143,7 @@ export function useMahaRig(
       }
     };
   }, [svgRef, scene, armFrom, pivotX, pivotY, stillOnPhone, startScale, followX, followY]);
+  return rigRef;
 }
 
 export function MahaRig({

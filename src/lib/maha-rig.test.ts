@@ -201,4 +201,25 @@ describe("rig maskot Maha", () => {
     expect(s).toBe(1);
     expect(Math.abs(nums(rig.pose().arm)[0])).toBeLessThan(1);
   });
+
+  it("angguk (pertanyaan Kenalan berganti): kepala turun sedikit + kedip, lalu kembali diam; diabaikan saat adegan masuk", () => {
+    const setup: RigSetup = { scene: "pop", armPivot: { x: 0, y: 0 }, armFrom: 0 };
+    const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup });
+    run(rig, 0.3);
+    const before = rootYS(rig.pose().root)[0];
+    rig.nod(); // masih adegan masuk: tidak berpengaruh
+    run(rig, 0.32);
+    expect(rootYS(rig.pose().root)[0]).toBeLessThan(before);
+    run(rig, 2);
+    rig.nod();
+    run(rig, 2.12);
+    const dip = rootYS(rig.pose().root)[0];
+    expect(dip).toBeGreaterThan(3);
+    expect(dip).toBeLessThan(12);
+    run(rig, 2.165);
+    expect(rig.pose().shut).toBe(true);
+    run(rig, 3.5);
+    expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(0.5);
+    expect(rig.pose().root).not.toContain("NaN");
+  });
 });

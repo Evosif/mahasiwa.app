@@ -35,6 +35,8 @@ const BAND: Record<MahaPose, string> = {
   flame: BAND_BG,
   profile: BAND_BG,
   painting: BAND_BG,
+  plan: BAND_BG,
+  stand: BAND_BG,
 };
 const POSES = Object.keys(VIEW) as MahaPose[];
 

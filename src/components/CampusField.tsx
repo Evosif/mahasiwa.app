@@ -9,7 +9,7 @@ type Campus = { code: string; name: string; province: string; domain?: string };
 
 /** Kolom kampus: cari lalu pilih dari daftar. Kampus yang sudah dipilih tampil sebagai kartu kecil + "Ganti", bukan kolom cari. */
 export function CampusField({
-  id, name, code, campus, onChange, placeholder, className,
+  id, name, code, campus, onChange, placeholder, className, big = false,
 }: {
   id: string;
   name: string;
@@ -19,6 +19,8 @@ export function CampusField({
   onChange: (name: string, code: string) => void;
   placeholder?: string;
   className?: string;
+  /** Kolom besar ala Kenalan (48px, sudut 2xl, tepi 2px, tanpa cincin fokus) */
+  big?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -106,7 +108,7 @@ export function CampusField({
 
   if (code && !editing)
     return (
-      <div ref={root} className="flex items-center gap-3 rounded-xl border border-line bg-card py-2 pl-2.5 pr-3">
+      <div ref={root} className={cn("flex items-center gap-3 border-line bg-card py-2 pl-2.5 pr-3", big ? "min-h-12 rounded-2xl border-2" : "rounded-xl border")}>
         <CampusLogo name={name} domain={detail?.domain} className="size-9! rounded-lg!" />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-sm font-semibold leading-snug" title={name}>{name}</p>
@@ -151,7 +153,11 @@ export function CampusField({
           aria-expanded={open && options.length > 0}
           aria-controls={open && options.length > 0 ? listId : undefined}
           aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
-          className={cn("w-full rounded-xl border border-line bg-card py-2.5 pl-10 pr-10 text-[16px] sm:text-sm text-ink placeholder:text-muted outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15", className)}
+          className={cn(
+            "w-full border-line bg-card pl-10 pr-10 text-[16px] text-ink placeholder:text-muted outline-none transition focus:border-primary",
+            big ? "h-12 rounded-2xl border-2 sm:text-[15px]" : "rounded-xl border py-2.5 focus:ring-4 focus:ring-primary/15 sm:text-sm",
+            className,
+          )}
         />
         {code && <Check className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-success" />}
       </div>
