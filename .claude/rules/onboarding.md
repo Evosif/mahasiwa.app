@@ -22,6 +22,12 @@ The owner puts `mahasiswa.app/onboarding` in the Instagram link, so guests must 
 - `/onboarding?edit=1` (from Profil) still requires login. The guard in `(app)/layout.tsx` (`!onboarded` → `/onboarding`) stays as a safety net if the draft is lost.
 - `/api/campuses` is now public (limit 600/min per IP).
 
+## v3.6 (2026-12-20): welcome on the plain page
+Owner: "siapa yang suruh harus card berwarna dan ada Maha di dalamnya" (no colored card), the screen must not scroll, the old copy was unnatural, "Sudah punya akun" in the top-right corner looked odd. Now (`h-dvh overflow-hidden`, no header):
+- **Phone/tablet:** title "KENALAN DULU, YUK!" + "Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu." centered at the top, a big full-body Maha (new pose `stand`, both arms relaxed; `WelcomeMaha.tsx`, rig scene `wake`) at the bottom, and **one** button in the bottom bar that overlaps Maha's lower body (owner's idea). No "Masuk" link on phones.
+- **Desktop (lg):** two columns: Maha left, title + line + "Ayo mulai" + "Sudah punya akun? Masuk" left-aligned on the right.
+- Rejected the same day: v3.4 giant Maha on a yellow card with text on its body, v3.5 everything centered with the button bar on desktop, the copy "Kita mulai dari kamu. / Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu." ("gak natural").
+
 ## v3.4 (2026-12-20): welcome = giant Maha on yellow (mood-app reference)
 Owner: v3.3 welcome "jelek", and the two paws looked wrong (verified: same color as the body, they read as lumpy shoulders). Now: amber `--flat-amber` poster, Maha's upright head (`headOnly level`, no arms/paws) huge at the top, its body continued straight down (a rect with the same skew, `WelcomeMaha.tsx`) past the poster's bottom, and the title "KITA MULAI / DARI KAMU." + one line centered **on Maha's body** in `--maha-ink` (same in both themes). Phone: poster fills the screen above the button, Maha 136% of the poster width (cheeks/ears cropped like the reference), capped by height via container units so the text is always below the mouth; desktop: 620px card. New rig scene **`wake`** (tested): rises slowly with the eyes shut (∪) → eyes open at 0.75 s → glance left "ha?" → right "ho?" → double blink, looks at you → idle, eyes follow the cursor. Rejected: the v3.3 left-aligned poster with the peeking head + paws, and the waving `hello` entrance ("overused").
 

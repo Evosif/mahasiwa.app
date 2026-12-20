@@ -234,7 +234,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   const footer = (
     <footer className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-card sm:static sm:border-0 sm:bg-transparent">
       {/* HP: bilah bawah selebar layar (jangkauan jempol); desktop: tombol biasa di bawah isi, rata kanan */}
-      <div className="mx-auto max-w-xl px-4 py-3.5 sm:flex sm:justify-end sm:px-0 sm:pb-14 sm:pt-8">
+      <div className={cn("mx-auto max-w-xl px-4 py-3.5 sm:flex sm:px-0 sm:pb-14 sm:pt-8", step === "welcome" ? "sm:justify-center" : "sm:justify-end")}>
         <Button
           variant={skipping ? "secondary" : "primary"}
           size="lg"
@@ -286,30 +286,33 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
 
   // Sambutan: poster jingga dengan judul kapital di atas dan Maha menyapa naik dari tepi bawahnya
   if (step === "welcome") {
-    // Sambutan (v3.4, moodboard aplikasi mood): latar kuning, wajah Maha raksasa di atas dengan badan memanjang sampai
-    // tepi bawah, judul & satu kalimat rata tengah di atas badannya. Tanpa tangan. Adegan `wake` (bukan lambaian).
+    // Sambutan (v3.6): langsung di halaman, tanpa kartu berwarna, tidak bisa digulir. HP: Maha berdiri di tengah, teks
+    // rata tengah, tombol di bilah bawah. Desktop: dua kolom, Maha besar di kiri, judul + kalimat + tombol rata kiri di
+    // kanan. Maha memakai adegan `wake` (bangun, melirik, kedip).
     return (
-      <div className="flex min-h-dvh flex-col bg-paper sm:justify-center sm:pt-6">
-        <section className={cn(poster, "bg-[var(--flat-amber)] text-[var(--maha-ink)] h-[calc(100dvh-84px)] min-h-[520px] [container-type:size] sm:h-[620px]")}>
-          <div className="relative z-20 flex h-14 items-center justify-end px-2 sm:px-3">
+      <div className="flex h-dvh flex-col overflow-hidden bg-paper">
+        {/* HP & tablet: teks di atas, Maha besar di bawah yang badannya ditimpa bilah tombol. Desktop (lg): dua kolom. */}
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-[9dvh] text-center lg:flex-row lg:justify-center lg:gap-16 lg:px-10 lg:pb-16 lg:pt-0 lg:text-left">
+          <div className="flex flex-col items-center lg:order-2 lg:max-w-md lg:items-start">
+            <h1 className="poster-title fade-up text-balance text-[32px] text-ink sm:text-[40px] lg:text-[46px]">Kenalan dulu, yuk!</h1>
+            <p className="fade-up mt-3 max-w-[19rem] text-[16px] leading-relaxed text-muted lg:max-w-sm lg:text-[17px]">
+              Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu.
+            </p>
+            <div className="mt-8 hidden lg:block">
+              <Button size="lg" onClick={() => go(1, "next")} className="h-12 min-w-48 px-10 text-base">
+                Ayo mulai
+              </Button>
+            </div>
             {guest && (
-              <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-[var(--maha-ink)] transition-colors hover:bg-black/10 pointer-coarse:min-h-[44px] pointer-coarse:py-3">
-                Sudah punya akun? Masuk
-              </Link>
+              <p className="mt-4 hidden text-[14px] text-muted lg:block">
+                Sudah punya akun?{" "}
+                <Link href="/login" className="font-semibold text-primary hover:underline">Masuk</Link>
+              </p>
             )}
           </div>
-          {/* lebar Maha: 136% poster di HP (badan menutup kedua sisi), dibatasi tinggi poster supaya teks selalu di bawah mulut */}
-          <WelcomeMaha className="absolute left-1/2 top-11 block w-[min(136cqw,calc((100cqh-250px)*1.26))] -translate-x-1/2" />
-          <div className="fade-up absolute inset-x-0 bottom-0 z-10 px-6 pb-8 text-center sm:pb-9">
-            <h1 className="poster-title text-[34px] text-[var(--maha-ink)] sm:text-[38px]">
-              Kita mulai
-              <br />
-              dari kamu.
-            </h1>
-            <p className="mx-auto mt-3 max-w-[16rem] text-[15.5px] font-medium leading-snug text-[var(--maha-ink)]">Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu.</p>
-          </div>
-        </section>
-        {footer}
+          <WelcomeMaha className="mt-auto block w-[min(98vw,56dvh)] shrink-0 sm:w-[min(420px,52dvh)] lg:order-1 lg:mt-0 lg:w-[min(340px,48dvh)]" />
+        </main>
+        <div className="lg:hidden">{footer}</div>
       </div>
     );
   }
