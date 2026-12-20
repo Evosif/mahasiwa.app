@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertCircle, Loader2, Plus, Search, X } from "lucide-react";
+import { AlertCircle, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
 import { FlatIcon } from "@/components/FlatIcon";
 import { LineInput } from "@/components/LineInput";
 import { cn, timeAgo } from "@/lib/utils";
@@ -57,13 +57,52 @@ export function PredictionList({ items }: { items: PredictionCard[] }) {
       ) : shown.length === 0 ? (
         <p className="py-10 text-center text-muted">Tidak ada koleksi yang cocok.</p>
       ) : (
-        <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((p) => (
-            <PredictionTile key={p.id} p={p} />
-          ))}
-        </div>
+        <>
+          {/* HP: baris ringkas dalam satu kartu (12 kartu tinggi terasa panjang digulir); sm+: grid kartu */}
+          <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
+            {shown.map((p) => (
+              <PredictionRow key={p.id} p={p} />
+            ))}
+          </div>
+          <div className="stagger hidden gap-4 sm:grid sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map((p) => (
+              <PredictionTile key={p.id} p={p} />
+            ))}
+          </div>
+        </>
       )}
     </>
+  );
+}
+
+/** Baris ringkas satu koleksi prediksi (HP): ikon, judul satu baris, info singkat, panah. */
+export function PredictionRow({ p }: { p: PredictionCard }) {
+  const ready = p.status === "ready";
+  return (
+    <Link href={`/ujian/${p.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-raised">
+      {p.status === "processing" ? (
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+          <Loader2 className="size-5 animate-spin" />
+        </span>
+      ) : p.status === "error" ? (
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+          <AlertCircle className="size-5" />
+        </span>
+      ) : (
+        <FlatIcon name="exam" className="size-10" />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-bold text-ink">{p.title}</span>
+        <span className="block truncate text-[13px] text-muted">
+          {p.status === "processing"
+            ? "Sedang dianalisis…"
+            : p.status === "error"
+              ? "Gagal diproses, buka untuk mencoba lagi"
+              : [p.subject || "Tanpa mata kuliah", ready ? `${p.questions} soal` : "", timeAgo(p.createdAt)].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted" />
+    </Link>
   );
 }
 

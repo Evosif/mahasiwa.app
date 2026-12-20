@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { FileText, Loader2, Plus, TriangleAlert } from "lucide-react";
+import { ChevronRight, FileText, Loader2, Plus, TriangleAlert } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { LineInput } from "@/components/LineInput";
 import { NewMaterialButton } from "@/components/NewMaterial";
+import { FlatIcon } from "@/components/FlatIcon";
 import { Material } from "@/models/Material";
 
 export const metadata = { title: "Materi Saya" };
@@ -48,7 +49,35 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
           Upload PDF, Word, PowerPoint, atau foto catatan untuk mulai.
         </EmptyState>
       ) : (
-        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+        {/* HP: baris ringkas dalam satu kartu (kartu tinggi satu per baris terasa panjang digulir); sm+: grid kartu */}
+        <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
+          {materials.map((m) => (
+            <Link key={String(m._id)} href={`/materi/${m._id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-raised">
+              {m.status === "processing" ? (
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sun-soft text-sun">
+                  <Loader2 className="size-5 animate-spin" />
+                </span>
+              ) : m.status === "error" ? (
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+                  <TriangleAlert className="size-5" />
+                </span>
+              ) : (
+                <FlatIcon name="doc" className="size-10" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold text-ink">{m.title}</span>
+                <span className="block truncate text-[13px] text-muted">
+                  {m.status === "processing" ? "Diproses · " : m.status === "error" ? "Gagal · " : ""}
+                  {m.subject ? `${m.subject} · ` : ""}
+                  {formatDate(m.createdAt)}
+                </span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted" />
+            </Link>
+          ))}
+        </div>
+        <div className="stagger hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
           {materials.map((m) => (
             <Link
               key={String(m._id)}
@@ -72,6 +101,7 @@ export default async function MateriPage({ searchParams }: { searchParams: Promi
             </Link>
           ))}
         </div>
+        </>
       )}
     </>
   );

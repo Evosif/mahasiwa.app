@@ -144,7 +144,37 @@ export function CourseList({ items }: { items: CourseItem[] }) {
       ) : shown.length === 0 ? (
         <p className="py-10 text-center text-muted">Tidak ada mata kuliah yang cocok.</p>
       ) : (
-        <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <>
+        {/* HP: baris ringkas dalam satu kartu (12 kartu tinggi terasa panjang digulir); sm+: grid kartu */}
+        <div className="fade-up overflow-hidden rounded-3xl border-2 border-line bg-card divide-y-2 divide-line sm:hidden">
+          {shown.map((c) => (
+            <div key={c.id} className="relative flex min-h-[64px] items-center gap-3 py-2 pl-4 pr-1.5 transition-colors active:bg-raised">
+              <FlatFolder tone={toneFor(c.id)} className="size-10" />
+              <Link href={`/mata-kuliah/${c.id}`} className="min-w-0 flex-1 after:absolute after:inset-0">
+                <span className="block truncate text-[15px] font-bold text-ink">{c.name}</span>
+                <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+                  <span className="tabular truncate">
+                    {c.notes} materi{c.predictions > 0 && ` · ${c.predictions} prediksi`}
+                  </span>
+                  {c.exam && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun-soft px-2 py-px text-[12px] font-bold text-sun">
+                      <CalendarClock className="size-3" /> {c.exam}
+                    </span>
+                  )}
+                </span>
+              </Link>
+              <div className="relative z-10 flex shrink-0">
+                <button type="button" onClick={() => setEditing(c)} aria-label={`Ganti nama ${c.name}`} title="Ganti nama" className={cn(iconBtn, "hover:text-ink")}>
+                  <Pencil className="size-[18px]" strokeWidth={1.6} />
+                </button>
+                <button type="button" onClick={() => setDeleting(c)} aria-label={`Hapus ${c.name}`} title="Hapus" className={cn(iconBtn, "hover:text-danger")}>
+                  <Trash2 className="size-[18px]" strokeWidth={1.6} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="stagger hidden gap-4 sm:grid sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((c) => (
             <div key={c.id} className="lift group relative flex min-w-0 flex-col rounded-3xl border-2 border-line bg-card p-5">
               <div className="flex items-start justify-between gap-3">
@@ -183,6 +213,7 @@ export function CourseList({ items }: { items: CourseItem[] }) {
             </div>
           ))}
         </div>
+        </>
       )}
 
       {list.length > 0 && (
