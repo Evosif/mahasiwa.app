@@ -8,9 +8,7 @@ import { PredictionList } from "./PredictionList";
 
 export const metadata = { title: "Prediksi Soal Ujian" };
 
-export default async function UjianPage({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
-  // VARIAN SEMENTARA: ?v=2 = dikelompokkan per mata kuliah di HP (untuk dibandingkan pemilik)
-  const { v } = await searchParams;
+export default async function UjianPage() {
   const user = await requireUser();
   const predictions = await ExamPrediction.find({ userId: user._id }).sort({ createdAt: -1 }).select(PREDICTION_CARD_FIELDS).lean();
   const items = predictions.map(toPredictionCard);
@@ -29,7 +27,7 @@ export default async function UjianPage({ searchParams }: { searchParams: Promis
           </NewPredictionButton>
         }
       />
-      <PredictionList items={items} variant={v === "2" ? 2 : 1} />
+      <PredictionList items={items} />
     </>
   );
 }
