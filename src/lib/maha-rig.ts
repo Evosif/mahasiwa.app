@@ -87,7 +87,7 @@ export const SPARKS = [
   { x: 228, y: 36 },
 ] as const;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4, peek: 2.4 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
@@ -263,6 +263,19 @@ export function createMahaRig({
     [1.9, () => { blinks.push(1.9); }],
   ];
 
+  // [waktu, aksi], poster pertanyaan Kenalan (`peek`), dipikir sebagai key animation seperti menyapa Dashboard:
+  // 1) topi & telinga mengintip dari tepi poster, kepala miring kiri-kanan; 2) naik sampai mata terlihat, melirik ke
+  // judul pertanyaan di kirinya; 3) kedip dua kali ("ha? hm?", membaca); 4) menunduk melihat pilihan jawaban; idle.
+  const peekCues: [number, () => void][] = [
+    [0.1, () => { Object.assign(s.rootY, { to: 64, k: 150, z: 0.75 }); s.body.to = -4; }],
+    [0.45, () => { s.body.to = 3.5; }],
+    [0.75, () => { Object.assign(s.rootY, { to: 0, k: 150, z: 0.74 }); s.body.to = 0; }],
+    [1.05, () => { s.lookX.to = -3.2; s.lookY.to = -1.3; }],
+    [1.3, () => { blinks.push(1.3, 1.56); }],
+    [1.85, () => { s.lookX.to = -1.2; s.lookY.to = 1.6; }],
+    [2.35, () => { s.lookX.to = 0; s.lookY.to = 0.4; }],
+  ];
+
   // [waktu, aksi], urutan adegan masuk Dashboard
   const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
@@ -292,8 +305,12 @@ export function createMahaRig({
           ? paintingCues
           : setup.scene === "book"
             ? bookCues
-            : popCues;
+            : setup.scene === "peek"
+              ? peekCues
+              : popCues;
   let ci = 0;
+  // aksi berjadwal dari reaksi (`react`), diproses bersama cue adegan
+  const queued: [number, () => void][] = [];
 
   function idle() {
     const it = t - idleAt;
@@ -338,6 +355,13 @@ export function createMahaRig({
       for (let i = 0; i < n; i++) {
         t += h;
         while (ci < cues.length && cues[ci][0] <= t) cues[ci++][1]();
+        for (let q = queued.length - 1; q >= 0; q--) {
+          if (queued[q][0] <= t) {
+            const run = queued[q][1];
+            queued.splice(q, 1);
+            run();
+          }
+        }
         if (t >= idleAt) idle();
         stepOnce(h);
       }
@@ -368,6 +392,28 @@ export function createMahaRig({
      * Reaksi kecil saat sesuatu berganti (mis. pertanyaan Kenalan berikutnya): kepala mengangguk sedikit (dorongan ke
      * bawah yang dikembalikan pegas, ikut squash tipis), badan miring sesaat, lalu kedip. Diabaikan selama adegan masuk.
      */
+    /**
+     * Reaksi Kenalan (diabaikan selama adegan masuk):
+     * - `pick` = jawaban dipilih: melirik ke pilihan di bawah, mengangguk kecil + kedip ("oke, dicatat").
+     * - `next` / `back` = pindah pertanyaan: menunduk masuk ke balik tepi poster (warna poster berganti saat ia
+     *   tersembunyi), lalu muncul lagi dan berkedip. Miringnya mengikuti arah pindah.
+     */
+    react(kind: "pick" | "next" | "back") {
+      if (t < idleAt) return;
+      if (kind === "pick") {
+        s.lookX.to = -1;
+        s.lookY.to = 1.7;
+        glanceBack = t + 1.1;
+        nextGlance = Math.max(nextGlance, t + 2.5);
+        s.rootY.v += 110;
+        blinks.push(t + 0.06);
+        return;
+      }
+      Object.assign(s.rootY, { to: 52, k: 320, z: 0.82 });
+      s.body.to = kind === "next" ? -3 : 3;
+      queued.push([t + 0.24, () => { Object.assign(s.rootY, { to: 0, k: 170, z: 0.72 }); s.body.to = 0; }]);
+      queued.push([t + 0.62, () => { blinks.push(t); }]);
+    },
     nod() {
       if (t < idleAt) return;
       s.rootY.v += 140;

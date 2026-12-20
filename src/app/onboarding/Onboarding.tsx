@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, X } from "lucide-react";
 import { Button, CountUp, ErrorText, popupField, popupLabel } from "@/components/ui";
-import { FlatIcon, type FlatIconName } from "@/components/FlatIcon";
+import { FlatIcon } from "@/components/FlatIcon";
 import { MahaRig } from "@/components/MahaRig";
-import { PageBand } from "@/components/PageBand";
 import { api } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 import { CampusField } from "@/components/CampusField";
@@ -16,8 +15,8 @@ import {
   DAILY, EXAM_TYPES, FIELDS, GOALS, HAS_SEMESTER, INTERESTS, LEVELS, SEMESTERS, STRUGGLES, STUDY_TIMES, STYLES, TONES,
 } from "@/lib/onboarding";
 import { answersBody, clearDraft, guestId, loadDraft, resetGuestId, saveDraft, trackGuest, type Answers, type StepKey } from "@/lib/onboarding-draft";
-import { ChoiceChip, ChoiceRow, Chips, NumberTile, ToneCard } from "./Choices";
-import { MahaAvatar } from "./MahaAvatar";
+import { ChoiceChip, ChoiceRow, Chips, DailyDial, NumberTile, TimeSlider, ToneCard } from "./Choices";
+import { PosterHead } from "./PosterHead";
 
 type Multi = "goals" | "examTypes" | "struggles" | "interests" | "styles";
 
@@ -205,39 +204,47 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
   const optional = OPTIONAL[step];
   const skipping = !!optional && a[optional].length === 0;
 
-  // Pertanyaan Maha: judul tegas + satu baris keterangan redup (dulu satu gelembung panjang).
-  const ask: Record<Exclude<StepKey, "welcome" | "plan">, { title: string; hint?: string }> = {
-    name: { title: "Aku panggil kamu siapa?" },
-    level: { title: `Salam kenal, ${first}! Sekarang kamu di jenjang apa?` },
+  // Pertanyaan = judul poster (kapital tebal, pendek) + sapaan kecil di atasnya + satu baris keterangan di bawah poster.
+  const ask: Record<Exclude<StepKey, "welcome" | "plan">, { title: string; kicker?: string; hint?: string }> = {
+    name: { title: "Siapa nama panggilanmu?" },
+    level: { kicker: `Salam kenal, ${first}!`, title: "Kamu di jenjang apa?" },
     semester: { title: "Sekarang semester berapa?" },
-    field: { title: "Kamu belajar di bidang apa?", hint: "Contoh di catatanmu menyesuaikan bidang ini." },
-    goals: { title: "Apa yang ingin kamu capai?", hint: "Boleh pilih lebih dari satu." },
-    exam: { title: "Ujian di kampusmu biasanya seperti apa?", hint: "Biar latihan soalnya mirip. Boleh dilewati." },
-    struggles: { title: "Apa yang paling sering menghambat belajarmu?", hint: "Aku akan menyesuaikan caraku menjelaskan." },
-    interests: { title: "Di luar kuliah, kamu suka apa?", hint: "Sesekali aku pakai buat contoh, biar lebih nyambung." },
-    daily: { title: "Mau belajar berapa lama tiap hari?", hint: "Bisa diubah kapan saja." },
-    time: { title: "Kapan biasanya kamu paling enak belajar?" },
-    styles: { title: "Kamu paling cepat paham kalau dijelaskan seperti apa?", hint: "Pilih semua yang cocok." },
-    tone: { title: "Terakhir, mau aku ngobrol dengan gaya apa?" },
-    account: { title: `Tinggal satu langkah, ${first}!`, hint: "Buat akun gratis supaya rencana belajarmu tersimpan." },
+    field: { title: "Belajar di bidang apa?", hint: "Contoh di catatanmu menyesuaikan bidang ini." },
+    goals: { title: "Mau capai apa?", hint: "Boleh pilih lebih dari satu." },
+    exam: { title: "Ujiannya biasanya seperti apa?", hint: "Biar latihan soalnya mirip. Boleh dilewati." },
+    struggles: { title: "Apa yang paling menghambat?", hint: "Maha akan menyesuaikan cara menjelaskan. Boleh dilewati." },
+    interests: { title: "Di luar kuliah, suka apa?", hint: "Sesekali dipakai buat contoh. Boleh dilewati." },
+    daily: { title: "Mau belajar berapa lama?", hint: "Putar jamnya. Bisa diubah kapan saja." },
+    time: { title: "Kapan paling enak belajar?", hint: "Geser ke waktumu." },
+    styles: { title: "Paling cepat paham dengan cara apa?", hint: "Pilih semua yang cocok." },
+    tone: { kicker: "Terakhir!", title: "Mau Maha ngobrol gimana?" },
+    account: { kicker: `Tinggal satu langkah, ${first}!`, title: "Simpan rencanamu", hint: "Buat akun gratis supaya rencana belajarmu tersimpan." },
   };
 
   const go = (to: number, d: "next" | "back") => {
     setDir(d);
     setI(to);
   };
-
   const enter = dir === "back" ? "step-in-left" : "step-in-right";
+  // Warna poster bergiliran jingga → biru → hijau tiap layar (seperti aplikasi mood di moodboard); rencana selalu jingga
+  const sky = step === "time" && a.studyTime ? SKY[a.studyTime as keyof typeof SKY] : undefined;
+  const tone = step === "plan" ? POSTER[0] : sky ? sky.bg : POSTER[i % POSTER.length];
+  // Jawaban layar ini (untuk reaksi Maha saat memilih); nama & akun tidak (bereaksi per huruf terasa gelisah)
+  const picked: Partial<Record<StepKey, unknown>> = {
+    level: a.level, semester: a.semester, field: a.field, goals: a.goals, exam: a.examTypes, struggles: a.struggles,
+    interests: a.interests, daily: a.dailyMinutes || "", time: a.studyTime, styles: a.styles, tone: a.tone,
+  };
+  const pickKey = JSON.stringify(picked[step] ?? "");
 
   // Tombol bawah (sama di semua layar, termasuk sambutan: aksi utama selalu di jangkauan jempol)
   const footer = (
-    <footer className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-card">
-      <div className="mx-auto flex max-w-5xl items-center justify-end gap-3 px-4 py-3.5 sm:px-6 sm:py-5">
-        {optional && <p className="mr-auto hidden text-sm text-muted sm:block">Boleh dilewati</p>}
+    <footer className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-card sm:static sm:border-0 sm:bg-transparent">
+      {/* HP: bilah bawah selebar layar (jangkauan jempol); desktop: tombol biasa di bawah isi, rata kanan */}
+      <div className="mx-auto max-w-xl px-4 py-3.5 sm:flex sm:justify-end sm:px-0 sm:pb-14 sm:pt-8">
         <Button
           variant={skipping ? "secondary" : "primary"}
           size="lg"
-          className={cn("h-12 w-full text-base sm:w-auto sm:min-w-44 sm:px-10 pointer-coarse:h-12", skipping && "border-2")}
+          className={cn("h-12 w-full text-base pointer-coarse:h-12 sm:w-auto sm:min-w-44 sm:px-10", skipping && "border-2")}
           disabled={!valid[step]}
           loading={saving}
           type={step === "account" ? "submit" : "button"}
@@ -256,28 +263,57 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
     </footer>
   );
 
-  // Sambutan: kartu jingga (seperti pita Dashboard) dengan Maha menyapa naik dari tepi bawahnya, lalu satu judul dan
-  // satu kalimat. Ukurannya sama di HP & desktop (versi panel jingga sepenuh layar dinilai pemilik kebesaran; "Hai,
-  // aku Maha!" dinilai klise).
+  // Baris atas di dalam poster: kembali (✕ = batal saat diubah dari Profil) + bilah kemajuan putih
+  const topRow = (
+    <div className="relative z-20 flex items-center gap-1.5 px-2 pt-2 sm:px-3 sm:pt-3">
+      <button
+        type="button"
+        onClick={() => (i > 0 ? go(i - 1, "back") : router.push("/profil"))}
+        aria-label={i > 0 ? "Kembali" : "Batal"}
+        className="press grid size-11 shrink-0 place-items-center rounded-full text-white transition-colors hover:bg-white/15"
+      >
+        {i > 0 ? <ArrowLeft className="size-6" strokeWidth={2.6} /> : <X className="size-6" strokeWidth={2.6} />}
+      </button>
+      <div
+        role="progressbar"
+        aria-label="Kemajuan kenalan"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+        className="mr-3 h-3.5 flex-1 overflow-hidden rounded-full bg-black/20"
+      >
+        <div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out" style={{ width: `${Math.max(progress, 4)}%` }} />
+      </div>
+    </div>
+  );
+
+  // Poster: HP selebar layar dengan sudut bawah membulat; dari `sm` kartu di kolom tengah (sama bentuknya, tidak raksasa)
+  const poster = "relative overflow-hidden text-white transition-colors duration-500 rounded-b-[32px] sm:mx-auto sm:mt-4 sm:max-w-xl sm:rounded-[32px]";
+
+  // Sambutan: poster jingga dengan judul kapital di atas dan Maha menyapa naik dari tepi bawahnya
   if (step === "welcome") {
     return (
       <div className="flex min-h-dvh flex-col bg-paper">
-        <header className="mx-auto flex h-16 w-full max-w-5xl shrink-0 items-center justify-end px-3 sm:h-20 sm:px-6">
-          {guest && (
-            <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-ink pointer-coarse:min-h-[44px] pointer-coarse:py-3">
-              Sudah punya akun? Masuk
-            </Link>
-          )}
-        </header>
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-32">
-          <div className="fade-up relative h-[220px] overflow-hidden rounded-[28px] bg-primary text-on-primary sm:h-[236px]">
-            <div aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 w-[250px] -translate-x-1/2 sm:w-[266px]">
-              {/* titik tengah wajah di viewBox closeup "0 12 196 158": (102, 105) → (0,52; 0,59) */}
-              <MahaRig pose="wave" className="block w-full" follow={{ x: 0.52, y: 0.59 }} />
-            </div>
+        <section className={cn(poster, tone, "flex h-[clamp(390px,60dvh,500px)] flex-col sm:h-[440px]")}>
+          <div className="relative z-20 flex h-14 items-center justify-end px-2 sm:px-3">
+            {guest && (
+              <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/15 pointer-coarse:min-h-[44px] pointer-coarse:py-3">
+                Sudah punya akun? Masuk
+              </Link>
+            )}
           </div>
-          <h1 className="mt-7 text-balance text-center font-display text-[26px] font-bold leading-tight text-ink sm:text-[30px]">Kita mulai dari kamu.</h1>
-          <p className="mx-auto mt-2 max-w-sm text-pretty text-center text-[15px] leading-relaxed text-muted">
+          <h1 className="poster-title fade-up relative z-10 px-6 text-center text-[36px] sm:text-[44px]">
+            Kita mulai
+            <br />
+            dari kamu.
+          </h1>
+          <div aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 w-[262px] -translate-x-1/2 sm:w-[290px]">
+            {/* titik tengah wajah di viewBox closeup "0 12 196 158": (102, 105) → (0,52; 0,59) */}
+            <MahaRig pose="wave" className="block w-full" follow={{ x: 0.52, y: 0.59 }} />
+          </div>
+        </section>
+        <main className="mx-auto w-full max-w-xl px-5 pb-32 pt-6 sm:px-1 sm:pb-0">
+          <p className="fade-up text-pretty text-center text-[16px] leading-relaxed text-muted sm:text-[17px]">
             Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu.
           </p>
         </main>
@@ -286,59 +322,82 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
     );
   }
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-paper">
-      {/* Susunan Duolingo: baris atas & bilah bawah lebih lebar (max-w-5xl) daripada kolom isi (max-w-2xl) */}
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-2 px-3 pt-4 sm:gap-3 sm:px-6 sm:pt-7">
-        {/* Kembali; di layar pertama saat diubah dari Profil = batal */}
-        <button
-          type="button"
-          onClick={() => (i > 0 ? go(i - 1, "back") : router.push("/profil"))}
-          aria-label={i > 0 ? "Kembali" : "Batal"}
-          className="press grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink"
-        >
-          {i > 0 ? <ArrowLeft className="size-6" strokeWidth={2.4} /> : <X className="size-6" strokeWidth={2.4} />}
-        </button>
-        <div
-          role="progressbar"
-          aria-label="Kemajuan kenalan"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-          className="h-4 flex-1 overflow-hidden rounded-full bg-raised"
-        >
-          <div className="meter-fill relative h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${Math.max(progress, 4)}%` }} />
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-36 pt-6 sm:pt-10">
-        {step === "plan" ? (
-          <div key={step} className={enter}>
-            <PageBand pose="plan" title={`Rencanamu siap, ${first}!`} description="Catatan, contoh, dan latihan soal menyesuaikan jawabanmu." />
-            <Plan a={a} />
+  // Rencana: angka raksasa di poster jingga (seperti layar streak Duolingo), Maha memeluk kalender di kanan
+  if (step === "plan") {
+    const daily = DAILY.find((d) => d.minutes === a.dailyMinutes);
+    const time = STUDY_TIMES.find((t) => t.key === a.studyTime);
+    return (
+      <div className="flex min-h-dvh flex-col bg-paper">
+        <section className={cn(poster, tone, "min-h-[250px] sm:min-h-[270px]")}>
+          {topRow}
+          <div key={step} className={cn(enter, "relative z-10 px-6 pb-8 pr-[10.5rem] pt-2 sm:px-8 sm:pr-[13rem]")}>
+            <p className="text-[15px] font-semibold text-white">Rencanamu siap, {first}!</p>
+            <p className="tabular mt-1 font-landing text-[76px] font-extrabold leading-none sm:text-[88px]">
+              {daily ? <CountUp value={daily.minutes} /> : "–"}
+            </p>
+            <p className="poster-title mt-1 font-landing text-[24px] font-extrabold sm:text-[28px]">menit sehari</p>
           </div>
-        ) : (
-          <>
-            {/* Maha bertanya: "foto profil" Maha (tidak dipasang ulang antar-pertanyaan, mengangguk tiap berganti) + gelembung */}
-            <div className="flex items-end gap-2.5 sm:gap-4">
-              <MahaAvatar cue={step} className="w-[60px] sm:w-[80px]" />
-              <div key={step} className={cn(enter, "mb-1 min-w-0 flex-1 rounded-[22px] rounded-bl-[6px] border-2 border-line bg-card px-4 py-3 sm:mb-4 sm:px-5 sm:py-3.5")}>
-                <h1 className="text-balance font-display text-[17.5px] font-bold leading-snug text-ink sm:text-[19px]">{ask[step].title}</h1>
-                {ask[step].hint && <p className="mt-0.5 text-[13.5px] leading-snug text-muted sm:text-[14px]">{ask[step].hint}</p>}
+          <div aria-hidden className="pointer-events-none absolute -bottom-3 right-2 w-[150px] sm:right-6 sm:w-[184px]">
+            <MahaRig pose="plan" className="block w-full" />
+          </div>
+        </section>
+        <main className="mx-auto w-full max-w-xl px-4 pb-36 pt-5 sm:px-0 sm:pb-0">
+          <div className="pop-in divide-y-2 divide-line rounded-3xl border-2 border-line bg-card">
+            <div className="flex items-center gap-4 px-5 py-4">
+              <FlatIcon name="bolt" className="size-9" />
+              <div>
+                <p className="tabular text-[16px] font-bold text-ink">Target {daily?.xp ?? 40} XP sehari</p>
+                <p className="text-[13.5px] text-muted">Kumpulkan dari membaca bab, kuis, dan flashcard.</p>
               </div>
             </div>
-            <div key={`${step}-body`} className={cn(enter, "mt-7 sm:mt-8")}>
-              {body()}
+            <div className="flex items-center gap-4 px-5 py-4">
+              <FlatIcon name={time?.key ?? "siang"} className="size-9" />
+              <div>
+                <p className="text-[16px] font-bold text-ink">Belajar {time ? time.label.toLowerCase() : "kapan saja"}</p>
+                <p className="text-[13.5px] text-muted">{time ? time.desc.replace(" – ", "–") : "Atur kapan saja di Profil."}</p>
+              </div>
             </div>
-          </>
-        )}
+          </div>
+          <p className="mt-4 text-center text-[13.5px] text-muted">Catatan, contoh, dan latihan menyesuaikan jawabanmu. Bisa diubah kapan saja di Profil.</p>
+          {error && (
+            <div className="mt-4">
+              <ErrorText>{error}</ErrorText>
+            </div>
+          )}
+        </main>
+        {footer}
+      </div>
+    );
+  }
+
+  const q = ask[step];
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper">
+      {/* Poster pertanyaan: judul kapital di kiri, kepala Maha mengintip dari tepi bawah di kanan. Poster & Maha tetap
+          terpasang antar-pertanyaan (warna berganti halus, Maha mengangguk); hanya judulnya yang masuk bergeser. */}
+      <section className={cn(poster, tone, "min-h-[212px] sm:min-h-[236px]")}>
+        {topRow}
+        <div key={step} className={cn(enter, "relative z-10 px-5 pb-8 pr-[10.5rem] pt-2 sm:px-7 sm:pr-[12.5rem]")}>
+          {q.kicker && <p className="mb-1.5 text-[15px] font-semibold text-white">{q.kicker}</p>}
+          <h1 className="poster-title text-balance text-[26px] sm:text-[32px]">{q.title}</h1>
+        </div>
+        {/* Layar waktu belajar: poster jadi langit waktu yang dipilih, matahari/bulan bergerak di belakang Maha */}
+        {step === "time" && <SkyBody time={a.studyTime} />}
+        {/* tepi poster tepat di bawah mulut: bottom = −40 × lebar / 150 */}
+        <PosterHead cue={step} dir={dir} pick={pickKey} className="-bottom-[37px] right-4 w-[140px] sm:-bottom-[45px] sm:right-6 sm:w-[168px]" />
+      </section>
+
+      <main className="mx-auto w-full max-w-xl px-4 pb-36 pt-5 sm:px-0 sm:pb-0 sm:pt-6">
+        <div key={step} className={enter}>
+          {q.hint && <p className="mb-5 text-[15px] leading-snug text-muted">{q.hint}</p>}
+          {body()}
+        </div>
         {error && (
           <div className="mt-4">
             <ErrorText>{error}</ErrorText>
           </div>
         )}
       </main>
-
       {footer}
     </div>
   );
@@ -462,43 +521,9 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
           </Chips>
         );
       case "daily":
-        return (
-          <div role="radiogroup" aria-label="Target harian" className="grid gap-3">
-            {DAILY.map((o) => {
-              const on = a.dailyMinutes === o.minutes;
-              return (
-                <ChoiceRow
-                  key={o.minutes}
-                  icon={
-                    <span className={cn("flex size-12 flex-col items-center justify-center rounded-xl leading-none transition-colors", on ? "bg-primary-soft text-primary" : "bg-raised text-ink")}>
-                      <span className="tabular font-display text-[18px] font-bold">{o.minutes}</span>
-                      <span className="mt-0.5 text-[10.5px] font-semibold text-muted">menit</span>
-                    </span>
-                  }
-                  label={o.label}
-                  desc={`Target ${o.xp} XP sehari`}
-                  on={on}
-                  onClick={() => set("dailyMinutes", o.minutes)}
-                />
-              );
-            })}
-          </div>
-        );
+        return <DailyDial value={a.dailyMinutes} options={DAILY} onChange={(m) => set("dailyMinutes", m)} />;
       case "time":
-        return (
-          <div role="radiogroup" aria-label="Waktu belajar" className="grid gap-3">
-            {STUDY_TIMES.map((o) => (
-              <ChoiceRow
-                key={o.key}
-                icon={<FlatIcon name={o.key} className="size-9" />}
-                label={o.label}
-                desc={o.desc.replace(" – ", "–")}
-                on={a.studyTime === o.key}
-                onClick={() => set("studyTime", o.key)}
-              />
-            ))}
-          </div>
-        );
+        return <TimeSlider value={a.studyTime} options={STUDY_TIMES} icon={(k) => <FlatIcon name={k} className="size-8" />} onChange={(k) => set("studyTime", k)} />;
       case "styles":
         return (
           <div className="grid gap-3">
@@ -561,31 +586,39 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
 /** Kolom isian Kenalan: seperti kolom popup (48px, sudut 2xl, tepi 2px), di atas kartu putih karena latarnya `paper`. */
 const FIELD = cn(popupField.replace("bg-paper", "bg-card"), "sm:text-[15px]");
 
-/**
- * Ringkasan rencana di bawah pita jingga (pose Maha `plan`: memeluk kalender): tiga angka target ala "Overview"
- * Duolingo (ikon flat + angka besar + label redup) dalam satu kartu, lalu satu kalimat. Tanpa daftar rekap, pengguna
- * baru saja menjawab semuanya layar demi layar.
- */
-function Plan({ a }: { a: Answers }) {
-  const daily = DAILY.find((d) => d.minutes === a.dailyMinutes);
-  const time = STUDY_TIMES.find((t) => t.key === a.studyTime);
-  const cells: { icon: FlatIconName; value: React.ReactNode; label: string }[] = [
-    { icon: "target", value: daily ? <CountUp value={daily.minutes} /> : "–", label: "menit / hari" },
-    { icon: "bolt", value: daily ? <CountUp value={daily.xp} delay={40} /> : "–", label: "XP / hari" },
-    { icon: time?.key ?? "siang", value: time?.label ?? "–", label: time?.desc.replace(" – ", "–") ?? "waktu belajar" },
-  ];
+/** Warna poster bergiliran (teks putih: jingga 4,97:1, hijau 5,0:1, biru 4,36:1 hanya untuk judul besar). */
+const POSTER = ["bg-[var(--primary-solid)]", "bg-[var(--flat-blue-deep)]", "bg-[var(--success-solid)]"];
+
+/** Langit poster layar waktu belajar (teks putih ≥ 3:1 untuk judul besar). */
+const SKY = {
+  pagi: { bg: "bg-[var(--flat-blue-deep)]", x: 55, y: 84, moon: false },
+  siang: { bg: "bg-[var(--flat-blue-deep)]", x: 81, y: 30, moon: false },
+  sore: { bg: "bg-[var(--primary-solid)]", x: 97, y: 60, moon: false },
+  malam: { bg: "bg-[var(--maha-cap)]", x: 71, y: 34, moon: true },
+  larut: { bg: "bg-[var(--maha-cap)]", x: 95, y: 30, moon: true },
+} as const;
+
+/** Matahari (amber) atau bulan sabit (krem) yang berpindah halus sesuai waktu, plus bintang kecil saat malam. */
+function SkyBody({ time }: { time: string }) {
+  const at = SKY[time as keyof typeof SKY];
+  if (!at) return null;
   return (
-    <>
-      <div className="pop-in grid grid-cols-3 rounded-3xl border-2 border-line bg-card px-1 py-5 sm:py-6">
-        {cells.map((c, n) => (
-          <div key={n} className="flex flex-col items-center px-1 text-center">
-            <FlatIcon name={c.icon} className="size-9 sm:size-10" />
-            <p className="tabular mt-2.5 font-display text-[24px] font-bold leading-none text-ink sm:text-[30px]">{c.value}</p>
-            <p className="mt-1.5 text-[12px] font-semibold leading-tight text-muted sm:text-[13px]">{c.label}</p>
-          </div>
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      {at.moon &&
+        [[66, 62], [84, 40], [97, 74], [62, 36]].map(([x, y]) => (
+          <span key={x} className="fade-up absolute size-1.5 rounded-full bg-[var(--flat-cream)]" style={{ left: `${x}%`, top: `${y}%` }} />
         ))}
-      </div>
-      <p className="mt-4 text-center text-[13.5px] text-muted">Bisa diubah kapan saja di Profil.</p>
-    </>
+      <svg
+        viewBox="0 0 40 40"
+        className="absolute size-14 -translate-x-1/2 transition-[left,top] duration-700 ease-out sm:size-16"
+        style={{ left: `${at.x}%`, top: `${at.y}%` }}
+      >
+        {at.moon ? (
+          <path fill="var(--flat-cream)" d="M24 3a17 17 0 1 0 13 26A14 14 0 0 1 24 3Z" />
+        ) : (
+          <circle cx="20" cy="20" r="17" fill="var(--flat-amber)" />
+        )}
+      </svg>
+    </div>
   );
 }

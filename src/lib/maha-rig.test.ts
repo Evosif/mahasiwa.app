@@ -222,4 +222,22 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(0.5);
     expect(rig.pose().root).not.toContain("NaN");
   });
+
+  it("adegan peek (poster Kenalan): topi mengintip, naik, kedip dua kali, lalu menunduk & muncul lagi saat pindah pertanyaan", () => {
+    const setup: RigSetup = { scene: "peek", armPivot: { x: 0, y: 0 }, armFrom: 0 };
+    const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup });
+    run(rig, 0.6);
+    const capOnly = rootYS(rig.pose().root)[0];
+    expect(capOnly).toBeGreaterThan(40); // baru topi & telinga di atas tepi
+    run(rig, 1.36);
+    expect(rig.pose().shut).toBe(true); // "ha?"
+    run(rig, 2.6);
+    expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(1);
+    rig.react("next");
+    run(rig, 2.82);
+    expect(rootYS(rig.pose().root)[0]).toBeGreaterThan(30); // menunduk ke balik tepi
+    run(rig, 4);
+    expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(1);
+    expect(rig.pose().root).not.toContain("NaN");
+  });
 });
