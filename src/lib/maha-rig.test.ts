@@ -240,4 +240,19 @@ describe("rig maskot Maha", () => {
     expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(1);
     expect(rig.pose().root).not.toContain("NaN");
   });
+
+  it("adegan wake (sambutan Kenalan): mata terpejam saat naik, membuka, melirik, kedip, lalu diam", () => {
+    const setup: RigSetup = { scene: "wake", armPivot: { x: 0, y: 0 }, armFrom: 0 };
+    expect(rigStartPose(1, setup).root).toContain("translate(0 30)");
+    const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup });
+    run(rig, 0.5);
+    expect(rig.pose().shut).toBe(true);
+    run(rig, 0.95);
+    expect(rig.pose().shut).toBe(false);
+    run(rig, 2.02);
+    expect(rig.pose().shut).toBe(true);
+    run(rig, 3.5);
+    expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(1);
+    expect(rig.pose().root).not.toContain("NaN");
+  });
 });

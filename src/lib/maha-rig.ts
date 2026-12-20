@@ -87,7 +87,7 @@ export const SPARKS = [
   { x: 228, y: 36 },
 ] as const;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4, peek: 2.4 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4, peek: 2.4, wake: 2.5 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
@@ -108,6 +108,8 @@ export type RigSetup = { scene: RigScene; armPivot: { x: number; y: number }; ar
 export const HELLO_SETUP: RigSetup = { scene: "hello", armPivot: SHOULDER, armFrom: ARM_HANG };
 /** Hero landing page: pose `wave`, lengan mulai menggantung di balik perut (sama seperti `hello`). */
 export const BOOK_SETUP: RigSetup = { scene: "book", armPivot: SHOULDER, armFrom: ARM_HANG };
+/** Jarak turun awal adegan `wake` (sambutan Kenalan: wajah raksasa sedikit lebih rendah, mata terpejam). */
+const WAKE_LOW = 30;
 /** Jarak turun awal adegan `pop` (di bawah tepi pita). */
 const POP_HIDDEN = 150;
 
@@ -124,7 +126,7 @@ const rootT = (y: number, s: number) => `translate(0 ${r2(y)}) translate(${ANCHO
 export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP): RigPose {
   const entry = setup.scene !== "hello";
   return {
-    root: entry ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
+    root: setup.scene === "wake" ? rootT(WAKE_LOW, 1) : entry ? rootT(POP_HIDDEN, 1) : rootT(stages(startScale).hidden, startScale),
     body: "",
     face: "",
     pupil: "",
@@ -171,7 +173,9 @@ export function createMahaRig({
 }) {
   const entry = setup.scene !== "hello";
   const idleAt = IDLE_AT[setup.scene];
-  const st = entry ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
+  const st = setup.scene === "wake" ? { hidden: WAKE_LOW, cap: 0, eyes: 0 } : entry ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
+  // adegan `wake`: mata dipaksa terpejam sampai detik ini, lalu membuka (sisa kurva kedip)
+  const sleepUntil = setup.scene === "wake" ? 0.75 : -1;
   const s = {
     rootY: spring(st.hidden, 140, 0.7),
     scale: spring(entry ? 1 : startScale, 200, 0.82),
@@ -276,6 +280,16 @@ export function createMahaRig({
     [2.35, () => { s.lookX.to = 0; s.lookY.to = 0.4; }],
   ];
 
+  // [waktu, aksi], sambutan Kenalan (`wake`), key animation: 1) wajah raksasa naik pelan dengan mata terpejam; 2) mata
+  // membuka; 3) melirik kiri "ha?" lalu kanan "ho?"; 4) kedip dua kali, menatap kamu; idle (mata ikut kursor).
+  const wakeCues: [number, () => void][] = [
+    [0.1, () => { Object.assign(s.rootY, { to: 0, k: 70, z: 0.9 }); s.body.to = -2; }],
+    [0.64, () => { blinks.push(0.64); s.body.to = 0; }],
+    [1.0, () => { s.lookX.to = -3.2; s.lookY.to = 0.3; s.body.to = 1.5; }],
+    [1.45, () => { s.lookX.to = 3.2; s.body.to = -1.5; }],
+    [1.9, () => { s.lookX.to = 0; s.lookY.to = 0; s.body.to = 0; blinks.push(1.95, 2.2); }],
+  ];
+
   // [waktu, aksi], urutan adegan masuk Dashboard
   const helloCues: [number, () => void][] = [
     [0.1, () => { s.rootY.to = st.cap; }],
@@ -307,7 +321,9 @@ export function createMahaRig({
             ? bookCues
             : setup.scene === "peek"
               ? peekCues
-              : popCues;
+              : setup.scene === "wake"
+                ? wakeCues
+                : popCues;
   let ci = 0;
   // aksi berjadwal dari reaksi (`react`), diproses bersama cue adegan
   const queued: [number, () => void][] = [];
@@ -421,7 +437,7 @@ export function createMahaRig({
       blinks.push(t + 0.08);
     },
     pose(): RigPose {
-      const b = blinks.reduce((m, at) => Math.max(m, blinkAt(t - at)), 0);
+      const b = t < sleepUntil ? 1 : blinks.reduce((m, at) => Math.max(m, blinkAt(t - at)), 0);
       const shut = b > 0.9;
       // bola mata memipih ke bawah & sedikit melebar; saat tertutup penuh disembunyikan (diganti garis "∪")
       const eye = (cx: number) => (b === 0 ? "" : `translate(${cx} ${BLINK_Y}) scale(${r2(1 + 0.06 * b)} ${shut ? 0 : r2(1 - 0.85 * b)}) translate(${-cx} ${-BLINK_Y})`);
