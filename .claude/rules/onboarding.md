@@ -22,6 +22,9 @@ The owner puts `mahasiswa.app/onboarding` in the Instagram link, so guests must 
 - `/onboarding?edit=1` (from Profil) still requires login. The guard in `(app)/layout.tsx` (`!onboarded` → `/onboarding`) stays as a safety net if the draft is lost.
 - `/api/campuses` is now public (limit 600/min per IP).
 
+## v3.3 (2026-12-20): welcome redone
+Owner: the waving `hello` entrance is "overused" and the layout was unclear ("center atau right sih"). Now everything is left-aligned: title "KITA MULAI / DARI KAMU." + one white line at the top-left of the orange poster, Maha's upright head with two paws peeking from the bottom-right edge (`PosterHead`, rig scene `peek`: cap & ears peek with a head tilt → rises → glances up-left at the title → double blink "ha? hm?" → looks down toward the button → idle). Phone: the poster fills the screen above the bottom button (diagonal composition, head 260px); desktop: a 380px card in the `max-w-xl` column, vertically centered with the button right-aligned under it.
+
 ## v3.2 (2026-12-20): colored header kept, only text & Maha removed
 Owner: "aku cuman bilang hapus teks dan Maha aja, ada bilang hapus background gak?" then "sesuaikan tingginya". Question screens keep the colored header (rotating orange → blue → green; study time = the chosen sky with a small sun/moon + stars) holding only back + white progress bar; height = just the progress row (owner: "terlalu tinggi"), on the study-time screen a small sun/moon at the right end of the row (`sm:w-full` so the empty card doesn't shrink on desktop). The title, hint and answers sit below it on the page. No Maha on question screens.
 

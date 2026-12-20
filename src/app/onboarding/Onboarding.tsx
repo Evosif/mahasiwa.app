@@ -15,6 +15,7 @@ import {
   DAILY, EXAM_TYPES, FIELDS, GOALS, HAS_SEMESTER, INTERESTS, LEVELS, SEMESTERS, STRUGGLES, STUDY_TIMES, STYLES, TONES,
 } from "@/lib/onboarding";
 import { answersBody, clearDraft, guestId, loadDraft, resetGuestId, saveDraft, trackGuest, type Answers, type StepKey } from "@/lib/onboarding-draft";
+import { PosterHead } from "./PosterHead";
 import { ChoiceChip, ChoiceRow, Chips, DailyDial, NumberTile, TimeSlider, ToneCard } from "./Choices";
 
 type Multi = "goals" | "examTypes" | "struggles" | "interests" | "styles";
@@ -285,9 +286,12 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
 
   // Sambutan: poster jingga dengan judul kapital di atas dan Maha menyapa naik dari tepi bawahnya
   if (step === "welcome") {
+    // Sambutan (v3.3, pemilik: animasi menyapa "overused", susunan "center atau right sih"): semua rata kiri, judul &
+    // satu kalimat di kiri atas poster, Maha mengintip dari tepi bawah kanan dengan adegan `peek` (topi & telinga
+    // mengintip → naik → melirik judul di kirinya → kedip "ha? hm?" → menunduk ke tombol), bukan lambaian.
     return (
-      <div className="flex min-h-dvh flex-col bg-paper">
-        <section className={cn(poster, tone, "flex h-[clamp(390px,60dvh,500px)] flex-col sm:h-[440px]")}>
+      <div className="flex min-h-dvh flex-col bg-paper sm:justify-center sm:pt-6">
+        <section className={cn(poster, tone, "h-[calc(100dvh-84px)] min-h-[420px] sm:h-[380px] sm:min-h-0")}>
           <div className="relative z-20 flex h-14 items-center justify-end px-2 sm:px-3">
             {guest && (
               <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/15 pointer-coarse:min-h-[44px] pointer-coarse:py-3">
@@ -295,21 +299,19 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
               </Link>
             )}
           </div>
-          <h1 className="poster-title fade-up relative z-10 px-6 text-center text-[36px] sm:text-[44px]">
-            Kita mulai
-            <br />
-            dari kamu.
-          </h1>
-          <div aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 w-[262px] -translate-x-1/2 sm:w-[290px]">
-            {/* titik tengah wajah di viewBox closeup "0 12 196 158": (102, 105) → (0,52; 0,59) */}
-            <MahaRig pose="wave" className="block w-full" follow={{ x: 0.52, y: 0.59 }} />
+          <div className="fade-up relative z-10 px-6 sm:px-8">
+            <h1 className="poster-title text-[38px] sm:text-[46px]">
+              Kita mulai
+              <br />
+              dari kamu.
+            </h1>
+            <p className="mt-3 max-w-[15rem] text-[15.5px] leading-snug text-white sm:max-w-[18rem] sm:text-[16.5px]">
+              Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu.
+            </p>
           </div>
+          {/* tepi poster tepat di bawah mulut: bottom = −40 × lebar / 150 */}
+          <PosterHead cue="welcome" dir="next" pick="" className="-bottom-[69px] right-2 w-[260px] sm:-bottom-[56px] sm:right-6 sm:w-[210px]" />
         </section>
-        <main className="mx-auto w-full max-w-xl px-5 pb-32 pt-6 sm:px-1 sm:pb-0">
-          <p className="fade-up text-pretty text-center text-[16px] leading-relaxed text-muted sm:text-[17px]">
-            Jawab beberapa pertanyaan singkat, biar Maha tahu cara belajarmu.
-          </p>
-        </main>
         {footer}
       </div>
     );
