@@ -286,35 +286,38 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
 
   // Sambutan: poster jingga dengan judul kapital di atas dan Maha menyapa naik dari tepi bawahnya
   if (step === "welcome") {
-    // Sambutan (v3.6): langsung di halaman, tanpa kartu berwarna, tidak bisa digulir. HP: Maha berdiri di tengah, teks
-    // rata tengah, tombol di bilah bawah. Desktop: dua kolom, Maha besar di kiri, judul + kalimat + tombol rata kiri di
-    // kanan. Maha memakai adegan `wake` (bangun, melirik, kedip).
+    // Sambutan (v3.8): langsung di halaman, tanpa kartu/bingkai berwarna, tidak bisa digulir. Adegan `wake` (bangun →
+    // melirik → sorak "\\ > < /"). HP & tablet: teks di atas, Maha "panjang" di bawah ditimpa bilah tombol. Desktop: teks
+    // besar rata kiri di kiri, Maha berdiri utuh yang besar di kanan (Maha kecil terasa kosong; bingkai jingga aneh).
     return (
       <div className="flex h-dvh flex-col overflow-hidden bg-paper">
-        {/* HP & tablet: teks di atas, Maha besar di bawah yang badannya ditimpa bilah tombol. Desktop (lg): dua kolom. */}
-        <main className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-[7dvh] text-center lg:flex-row lg:justify-center lg:gap-16 lg:px-10 lg:pb-16 lg:pt-0 lg:text-left">
-          <div className="flex flex-col items-center lg:order-2 lg:max-w-md lg:items-start">
-            <h1 className="poster-title fade-up relative z-10 text-[46px] leading-[0.92] text-ink sm:text-[54px] lg:text-[46px] lg:leading-none">
+        <main className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-5 pt-[7dvh] text-center lg:items-start lg:justify-center lg:px-12 lg:pb-[6dvh] lg:pt-0 lg:text-left">
+          <div className="relative z-10 flex flex-col items-center lg:max-w-[30rem] lg:items-start">
+            <h1 className="poster-title fade-up text-[46px] leading-[0.92] text-ink sm:text-[54px] lg:text-[68px]">
               Kenalan
-              <br className="lg:hidden" /> dulu, yuk!
+              <br /> dulu, yuk!
             </h1>
-            <p className="fade-up relative z-10 mt-4 max-w-[18rem] text-[17px] font-medium leading-snug text-muted lg:mt-3 lg:max-w-sm lg:font-normal lg:leading-relaxed">
+            <p className="fade-up mt-4 max-w-[18rem] text-[17px] font-medium leading-snug text-muted lg:mt-5 lg:max-w-sm lg:text-[19px]">
               Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu.
             </p>
-            <div className="mt-8 hidden lg:block">
-              <Button size="lg" onClick={() => go(1, "next")} className="h-12 min-w-48 px-10 text-base">
+            <div className="mt-9 hidden lg:block">
+              <Button size="lg" onClick={() => go(1, "next")} className="h-14 min-w-56 rounded-2xl px-12 text-[17px]">
                 Ayo mulai
               </Button>
             </div>
             {guest && (
-              <p className="mt-4 hidden text-[14px] text-muted lg:block">
+              <p className="mt-5 hidden text-[15px] text-muted lg:block">
                 Sudah punya akun?{" "}
                 <Link href="/login" className="font-semibold text-primary hover:underline">Masuk</Link>
               </p>
             )}
           </div>
-          <WelcomeMaha long className="pointer-events-none absolute bottom-0 left-1/2 block w-[min(112vw,calc((100dvh-130px)*0.93))] -translate-x-1/2 sm:w-[min(600px,calc((100dvh-140px)*0.93))] lg:hidden" />
-          <WelcomeMaha className="hidden shrink-0 lg:order-1 lg:block lg:w-[min(340px,48dvh)]" />
+          <WelcomeMaha
+            long
+            className="pointer-events-none absolute bottom-0 left-1/2 w-[min(112vw,calc((100dvh-130px)*0.93))] -translate-x-1/2 sm:w-[min(600px,calc((100dvh-140px)*0.93))] lg:hidden"
+          />
+          {/* Desktop: Maha berdiri utuh (seperti sebelumnya) tapi besar, di kanan, sejajar tengah dengan teks */}
+          <WelcomeMaha className="pointer-events-none absolute right-12 top-1/2 hidden w-[min(40vw,64dvh)] -translate-y-1/2 lg:block" />
         </main>
         <div className="lg:hidden">{footer}</div>
       </div>
