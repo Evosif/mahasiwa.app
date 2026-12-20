@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { MahaBandSide } from "./MahaRig";
 
 /**
@@ -22,7 +23,7 @@ export function PageBand({
 }) {
   return (
     <section className="fade-up relative mb-7 overflow-hidden rounded-[28px] bg-primary text-on-primary sm:min-h-[214px]">
-      <div className="relative z-10 px-5 pb-6 pt-6 pr-[8rem] sm:px-8 sm:pb-8 sm:pt-8 sm:pr-[13.5rem] lg:pr-[16rem]">
+      <div className={cn("relative z-10 pb-6 pl-5 pt-6 sm:pb-8 sm:pl-8 sm:pt-8 sm:pr-[13.5rem] lg:pr-[16rem]", pose === "podium" ? "pr-[8rem]" : pose === "exam" ? "pr-[11rem]" : "pr-[9rem]")}>
         <h1 className="text-[26px] font-bold leading-tight text-white sm:text-[30px]">{title}</h1>
         <p className="mt-1.5 max-w-xl text-[15px] text-white">{description}</p>
         {stats && stats.length > 0 && (

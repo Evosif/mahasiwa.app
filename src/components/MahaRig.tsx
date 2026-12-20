@@ -212,14 +212,20 @@ export function MahaBandSide({ pose }: { pose: Exclude<MahaPose, "wave"> }) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute -bottom-3 right-1 sm:right-4 lg:right-8",
+        "pointer-events-none absolute",
+        pose === "folder" || pose === "exam" ? "" : "-bottom-3 right-1 sm:right-4 lg:right-8",
         // podium lebih tinggi (balok di bawah), jadi sedikit lebih sempit supaya topinya tidak terpotong tepi atas pita.
         // Profil (kamera tripod) & lukis (easel) lebih lebar: panggung di samping badan.
         pose === "podium"
           ? "w-[112px] sm:w-[160px] lg:w-[176px]"
           : pose === "profile" || pose === "painting"
             ? "w-[134px] sm:w-[212px] lg:w-[240px]"
-            : "w-[124px] sm:w-[170px] lg:w-[190px]",
+            : // Mata Kuliah & Ujian di HP: Maha besar seperti Dashboard (pemilik 2026-12-20); Leaderboard tetap
+              pose === "folder"
+              ? "-bottom-12 -right-4 w-[196px] sm:-bottom-3 sm:right-4 sm:w-[170px] lg:right-8 lg:w-[190px]"
+              : pose === "exam"
+                ? "-bottom-7 -right-9 w-[196px] sm:-bottom-3 sm:right-4 sm:w-[170px] lg:right-8 lg:w-[190px]"
+              : "w-[124px] sm:w-[170px] lg:w-[190px]",
       )}
     >
       <MahaRig pose={pose} className="w-full" />
