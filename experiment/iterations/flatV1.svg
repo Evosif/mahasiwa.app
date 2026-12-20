@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="mahaTitle mahaDesc">
+  <title id="mahaTitle">Maha</title>
+  <desc id="mahaDesc">Maskot oranye bernama Maha yang melambai sambil memakai topi toga.</desc>
+
+  <defs>
+    <clipPath id="mahaBodyClip">
+      <path d="M 256,150 C 322,150 360,184 371,236 C 384,290 396,330 389,370 C 381,414 330,444 256,444 C 182,444 131,414 123,370 C 116,330 128,290 141,236 C 152,184 190,150 256,150 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- badan -->
+  <g transform="rotate(-3 256 330)">
+    <!-- tangan melambai (kiri) -->
+    <path d="M 194,340 C 142,352 96,314 70,222 C 61,192 84,170 108,190 C 131,209 139,243 152,272 Z" fill="#FF9A1F"/>
+    <!-- tangan kanan -->
+    <path d="M 326,314 C 364,330 400,322 422,284" fill="none" stroke="#FF9A1F" stroke-width="60" stroke-linecap="round"/>
+    <!-- kaki -->
+    <ellipse cx="200" cy="452" rx="39" ry="26" fill="#FF9A1F" transform="rotate(-8 200 452)"/>
+    <ellipse cx="313" cy="447" rx="38" ry="26" fill="#FF9A1F" transform="rotate(11 313 447)"/>
+
+    <!-- badan utama -->
+    <path d="M 256,150 C 322,150 360,184 371,236 C 384,290 396,330 389,370 C 381,414 330,444 256,444 C 182,444 131,414 123,370 C 116,330 128,290 141,236 C 152,184 190,150 256,150 Z" fill="#FF9A1F"/>
+
+    <!-- perut krem -->
+    <g clip-path="url(#mahaBodyClip)">
+      <path d="M 178,444 C 173,398 203,362 252,362 C 303,362 337,398 334,444 Z" fill="#FFEBC4"/>
+    </g>
+
+    <!-- pipi -->
+    <ellipse cx="162" cy="318" rx="19" ry="11" fill="#FF6A2C" transform="rotate(-8 162 318)"/>
+    <ellipse cx="352" cy="316" rx="19" ry="11" fill="#FF6A2C" transform="rotate(8 352 316)"/>
+
+    <!-- mata -->
+    <ellipse cx="212" cy="266" rx="30" ry="36" fill="#FFFFFF"/>
+    <ellipse cx="300" cy="266" rx="30" ry="36" fill="#FFFFFF"/>
+    <ellipse cx="215" cy="273" rx="19.5" ry="21.5" fill="#3D2415"/>
+    <ellipse cx="297" cy="273" rx="19.5" ry="21.5" fill="#3D2415"/>
+    <!-- kilau mata -->
+    <ellipse cx="223" cy="264" rx="6.5" ry="7.5" fill="#FFFFFF"/>
+    <ellipse cx="305" cy="264" rx="6.5" ry="7.5" fill="#FFFFFF"/>
+
+    <!-- mulut terbuka -->
+    <path d="M 232,322 C 240,330 272,330 280,322 C 280,346 270,356 256,356 C 242,356 232,346 232,322 Z" fill="#5A2410"/>
+    <path d="M 243,343 C 249,337 263,337 269,343 C 266,352 261,355 256,355 C 251,355 246,352 243,343 Z" fill="#FF6B54"/>
+  </g>
+
+  <!-- topi toga -->
+  <g transform="translate(256 114) rotate(6) scale(0.95)">
+    <!-- pita kepala -->
+    <path d="M -88,2 C -60,-10 60,-10 88,2 L 88,18 C 84,50 46,72 0,74 C -46,72 -84,50 -88,18 Z" fill="#3E5AAC"/>
+    <!-- sisi tebal papan -->
+    <path d="M -30,-51 Q 0,-68 30,-51 Q 56,-43 77,-23 Q 108,0 77,23 Q 56,43 30,51 Q 0,68 -30,51 Q -56,43 -77,23 Q -108,0 -77,-23 Q -56,-43 -30,-51 Z" transform="translate(0 14)" fill="#1C2A54"/>
+    <!-- papan atas -->
+    <path d="M -30,-51 Q 0,-68 30,-51 Q 56,-43 77,-23 Q 108,0 77,23 Q 56,43 30,51 Q 0,68 -30,51 Q -56,43 -77,23 Q -108,0 -77,-23 Q -56,-43 -30,-51 Z" fill="#33509A"/>
+    <!-- kancing -->
+    <ellipse cx="0" cy="0" rx="11" ry="7.5" fill="#FFC544"/>
+    <!-- tali + rumbai -->
+    <path d="M 0,-2 C 26,-12 52,-28 80,-38 C 102,-44 116,-28 110,-8" fill="none" stroke="#FFC544" stroke-width="6" stroke-linecap="round"/>
+    <g transform="translate(110 -6) rotate(4) scale(0.94)">
+      <rect x="-10" y="-3" width="20" height="12" rx="5.5" fill="#E89A18"/>
+      <path d="M -11,7 C -20,23 -21,37 -12,43 C -4,48 5,48 12,43 C 21,37 20,23 11,7 Z" fill="#FFC544"/>
+      <path d="M -4,13 C -8,23 -8,33 -4,41" fill="none" stroke="#E39B17" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M 4,13 C 8,23 8,33 4,41" fill="none" stroke="#E39B17" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- kilau -->
+  <g transform="translate(444 122) rotate(12) scale(1)">
+    <path d="M 0,-22 Q 4,-4 22,0 Q 4,4 0,22 Q -4,4 -22,0 Q -4,-4 0,-22 Z" fill="#FFD05A"/>
+  </g>
+  <g transform="translate(56 168) rotate(-10) scale(0.52)">
+    <path d="M 0,-22 Q 4,-4 22,0 Q 4,4 0,22 Q -4,4 -22,0 Q -4,-4 0,-22 Z" fill="#FF9E8A"/>
+  </g>
+</svg>

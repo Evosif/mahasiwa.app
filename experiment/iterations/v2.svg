@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="mahaTitle mahaDesc">
+  <title id="mahaTitle">Maha</title>
+  <desc id="mahaDesc">Maskot oranye bernama Maha yang melambai sambil memakai topi toga.</desc>
+
+  <defs>
+    <linearGradient id="mahaBody" gradientUnits="userSpaceOnUse" x1="150" y1="170" x2="330" y2="470">
+      <stop offset="0" stop-color="#FFC04F"/>
+      <stop offset="0.30" stop-color="#FF9E2C"/>
+      <stop offset="0.68" stop-color="#FA7E16"/>
+      <stop offset="1" stop-color="#EA5F0E"/>
+    </linearGradient>
+    <linearGradient id="mahaBelly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF4E0"/>
+      <stop offset="1" stop-color="#FFE1B8"/>
+    </linearGradient>
+    <linearGradient id="mahaTogaTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C67AE"/>
+      <stop offset="0.5" stop-color="#34498A"/>
+      <stop offset="1" stop-color="#253669"/>
+    </linearGradient>
+    <linearGradient id="mahaTogaSide" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#21305A"/>
+      <stop offset="1" stop-color="#131C3B"/>
+    </linearGradient>
+    <linearGradient id="mahaTogaBand" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#4762A8"/>
+      <stop offset="1" stop-color="#243668"/>
+    </linearGradient>
+    <linearGradient id="mahaGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE584"/>
+      <stop offset="0.55" stop-color="#FFC544"/>
+      <stop offset="1" stop-color="#F0A41F"/>
+    </linearGradient>
+    <linearGradient id="mahaSparkle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27D"/>
+      <stop offset="1" stop-color="#FFB42C"/>
+    </linearGradient>
+
+    <clipPath id="mahaBodyClip">
+      <path d="M 256,162 C 310,162 348,190 361,234 C 375,280 394,322 389,364 C 383,412 330,442 256,442 C 182,442 129,412 123,364 C 118,322 137,280 151,234 C 164,190 202,162 256,162 Z"/>
+    </clipPath>
+    <clipPath id="mahaBoardClip">
+      <path d="M -30,-51 Q 0,-68 30,-51 Q 56,-43 77,-23 Q 108,0 77,23 Q 56,43 30,51 Q 0,68 -30,51 Q -56,43 -77,23 Q -108,0 -77,-23 Q -56,-43 -30,-51 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- bayangan lantai -->
+  <ellipse cx="258" cy="472" rx="122" ry="15" fill="#C25A14" opacity="0.13"/>
+
+  <!-- badan -->
+  <g transform="rotate(-3 256 330)">
+    <!-- tangan melambai -->
+    <path d="M 180,318 C 148,318 112,292 92,244" fill="none" stroke="url(#mahaBody)" stroke-width="58" stroke-linecap="round"/>
+    <!-- tangan kanan -->
+    <path d="M 336,326 C 378,334 408,320 424,292" fill="none" stroke="url(#mahaBody)" stroke-width="58" stroke-linecap="round"/>
+    <!-- kaki -->
+    <ellipse cx="200" cy="448" rx="40" ry="27" fill="url(#mahaBody)" transform="rotate(-8 200 448)"/>
+    <ellipse cx="312" cy="443" rx="39" ry="27" fill="url(#mahaBody)" transform="rotate(12 312 443)"/>
+
+    <!-- badan utama -->
+    <path d="M 256,162 C 310,162 348,190 361,234 C 375,280 394,322 389,364 C 383,412 330,442 256,442 C 182,442 129,412 123,364 C 118,322 137,280 151,234 C 164,190 202,162 256,162 Z" fill="url(#mahaBody)"/>
+
+    <!-- perut krem -->
+    <path d="M 178,442 C 172,392 202,354 252,354 C 304,354 338,392 334,442 Z" fill="url(#mahaBelly)" clip-path="url(#mahaBodyClip)"/>
+
+    <!-- pipi -->
+    <ellipse cx="162" cy="330" rx="19" ry="11" fill="#FF5B36" opacity="0.30" transform="rotate(-8 162 330)"/>
+    <ellipse cx="350" cy="328" rx="19" ry="11" fill="#FF5B36" opacity="0.30" transform="rotate(8 350 328)"/>
+
+    <!-- mata -->
+    <ellipse cx="212" cy="286" rx="28" ry="34" fill="#FFFFFF"/>
+    <ellipse cx="300" cy="286" rx="28" ry="34" fill="#FFFFFF"/>
+    <ellipse cx="215" cy="293" rx="18" ry="20" fill="#3D2415"/>
+    <ellipse cx="297" cy="293" rx="18" ry="20" fill="#3D2415"/>
+
+    <!-- mulut -->
+    <path d="M 238,326 Q 247,340 256,328 Q 265,340 274,326" fill="none" stroke="#3D2415" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- topi toga -->
+  <g transform="translate(256 118) rotate(5) scale(0.86)">
+    <!-- pita kepala -->
+    <path d="M -86,4 C -58,-8 58,-8 86,4 L 86,20 C 82,52 46,78 0,80 C -46,78 -82,52 -86,20 Z" fill="url(#mahaTogaBand)"/>
+    <!-- sisi tebal papan -->
+    <path d="M -30,-51 Q 0,-68 30,-51 Q 56,-43 77,-23 Q 108,0 77,23 Q 56,43 30,51 Q 0,68 -30,51 Q -56,43 -77,23 Q -108,0 -77,-23 Q -56,-43 -30,-51 Z" transform="translate(0 14)" fill="url(#mahaTogaSide)"/>
+    <!-- papan atas -->
+    <path d="M -30,-51 Q 0,-68 30,-51 Q 56,-43 77,-23 Q 108,0 77,23 Q 56,43 30,51 Q 0,68 -30,51 Q -56,43 -77,23 Q -108,0 -77,-23 Q -56,-43 -30,-51 Z" fill="url(#mahaTogaTop)"/>
+    <!-- kilau papan -->
+    <g clip-path="url(#mahaBoardClip)">
+      <ellipse cx="-38" cy="-24" rx="74" ry="22" fill="#FFFFFF" opacity="0.11" transform="rotate(-27 -38 -24)"/>
+    </g>
+    <!-- kancing -->
+    <ellipse cx="0" cy="0" rx="11" ry="7.5" fill="url(#mahaGold)"/>
+    <!-- tali + rumbai -->
+    <path d="M 0,-2 C 28,0 58,8 82,26 C 100,40 106,62 100,84 C 96,98 102,108 112,114" fill="none" stroke="url(#mahaGold)" stroke-width="6" stroke-linecap="round"/>
+    <g transform="translate(112 112) rotate(10)">
+      <rect x="-10" y="-3" width="20" height="12" rx="5.5" fill="#E79A18"/>
+      <path d="M -11,7 C -20,23 -21,37 -12,43 C -4,48 5,48 12,43 C 21,37 20,23 11,7 Z" fill="url(#mahaGold)"/>
+      <path d="M -4,13 C -8,23 -8,33 -4,41" fill="none" stroke="#D98C12" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/>
+      <path d="M 4,13 C 8,23 8,33 4,41" fill="none" stroke="#D98C12" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </g>
+
+  <!-- kilau -->
+  <g transform="translate(438 128) rotate(12) scale(1)">
+    <path d="M 0,-22 Q 4,-4 22,0 Q 4,4 0,22 Q -4,4 -22,0 Q -4,-4 0,-22 Z" fill="url(#mahaSparkle)"/>
+  </g>
+  <g transform="translate(48 190) rotate(-10) scale(0.52)">
+    <path d="M 0,-22 Q 4,-4 22,0 Q 4,4 0,22 Q -4,4 -22,0 Q -4,-4 0,-22 Z" fill="#FF9E8A"/>
+  </g>
+</svg>

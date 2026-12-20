@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Rubik } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { ChevronDown, Mail, MapPin } from "lucide-react";
@@ -18,7 +18,12 @@ import { ExamCards, PracticeArt, UnderstandArt, UploadArt } from "@/components/l
 
 // Judul landing memakai font tebal ala Duolingo (pemilik: "duolingo punya font khusus buat headernya, tidak pake font
 // rounded itu full"). Feather Bold milik Duolingo berbayar; padanan gratis terdekat = Rubik 800. Dimuat HANYA di landing.
-const landingFont = Rubik({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-landing-face" });
+// File lokal (./fonts/rubik-variable.woff2) supaya build tidak bergantung pada Google Fonts (lihat README di ./fonts).
+const landingFont = localFont({
+  src: [{ path: "./fonts/rubik-variable.woff2", weight: "400 900", style: "normal" }],
+  variable: "--font-landing-face",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
