@@ -292,10 +292,13 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
     return (
       <div className="flex h-dvh flex-col overflow-hidden bg-paper">
         {/* HP & tablet: teks di atas, Maha besar di bawah yang badannya ditimpa bilah tombol. Desktop (lg): dua kolom. */}
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-[9dvh] text-center lg:flex-row lg:justify-center lg:gap-16 lg:px-10 lg:pb-16 lg:pt-0 lg:text-left">
+        <main className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-[7dvh] text-center lg:flex-row lg:justify-center lg:gap-16 lg:px-10 lg:pb-16 lg:pt-0 lg:text-left">
           <div className="flex flex-col items-center lg:order-2 lg:max-w-md lg:items-start">
-            <h1 className="poster-title fade-up text-balance text-[32px] text-ink sm:text-[40px] lg:text-[46px]">Kenalan dulu, yuk!</h1>
-            <p className="fade-up mt-3 max-w-[19rem] text-[16px] leading-relaxed text-muted lg:max-w-sm lg:text-[17px]">
+            <h1 className="poster-title fade-up relative z-10 text-[46px] leading-[0.92] text-ink sm:text-[54px] lg:text-[46px] lg:leading-none">
+              Kenalan
+              <br className="lg:hidden" /> dulu, yuk!
+            </h1>
+            <p className="fade-up relative z-10 mt-4 max-w-[18rem] text-[17px] font-medium leading-snug text-muted lg:mt-3 lg:max-w-sm lg:font-normal lg:leading-relaxed">
               Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu.
             </p>
             <div className="mt-8 hidden lg:block">
@@ -310,7 +313,7 @@ export function Onboarding({ initial, edit, guest = false, next: after, google =
               </p>
             )}
           </div>
-          <WelcomeMaha long className="mt-auto block w-[min(92vw,calc((100dvh-250px)*0.74))] shrink-0 sm:w-[min(440px,calc((100dvh-260px)*0.74))] lg:hidden" />
+          <WelcomeMaha long className="pointer-events-none absolute bottom-0 left-1/2 block w-[min(112vw,calc((100dvh-130px)*0.93))] -translate-x-1/2 sm:w-[min(600px,calc((100dvh-140px)*0.93))] lg:hidden" />
           <WelcomeMaha className="hidden shrink-0 lg:order-1 lg:block lg:w-[min(340px,48dvh)]" />
         </main>
         <div className="lg:hidden">{footer}</div>

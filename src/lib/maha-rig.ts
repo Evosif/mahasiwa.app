@@ -63,6 +63,8 @@ export type RigPose = Record<RigPart, string> & {
   /** bukaan mulut senyum "gemoy" (hanya digambar bila `smile="happy"`): 0 = senyum garis, 1 = terbuka; pegas boleh
    * sedikit melewati 1 (mulut "mekar" lalu mengendap) */
   mouth: number;
+  /** mata senang "> <" (adegan `wake` saat bersorak): bola mata disembunyikan, garis `[data-joy]` ditampilkan */
+  joy?: boolean;
 };
 
 /** Titik jangkar skala (koordinat maskot): tengah-kanan bawah, supaya kepala membesar ke arah kiri-atas. */
@@ -87,7 +89,7 @@ export const SPARKS = [
   { x: 228, y: 36 },
 ] as const;
 
-const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4, peek: 2.4, wake: 2.5 } as const;
+const IDLE_AT = { hello: 4.2, pop: 1.25, profile: 2.8, painting: 2.7, book: 2.4, peek: 2.4, wake: 3.9 } as const;
 
 /**
  * Adegan & tangan yang digerakkan, per pose:
@@ -145,7 +147,7 @@ export function rigStartPose(startScale: number, setup: RigSetup = HELLO_SETUP):
     spark6: "",
     shut: false,
     sparks: SPARK_PARTS.map(() => false),
-    mouth: setup.scene === "hello" ? 0 : 1,
+    mouth: setup.scene === "hello" || setup.scene === "wake" ? 0 : 1,
   };
 }
 
@@ -176,6 +178,8 @@ export function createMahaRig({
   const st = setup.scene === "wake" ? { hidden: WAKE_LOW, cap: 0, eyes: 0 } : entry ? { hidden: POP_HIDDEN, cap: 0, eyes: 0 } : stages(startScale);
   // adegan `wake`: mata dipaksa terpejam sampai detik ini, lalu membuka (sisa kurva kedip)
   const sleepUntil = setup.scene === "wake" ? 0.75 : -1;
+  // adegan `wake`: mata "> <" selama sorakan "yahuuu"
+  const joy = setup.scene === "wake" ? { from: 2.15, to: 3.05 } : { from: -1, to: -1 };
   const s = {
     rootY: spring(st.hidden, 140, 0.7),
     scale: spring(entry ? 1 : startScale, 200, 0.82),
@@ -196,7 +200,7 @@ export function createMahaRig({
     spark6: spring(0, 420, 0.7),
     // senyum: di adegan `hello` mulai dari garis, lalu "mekar" bersama kedipan ganda (pegas agak longgar: sedikit
     // melewati bukaan penuh lalu mengendap, seperti per Live2D, bukan pudar)
-    mouth: spring(setup.scene === "hello" ? 0 : 1, 170, 0.5),
+    mouth: spring(setup.scene === "hello" || setup.scene === "wake" ? 0 : 1, 170, 0.5),
   };
   const blinks: number[] = [];
   let t = 0;
@@ -280,14 +284,17 @@ export function createMahaRig({
     [2.35, () => { s.lookX.to = 0; s.lookY.to = 0.4; }],
   ];
 
-  // [waktu, aksi], sambutan Kenalan (`wake`), key animation: 1) wajah raksasa naik pelan dengan mata terpejam; 2) mata
-  // membuka; 3) melirik kiri "ha?" lalu kanan "ho?"; 4) kedip dua kali, menatap kamu; idle (mata ikut kursor).
+  // [waktu, aksi], sambutan Kenalan (`wake`), key animation: 1) naik pelan, mata terpejam, mulut garis, tangan santai;
+  // 2) mata membuka; 3) melirik kiri "ha?" lalu kanan "ho?"; 4) "yahuuu": kedua tangan terangkat "\ /", mata "> <",
+  // senyum mekar terbuka (rig mulut seperti menyapa), lompat kecil; 5) tangan turun, mata normal, senyum tetap; idle.
   const wakeCues: [number, () => void][] = [
     [0.1, () => { Object.assign(s.rootY, { to: 0, k: 70, z: 0.9 }); s.body.to = -2; }],
     [0.64, () => { blinks.push(0.64); s.body.to = 0; }],
     [1.0, () => { s.lookX.to = -3.2; s.lookY.to = 0.3; s.body.to = 1.5; }],
     [1.45, () => { s.lookX.to = 3.2; s.body.to = -1.5; }],
-    [1.9, () => { s.lookX.to = 0; s.lookY.to = 0; s.body.to = 0; blinks.push(1.95, 2.2); }],
+    [1.9, () => { s.lookX.to = 0; s.lookY.to = 0; s.body.to = 0; }],
+    [2.1, () => { Object.assign(s.arm, { to: 0, k: 230, z: 0.62 }); s.mouth.to = 1; s.rootY.v -= 150; }],
+    [3.1, () => { Object.assign(s.arm, { to: setup.armFrom, k: 110, z: 0.82 }); blinks.push(3.15); }],
   ];
 
   // [waktu, aksi], urutan adegan masuk Dashboard
@@ -437,10 +444,11 @@ export function createMahaRig({
       blinks.push(t + 0.08);
     },
     pose(): RigPose {
-      const b = t < sleepUntil ? 1 : blinks.reduce((m, at) => Math.max(m, blinkAt(t - at)), 0);
-      const shut = b > 0.9;
+      const joyful = t >= joy.from && t < joy.to;
+      const b = t < sleepUntil || joyful ? 1 : blinks.reduce((m, at) => Math.max(m, blinkAt(t - at)), 0);
+      const shut = b > 0.9 && !joyful;
       // bola mata memipih ke bawah & sedikit melebar; saat tertutup penuh disembunyikan (diganti garis "∪")
-      const eye = (cx: number) => (b === 0 ? "" : `translate(${cx} ${BLINK_Y}) scale(${r2(1 + 0.06 * b)} ${shut ? 0 : r2(1 - 0.85 * b)}) translate(${-cx} ${-BLINK_Y})`);
+      const eye = (cx: number) => (b === 0 ? "" : `translate(${cx} ${BLINK_Y}) scale(${r2(1 + 0.06 * b)} ${shut || joyful ? 0 : r2(1 - 0.85 * b)}) translate(${-cx} ${-BLINK_Y})`);
       const breathe = t > idleAt ? 0.008 * Math.min(1, (t - idleAt) / 1.5) * Math.sin((2 * Math.PI * (t - idleAt)) / 3.6) : 0;
       const stretch = s.sq.x;
       const sy = 1 + stretch + breathe;
@@ -477,6 +485,7 @@ export function createMahaRig({
         spark5: sparkT(4),
         spark6: sparkT(5),
         shut,
+        joy: joyful,
         sparks: sparkVals.map((v) => v > 0.06),
         mouth: Math.round(clamp(s.mouth.x, 0, 1.15) * 10000) / 10000,
       };

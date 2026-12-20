@@ -47,6 +47,8 @@ export function useMahaRig(
     const parts: [RigPart, Element][] = [];
     svg.querySelectorAll<SVGGElement>("[data-rig]").forEach((el) => parts.push([el.dataset.rig as RigPart, el]));
     const shutLines = svg.querySelectorAll("[data-shut]");
+    const joyLines = svg.querySelectorAll("[data-joy]");
+    let wasJoy = false;
     const sparkEls = Array.from(svg.querySelectorAll("[data-spark]"));
     // senyum "gemoy" (hanya ada bila smile="happy"): path mulut di-morph, lapisan tinta/merah, lidah
     const mouthEls = Array.from(svg.querySelectorAll("[data-mouth]"));
@@ -64,6 +66,10 @@ export function useMahaRig(
       if (!!p.shut !== wasShut) {
         wasShut = !!p.shut;
         shutLines.forEach((el) => el.setAttribute("visibility", wasShut ? "visible" : "hidden"));
+      }
+      if (!!p.joy !== wasJoy) {
+        wasJoy = !!p.joy;
+        joyLines.forEach((el) => el.setAttribute("visibility", wasJoy ? "visible" : "hidden"));
       }
       // kilau kecil (sparkle): tampil hanya saat spring-nya aktif; reduce (tanpa sparks) = semua tersembunyi
       sparkEls.forEach((el, i) => el.setAttribute("visibility", p.sparks?.[i] ? "visible" : "hidden"));

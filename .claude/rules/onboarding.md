@@ -22,6 +22,12 @@ The owner puts `mahasiswa.app/onboarding` in the Instagram link, so guests must 
 - `/onboarding?edit=1` (from Profil) still requires login. The guard in `(app)/layout.tsx` (`!onboarded` → `/onboarding`) stays as a safety net if the draft is lost.
 - `/api/campuses` is now public (limit 600/min per IP).
 
+## v3.7 (2026-12-20): "yahuuu" cheer + rigged smile on the phone welcome
+Owner: "kasih tangan sama mulutnya senyum seperti animasi menyapa; tangannya awalnya biasa terus naik kaya \\ / dan matanya > < sambil senyum, jadi kaya \\ > < /", bigger Maha that may overlap the title, better phone typography.
+- Rig scene `wake` (tested): rises with eyes shut (∪) and a line smile → eyes open 0.75 s → glance left "ha?" 1.0 s / right "ho?" 1.45 s → **cheer 2.1 s**: both arms swing up into "\\ /", eyes become "> <" (`RigPose.joy`, `[data-joy]` chevrons in `MahaFigure`), the rigged smile blooms open (same `mouth` morph as the Dashboard hello, `smile="happy"`, own clip id via `mouthClipId`), small hop → 3.1 s arms go back, eyes normal, smile stays open → idle 3.9 s.
+- Arms (`WelcomeMaha.tsx`): one limb drawn raised up-and-out from the left shoulder, the right is its mirror (group flipped at x 102) so one `arm` rotation moves both symmetrically. **At rest they are rotated −145° straight down behind the body = invisible** (a short visible resting arm looked like a human's arm hanging, "tangan biasa aneh, style manusia"). Maha 112vw wide on phones so the raised arms stay on screen.
+- Phone type: "KENALAN / DULU, YUK!" 46px tight leading, line below 17px medium.
+
 ## v3.6 (2026-12-20): welcome on the plain page
 Owner: "siapa yang suruh harus card berwarna dan ada Maha di dalamnya" (no colored card), the screen must not scroll, the old copy was unnatural, "Sudah punya akun" in the top-right corner looked odd. Now (`h-dvh overflow-hidden`, no header):
 - **Phone/tablet:** title "KENALAN DULU, YUK!" + "Cuma beberapa pertanyaan singkat, supaya penjelasan Maha pas buat kamu." centered at the top, the **long Maha** at the bottom (owner: "mending seperti sebelumnya yang panjang": upright head without arms, its body continued straight down behind the button bar; `WelcomeMaha long`, rig scene `wake`); desktop uses the full-body pose `stand` (both arms relaxed), and **one** button in the bottom bar that overlaps Maha's lower body (owner's idea). No "Masuk" link on phones.

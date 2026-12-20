@@ -241,17 +241,22 @@ describe("rig maskot Maha", () => {
     expect(rig.pose().root).not.toContain("NaN");
   });
 
-  it("adegan wake (sambutan Kenalan): mata terpejam saat naik, membuka, melirik, kedip, lalu diam", () => {
-    const setup: RigSetup = { scene: "wake", armPivot: { x: 0, y: 0 }, armFrom: 0 };
+  it("adegan wake (sambutan Kenalan): mata terpejam saat naik, membuka, melirik, sorak sorak tangan naik mata senang, lalu tenang", () => {
+    const setup: RigSetup = { scene: "wake", armPivot: { x: 62, y: 136 }, armFrom: -145 };
     expect(rigStartPose(1, setup).root).toContain("translate(0 30)");
     const rig = createMahaRig({ startScale: 1, random: () => 0.5, setup });
     run(rig, 0.5);
     expect(rig.pose().shut).toBe(true);
     run(rig, 0.95);
     expect(rig.pose().shut).toBe(false);
-    run(rig, 2.02);
-    expect(rig.pose().shut).toBe(true);
-    run(rig, 3.5);
+    run(rig, 2.5);
+    expect(rig.pose().joy).toBe(true); // mata senang, tangan terangkat, mulut terbuka
+    expect(rig.pose().shut).toBe(false);
+    expect(Math.abs(nums(rig.pose().arm)[0])).toBeLessThan(20);
+    expect(rig.pose().mouth).toBeGreaterThan(0.8);
+    run(rig, 4.5);
+    expect(rig.pose().joy).toBe(false);
+    expect(nums(rig.pose().arm)[0]).toBeLessThan(-100); // tangan turun lagi
     expect(Math.abs(rootYS(rig.pose().root)[0])).toBeLessThan(1);
     expect(rig.pose().root).not.toContain("NaN");
   });

@@ -406,7 +406,10 @@ export function MahaFigure({
   headOnly = false,
   level = false,
   smile,
+  mouthClipId = "maha-mouth-clip",
 }: {
+  /** id clipPath mulut senyum "happy"; beri id lain bila dua Maha tersenyum ada di satu halaman */
+  mouthClipId?: string;
   pose?: MahaPose;
   crop?: MahaCrop;
   start?: Partial<RigPose>;
@@ -534,6 +537,17 @@ export function MahaFigure({
                   </g>
                 </g>
                 <path data-shut visibility="hidden" d={shutPath(e.cx)} fill="none" stroke="var(--maha-ink)" strokeWidth="3.4" strokeLinecap="round" />
+                {/* mata senang "> <" (rig adegan `wake`), tersembunyi kecuali saat bersorak */}
+                <path
+                  data-joy
+                  visibility="hidden"
+                  d={i ? `M${e.cx + 8} ${EYE_Y - 9}L${e.cx - 6} ${EYE_Y}L${e.cx + 8} ${EYE_Y + 9}` : `M${e.cx - 8} ${EYE_Y - 9}L${e.cx + 6} ${EYE_Y}L${e.cx - 8} ${EYE_Y + 9}`}
+                  fill="none"
+                  stroke="var(--maha-ink)"
+                  strokeWidth="4.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </g>
             ))}
             {smile === "happy" ? (
@@ -542,7 +556,7 @@ export function MahaFigure({
                     bentuknya dari senyum garis (tinta) ke terbuka (merah tua) dengan pegas: path [data-mouth] di-morph,
                     lapisan tinta & merah bergantian, lidah tumbuh dari dalam dan dipotong bentuk mulut */}
                 <defs>
-                  <clipPath id="maha-mouth-clip">
+                  <clipPath id={mouthClipId}>
                     <path data-mouth d={mouthD(start?.mouth ?? 1)} />
                   </clipPath>
                 </defs>
@@ -550,7 +564,7 @@ export function MahaFigure({
                 <path data-mouth data-mouth-red d={mouthD(start?.mouth ?? 1)} fill="var(--maha-mouth)" opacity={Math.min(1, start?.mouth ?? 1)} />
                 {/* pemotong di grup (bukan di elips): clipPath ikut ruang koordinat elemennya, jadi kalau dipasang di elips yang
                     diskalakan, pemotongnya ikut mengecil dan lidah kecil muncul di luar mulut */}
-                <g clipPath="url(#maha-mouth-clip)">
+                <g clipPath={`url(#${mouthClipId})`}>
                   <ellipse data-tongue cx="102" cy="135.6" rx="7" ry="6.2" fill="var(--maha-tongue)" transform={tongueT(start?.mouth ?? 1)} />
                 </g>
               </g>
