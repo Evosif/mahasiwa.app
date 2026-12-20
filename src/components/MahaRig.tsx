@@ -224,7 +224,7 @@ export function MahaBandSide({ pose }: { pose: Exclude<MahaPose, "wave"> }) {
               pose === "folder"
               ? "-bottom-12 -right-4 w-[196px] sm:-bottom-3 sm:right-4 sm:w-[170px] lg:right-8 lg:w-[190px]"
               : pose === "exam"
-                ? "-bottom-7 -right-9 w-[196px] sm:-bottom-3 sm:right-4 sm:w-[170px] lg:right-8 lg:w-[190px]"
+                ? "-bottom-12 -right-14 w-[228px] sm:-bottom-3 sm:right-4 sm:w-[170px] lg:right-8 lg:w-[190px]"
               : "w-[124px] sm:w-[170px] lg:w-[190px]",
       )}
     >
