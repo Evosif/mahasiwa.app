@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { ChevronDown, Mail, MapPin } from "lucide-react";
+import { Mail, MapPin, Plus } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { INSTAGRAM, LOCATION, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SUPPORT_EMAIL, siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -105,16 +105,6 @@ const FAQS: { q: string; a: string; link?: { href: string; label: string } }[] =
     link: { href: "/privasi", label: "Baca Kebijakan Privasi" },
   },
 ];
-
-function SectionHead({ title, desc }: { title: string; desc?: string }) {
-  return (
-    // HP & tablet: di tengah; desktop: rata kiri di kolomnya
-    <div data-reveal className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
-      <h2 className="poster-title text-balance text-[28px] text-primary sm:text-[34px] lg:text-[38px]">{title}</h2>
-      {desc && <p className="mt-3 text-[15.5px] leading-relaxed text-muted sm:text-[16.5px]">{desc}</p>}
-    </div>
-  );
-}
 
 /** Panel poster: blok warna solid membulat selebar konten, isinya di atas maskot raksasa yang terpotong tepi panel. */
 const panel = "relative mx-auto max-w-[1320px] overflow-hidden rounded-[32px] sm:rounded-[44px]";
@@ -225,19 +215,19 @@ export default async function Home() {
       {/* Cara kerjanya: tiga langkah (ilustrasi + nomor & judul + satu baris). Desktop berjajar; HP & tablet kecil satu baris
           per langkah dengan ilustrasi kecil di kiri, supaya tidak memakan beberapa layar */}
       <section id="cara-kerja" className={cn(panelWrap, "scroll-mt-24 pb-6 pt-16 sm:pt-20")}>
-        <h2 data-reveal className="poster-title text-center text-[28px] text-primary sm:text-[38px] lg:text-[44px]">
+        <h2 data-reveal className="poster-title text-center text-[26px] text-primary sm:text-[32px] lg:text-[36px]">
           Ubah Materi Jadi Nilai A+
         </h2>
-        <ol data-reveal="stagger" className="mx-auto mt-8 grid max-w-[1180px] gap-7 px-2 sm:mt-12 sm:gap-8 md:grid-cols-3 md:gap-8 lg:gap-14">
+        <ol data-reveal="stagger" className="mx-auto mt-8 grid max-w-[980px] gap-6 px-2 sm:mt-10 sm:gap-7 md:grid-cols-3 md:gap-8 lg:gap-12">
           {STEPS.map((s) => (
-            <li key={s.n} className="flex items-center gap-5 sm:gap-7 md:flex-col md:items-stretch md:gap-0 md:text-center">
-              <div className="w-[132px] shrink-0 sm:w-[190px] md:mx-auto md:w-full md:max-w-[300px]">{s.art}</div>
-              <div className="min-w-0 md:mt-6">
-                <h3 className="poster-title flex items-center gap-2.5 text-[19px] text-ink sm:text-[22px] md:justify-center md:text-[24px]">
+            <li key={s.n} className="flex items-center gap-4 sm:gap-6 md:flex-col md:items-stretch md:gap-0 md:text-center">
+              <div className="w-[112px] shrink-0 sm:w-[150px] md:mx-auto md:w-full md:max-w-[210px]">{s.art}</div>
+              <div className="min-w-0 md:mt-5">
+                <h3 className="poster-title flex items-center gap-2 text-[17px] text-ink sm:text-[19px] md:justify-center md:text-[20px]">
                   {/* Nomor tanpa alas 3D, cukup cincin garis (pemilik 2026-12-19) */}
                   <span
                     aria-hidden
-                    className="font-landing grid size-8 shrink-0 place-items-center rounded-full border-[3px] bg-card text-[15px] font-extrabold sm:size-9 sm:text-[17px]"
+                    className="font-landing grid size-7 shrink-0 place-items-center rounded-full border-[2.5px] bg-card text-[13px] font-extrabold leading-none tracking-normal tabular-nums sm:size-8 sm:text-[14px]"
                     style={{ color: s.deep, borderColor: s.deep }}
                   >
                     {s.n}
@@ -245,7 +235,7 @@ export default async function Home() {
                   <span className="sr-only">Langkah {s.n}: </span>
                   {s.title}
                 </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-muted sm:text-[15px] md:mx-auto md:max-w-[19rem]">{s.desc}</p>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted sm:text-[14px] md:mx-auto md:max-w-[17rem]">{s.desc}</p>
               </div>
             </li>
           ))}
@@ -283,36 +273,32 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* FAQ. Dua kolom (judul kiri, kartu kanan), tata letak yang sudah disetujui pemilik */}
+      {/* FAQ minimalis: satu kolom sempit, daftar bergaris tanpa kartu, ikon + berputar jadi ×, tautan polos di bawah */}
       <section id="faq" className="scroll-mt-24 pb-16 pt-16 sm:pb-24 sm:pt-20">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <SectionHead title="Pertanyaan yang sering ditanyakan" desc="Hal-hal yang biasanya ditanyakan pengguna baru." />
+        <div className="mx-auto max-w-3xl px-5">
+          <h2 data-reveal className="poster-title text-balance text-center text-[26px] sm:text-[34px]">Ada pertanyaan?</h2>
+          <div data-reveal="stagger" className="mt-8 border-t-2 border-line sm:mt-10">
+            {FAQS.map((f) => (
+              <details key={f.q} className="group border-b-2 border-line">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-bold transition-colors hover:text-primary sm:text-[17px] [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <Plus className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-45 group-open:text-primary" strokeWidth={2.5} />
+                </summary>
+                <div className="faq-answer -mt-1 pb-5 pr-9">
+                  <p className="leading-relaxed text-muted">{f.a}</p>
+                  {f.link && (
+                    <Link href={f.link.href} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
+                      {f.link.label}
+                    </Link>
+                  )}
+                </div>
+              </details>
+            ))}
           </div>
-          <div>
-            <div data-reveal="stagger" className="space-y-3">
-              {FAQS.map((f) => (
-                <details key={f.q} className="group rounded-2xl border-2 border-line bg-paper px-5 py-4 open:border-primary/40">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                    {f.q}
-                    <ChevronDown className="size-5 shrink-0 text-muted transition group-open:rotate-180" />
-                  </summary>
-                  <div className="faq-answer">
-                    <p className="mt-3 leading-relaxed text-muted">{f.a}</p>
-                    {f.link && (
-                      <Link href={f.link.href} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
-                        {f.link.label}
-                      </Link>
-                    )}
-                  </div>
-                </details>
-              ))}
-            </div>
-            <p data-reveal className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-primary-soft px-5 py-3.5 text-sm">
-              <span className="text-muted">Pertanyaan lain?</span>
-              <Link href="/bantuan" className="font-semibold text-primary hover:underline">Buka Pusat Bantuan</Link>
-            </p>
-          </div>
+          <p data-reveal className="mt-8 text-center text-sm text-muted">
+            Pertanyaan lain?{" "}
+            <Link href="/bantuan" className="font-semibold text-primary hover:underline">Buka Pusat Bantuan</Link>
+          </p>
         </div>
       </section>
 

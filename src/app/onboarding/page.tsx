@@ -16,13 +16,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string; next?: string; error?: string }> }) {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ edit?: string; next?: string; error?: string; debug?: string }> }) {
   const params = await searchParams;
   const edit = params.edit === "1";
   const next = safeNext(params.next) ?? undefined;
 
+  // DEBUG SEMENTARA: /onboarding?debug=1 selalu menampilkan alur Kenalan (versi tamu) walau sudah login & onboarded,
+  // untuk meninjau tampilan. Hapus blok ini bila tidak dipakai lagi.
+  const debug = params.debug === "1" || params.debug === "true";
+
   // Tamu (mis. dari tautan Instagram): kenalan dulu tanpa akun, akunnya dibuat di layar terakhir.
-  if (!(await getSession())) {
+  if (debug || !(await getSession())) {
     if (edit) redirect(`/login?next=${encodeURIComponent("/onboarding?edit=1")}`);
     return <Onboarding guest edit={false} next={next} initial={EMPTY_ANSWERS} google={googleEnabled()} notice={googleErrorMessage(params.error)} />;
   }
